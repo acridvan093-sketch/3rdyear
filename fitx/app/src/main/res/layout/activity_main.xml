@@ -5,8 +5,9 @@
     android:id="@+id/homelayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:layout_alignWithParentIfMissing="true"
     android:fitsSystemWindows="true"
-    android:textAlignment="center"
+    android:textAlignment="gravity"
     tools:context=".MainActivity">
 
     <ScrollView
@@ -63,7 +64,8 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="30dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="45dp"
                     android:layout_weight="1" />
 
             </LinearLayout>
@@ -100,24 +102,27 @@
 
                     <CheckBox
                         android:id="@+id/checkBox8"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="center"
                         android:layout_weight="1"
                         android:text="@string/exercise1"
                         android:textAlignment="center" />
 
                     <CheckBox
                         android:id="@+id/checkBox7"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="center"
                         android:layout_weight="1"
                         android:text="@string/exercise2"
                         android:textAlignment="center" />
 
                     <CheckBox
                         android:id="@+id/checkBox6"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="center"
                         android:layout_weight="1"
                         android:text="@string/exercise3"
                         android:textAlignment="center" />
@@ -128,10 +133,12 @@
 
             <Button
                 android:id="@+id/startbutton"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center"
                 android:layout_marginTop="50dp"
-                android:text="@string/button" />
+                android:text="@string/button"
+                android:textAlignment="center" />
 
         </LinearLayout>
     </ScrollView>
@@ -139,7 +146,7 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="55dp"
         android:layout_marginBottom="4dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
