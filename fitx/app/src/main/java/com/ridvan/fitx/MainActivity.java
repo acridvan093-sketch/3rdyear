@@ -34,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
 
         int level=1;
         String title="";
-        int xp=100000,xpcap=100;
+        int xp=100,xpcap=100;
         while (xp>=xpcap && level<10){
             xp=xp-xpcap;
             level++;
