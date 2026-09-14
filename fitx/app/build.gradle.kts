@@ -13,6 +13,7 @@ android {
     defaultConfig {
         applicationId = "com.ridvan.fitx"
         minSdk = 24
+        //noinspection OldTargetApi
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -31,9 +32,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    sourceSets {
+        getByName("main") {
+            assets {
+                srcDirs("src\\main\\assets", "src\\main\\assets")
+            }
+        }
+    }
 }
 
 dependencies {
+    implementation(libs.mediapipe.tasks.vision)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.cardview)

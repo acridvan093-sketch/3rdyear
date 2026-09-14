@@ -10,6 +10,10 @@
     <string name="exercise3">Plank</string>
     <string name="button">Start Workout</string>
 
-
-
+    <string name="checking">Checking</string>
+    <string name="body_detected">Body detected</string>
+    <string name="no_body_detected">No body detected</string>
+    <string name="move_back">Move back</string>
+    <string name="MediaPip">MediaPipe is working</string>
+    <string name="MediaPiperror">MediaPipe is not working</string>
 </resources>
