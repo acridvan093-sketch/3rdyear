@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    app:cardBackgroundColor="#303030"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="0dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Heading and streak counter -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Daily Streak"
+                    android:textColor="#F5F5F5"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Keep your momentum going!"
+                    android:textColor="#A3A3A3"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/streakCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🔥 0 days"
+                android:textColor="#F97316"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Seven day streak indicators -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal"
+            android:weightSum="7">
+
+            <TextView
+                android:id="@+id/streakMonday"
+                style="@style/StreakDayStyle"
+                android:text="M\n○" />
+
+            <TextView
+                android:id="@+id/streakTuesday"
+                style="@style/StreakDayStyle"
+                android:text="T\n○" />
+
+            <TextView
+                android:id="@+id/streakWednesday"
+                style="@style/StreakDayStyle"
+                android:text="W\n○" />
+
+            <TextView
+                android:id="@+id/streakThursday"
+                style="@style/StreakDayStyle"
+                android:text="T\n○" />
+
+            <TextView
+                android:id="@+id/streakFriday"
+                style="@style/StreakDayStyle"
+                android:text="F\n○" />
+
+            <TextView
+                android:id="@+id/streakSaturday"
+                style="@style/StreakDayStyle"
+                android:text="S\n○" />
+
+            <TextView
+                android:id="@+id/streakSunday"
+                style="@style/StreakDayStyle"
+                android:text="S\n○" />
+
+        </LinearLayout>
+
+        <!-- Motivation text -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:text="Complete your daily quest to keep the flame alive!"
+            android:textColor="#A3A3A3"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+
+</androidx.cardview.widget.CardView>

@@ -20,14 +20,33 @@
         app:layout_constraintVertical_bias="0.0">
 
     </androidx.camera.view.PreviewView>
+
     <com.ridvan.fitx.SkeletonOverlayView
         android:id="@+id/skeletonOverlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toTopOf="@id/cameraView"
         app:layout_constraintBottom_toBottomOf="@id/cameraView"
+        app:layout_constraintEnd_toEndOf="@id/cameraView"
         app:layout_constraintStart_toStartOf="@id/cameraView"
-        app:layout_constraintEnd_toEndOf="@id/cameraView" />
+        app:layout_constraintTop_toTopOf="@id/cameraView" />
+
+    <TextView
+        android:id="@+id/repCounter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="60sp"
+        android:fontFamily="sans"
+        android:shadowColor="#000000"
+        android:shadowDx="2"
+        android:shadowDy="2"
+        android:shadowRadius="6"
+        android:text="@string/beginningcount"
+        android:textColor="@android:color/white"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/cameraView"
+        app:layout_constraintStart_toStartOf="@id/cameraView" />
 
 
     <TextView

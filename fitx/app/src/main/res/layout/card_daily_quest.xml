@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    app:cardBackgroundColor="#303030"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="0dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Daily Quest Heading -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Daily Quest"
+            android:textColor="#F5F5F5"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <!-- Description -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Complete today's workout to earn XP."
+            android:textColor="#A3A3A3"
+            android:textSize="14sp" />
+
+        <!-- Push-ups Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Push-ups"
+                android:textColor="#F5F5F5"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/pushupStatus"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="○"
+                android:textColor="#A3A3A3"
+                android:textSize="26sp" />
+
+        </LinearLayout>
+
+        <!-- Squats Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Squats"
+                android:textColor="#F5F5F5"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/squatStatus"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="○"
+                android:textColor="#A3A3A3"
+                android:textSize="26sp" />
+
+        </LinearLayout>
+
+        <!-- Plank Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Plank"
+                android:textColor="#F5F5F5"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/plankStatus"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="○"
+                android:textColor="#A3A3A3"
+                android:textSize="26sp" />
+
+        </LinearLayout>
+
+        <!-- Start Workout Button -->
+        <Button
+            android:id="@+id/startbutton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="#F97316"
+            android:text="START "
+            android:textAllCaps="false"
+            android:textColor="#171717" />
+
+    </LinearLayout>
+
+</androidx.cardview.widget.CardView>
