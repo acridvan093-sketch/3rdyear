@@ -1,11 +1,11 @@
-
 package com.ridvan.fitx;
 
-import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -14,111 +14,222 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.viewpager2.widget.ViewPager2;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
-
 public class MainActivity extends AppCompatActivity {
+
+    private ViewPager2 dashboardViewPager;
+    private DashboardAdapter dashboardAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
 
         EdgeToEdge.enable(this);
+
         setContentView(R.layout.activity_main);
 
-        BottomNavigationView bottomNavigationView =
-                findViewById(R.id.bottomNavigationView);
+        // =====================================
+        // BOTTOM NAVIGATION
+        // =====================================
 
-        bottomNavigationView.setSelectedItemId(R.id.nav_home);
+        LinearLayout homeSelection =
+                findViewById(R.id.homeSelection);
 
-        bottomNavigationView.setOnItemSelectedListener(item -> {
+        LinearLayout settingsSelection =
+                findViewById(R.id.settingsSelection);
 
-            int itemId = item.getItemId();
+        ImageView homeIcon =
+                findViewById(R.id.homeIcon);
 
-            if (itemId == R.id.nav_home) {
-                return true;
-            }
+        ImageView settingsIcon =
+                findViewById(R.id.settingsIcon);
 
-            if (itemId == R.id.nav_settings) {
-                // Settings screen will be connected next.
-                return false;
-            }
+        TextView homeText =
+                findViewById(R.id.homeText);
 
-            return false;
-        });
+        TextView settingsText =
+                findViewById(R.id.settingsText);
 
+        LinearLayout navHome =
+                findViewById(R.id.navHome);
 
-        // Swipeable dashboard
-        ViewPager2 dashboardViewPager =
-                findViewById(R.id.dashboardViewPager);
+        LinearLayout navSettings =
+                findViewById(R.id.navSettings);
 
-        DashboardAdapter dashboardAdapter = new DashboardAdapter(view -> {
+        // =====================================
+        // HOME NAVIGATION
+        // =====================================
 
-            Toast.makeText(
-                    MainActivity.this,
-                    "Starting Workout",
-                    Toast.LENGTH_SHORT
-            ).show();
+        navHome.setOnClickListener(v -> {
 
-            Intent openCamera = new Intent(
-                    MainActivity.this,
-                    cameraActivity.class
+            homeSelection.setBackgroundResource(
+                    R.drawable.bg_nav_selected
             );
 
-            startActivity(openCamera);
+            settingsSelection.setBackground(null);
+
+            homeIcon.setColorFilter(
+                    Color.parseColor("#171717")
+            );
+
+            homeText.setTextColor(
+                    Color.parseColor("#171717")
+            );
+
+            settingsIcon.setColorFilter(
+                    Color.parseColor("#A3A3A3")
+            );
+
+            settingsText.setTextColor(
+                    Color.parseColor("#A3A3A3")
+            );
         });
 
-        dashboardViewPager.setAdapter(dashboardAdapter);
+        // =====================================
+        // SETTINGS NAVIGATION
+        // =====================================
 
-        // Level and XP system
-        TextView leveltext = findViewById(R.id.levelId);
-        TextView xptext = findViewById(R.id.xpId);
-        TextView titletext = findViewById(R.id.titleId);
+        navSettings.setOnClickListener(v -> {
 
-        int level = 1;
-        String title = "";
-        int xp = 100, xpcap = 100;
+            settingsSelection.setBackgroundResource(
+                    R.drawable.bg_nav_selected
+            );
 
-        while (xp >= xpcap && level < 10) {
-            xp = xp - xpcap;
-            level++;
-            xpcap = xpcap + (xpcap / 3);
-        }
+            homeSelection.setBackground(null);
 
-        if (level <= 2) {
-            title = "Fitness Rookie";
-        } else if (level <= 4) {
-            title = "Beginner";
-        } else if (level <= 6) {
-            title = "Intermediate";
-        } else if (level <= 8) {
-            title = "Pro";
-        } else {
-            title = "Expert";
-        }
+            settingsIcon.setColorFilter(
+                    Color.parseColor("#171717")
+            );
 
-        leveltext.setText("Level" + level);
-        titletext.setText(title);
+            settingsText.setTextColor(
+                    Color.parseColor("#171717")
+            );
+
+            homeIcon.setColorFilter(
+                    Color.parseColor("#A3A3A3")
+            );
+
+            homeText.setTextColor(
+                    Color.parseColor("#A3A3A3")
+            );
+        });
+
+        // =====================================
+        // SWIPEABLE DASHBOARD
+        // =====================================
+
+        dashboardViewPager =
+                findViewById(R.id.dashboardViewPager);
+
+        // Updated adapter constructor.
+        // DashboardAdapter handles the
+        // Start Workout button internally.
+        dashboardAdapter =
+                new DashboardAdapter(this);
+
+        dashboardViewPager.setAdapter(
+                dashboardAdapter
+        );
+
+        // =====================================
+        // LEVEL AND XP SYSTEM
+        // EXISTING TEMPORARY LOGIC
+        // =====================================
+
+        TextView leveltext =
+                findViewById(R.id.levelId);
+
+        TextView xptext =
+                findViewById(R.id.xpId);
+
+        TextView titletext =
+                findViewById(R.id.titleId);
 
         ProgressBar progressBar =
                 findViewById(R.id.xpprogressBar);
 
+        int level = 1;
+
+        String title;
+
+        int xp = 100;
+        int xpcap = 100;
+
+        // Level calculation.
+        while (xp >= xpcap && level < 10) {
+
+            xp = xp - xpcap;
+
+            level++;
+
+            xpcap = xpcap + (xpcap / 3);
+        }
+
+        // =====================================
+        // FITNESS RANK
+        // =====================================
+
+        if (level <= 2) {
+
+            title = "Fitness Rookie";
+
+        } else if (level <= 4) {
+
+            title = "Beginner";
+
+        } else if (level <= 6) {
+
+            title = "Intermediate";
+
+        } else if (level <= 8) {
+
+            title = "Pro";
+
+        } else {
+
+            title = "Expert";
+        }
+
+        leveltext.setText(
+                "Level " + level
+        );
+
+        titletext.setText(title);
+
+        // =====================================
+        // XP PROGRESS BAR
+        // =====================================
+
         progressBar.setMax(xpcap);
+
         progressBar.setProgress(xp);
 
         if (xp <= xpcap) {
-            xptext.setText(xp + "/" + xpcap);
+
+            xptext.setText(
+                    xp + "/" + xpcap
+            );
+
         } else {
-            xptext.setText(xpcap + "/" + xpcap);
+
+            xptext.setText(
+                    xpcap + "/" + xpcap
+            );
         }
 
-        // System bar padding
+        // =====================================
+        // SYSTEM BAR PADDING
+        // =====================================
+
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.homelayout),
                 (v, insets) -> {
 
-                    Insets systemBars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars()
-                    );
+                    Insets systemBars =
+                            insets.getInsets(
+                                    WindowInsetsCompat.Type
+                                            .systemBars()
+                            );
 
                     v.setPadding(
                             systemBars.left,
@@ -130,5 +241,22 @@ public class MainActivity extends AppCompatActivity {
                     return insets;
                 }
         );
+    }
+
+    // =====================================
+    // REFRESH DAILY QUEST ON RETURN
+    // =====================================
+
+    @Override
+    protected void onResume() {
+
+        super.onResume();
+
+        // This runs when returning home
+        // after the workout is completed.
+        if (dashboardAdapter != null) {
+
+            dashboardAdapter.notifyItemChanged(0);
+        }
     }
 }
