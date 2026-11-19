@@ -14,6 +14,11 @@ public class SquatDetector {
     private static final String TAG = "FitXSquat";
 
     public static final int SQUAT_LIMIT = 5;
+    private boolean unlimitedMode = false;
+
+    public void setUnlimitedMode(boolean enabled) {
+        unlimitedMode = enabled;
+    }
 
     private static final double STANDING_ANGLE = 160;
     private static final double SQUAT_ANGLE = 110;
@@ -49,7 +54,7 @@ public class SquatDetector {
     public ExerciseResult detect(
             List<NormalizedLandmark> landmarks) {
 
-        if (repCount >= SQUAT_LIMIT) {
+        if (!unlimitedMode && repCount >= SQUAT_LIMIT) {
             return new ExerciseResult(
                     repCount, true, false, true
             );
@@ -357,7 +362,7 @@ public class SquatDetector {
                 repCount,
                 correctForm,
                 newRep,
-                repCount >= SQUAT_LIMIT
+                !unlimitedMode && repCount >= SQUAT_LIMIT
         );
     }
 

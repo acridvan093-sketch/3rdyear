@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="150dp"
+    android:viewportWidth="240"
+    android:viewportHeight="150">
+
+    <!-- BACKGROUND -->
+    <path
+        android:fillColor="#242424"
+        android:pathData="M0,0 L240,0 L240,150 L0,150 Z" />
+
+    <!-- GROUND -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#555555"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M28,135 L212,135" />
+
+    <!-- HEAD -->
+    <path
+        android:fillColor="#FF7900"
+        android:pathData="M116,31 a12,12 0,1 0,24 0 a12,12 0,1 0,-24 0" />
+
+    <!-- TORSO -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M125,49 L103,84" />
+
+    <!-- BENT LEGS -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M103,84 L139,101 L136,129 L156,129" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D96500"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M103,84 L81,104 L87,129 L106,129" />
+
+    <!-- ARMS -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M123,54 L150,65 L164,61" />
+
+</vector>

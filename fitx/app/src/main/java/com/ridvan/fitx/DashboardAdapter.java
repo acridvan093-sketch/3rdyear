@@ -2,18 +2,13 @@
 package com.ridvan.fitx;
 
 import android.content.Context;
-import android.content.Intent;
-import android.graphics.Color;
-import android.view.Gravity;
+import android.widget.TextView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
 
 public class DashboardAdapter
@@ -22,22 +17,26 @@ public class DashboardAdapter
 
     private final Context context;
 
-    // Spacing around each swipeable card.
-    private static final int HORIZONTAL_MARGIN_DP = 10;
-    private static final int VERTICAL_MARGIN_DP = 6;
+    private static final int CARD_MARGIN_DP = 10;
+    private static final int CARD_COUNT = 2;
 
     public DashboardAdapter(Context context) {
+
         this.context = context;
     }
 
-    // Convert dp to pixels.
     private int dpToPx(int dp) {
 
-        float density = context.getResources()
-                .getDisplayMetrics().density;
+        float density =
+                context.getResources()
+                        .getDisplayMetrics().density;
 
         return Math.round(dp * density);
     }
+
+    // =====================================
+    // CREATE DASHBOARD CARDS
+    // =====================================
 
     @NonNull
     @Override
@@ -45,75 +44,89 @@ public class DashboardAdapter
             @NonNull ViewGroup parent,
             int viewType) {
 
-        // =====================================
-        // FULL SIZE VIEWPAGER PAGE
-        // FIXES THE STARTUP CRASH
-        // =====================================
-
-        FrameLayout page =
-                new FrameLayout(parent.getContext());
-
-        page.setLayoutParams(
-                new RecyclerView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                )
-        );
-
-        // =====================================
-        // SELECT CARD LAYOUT
-        // =====================================
-
         int layoutId;
 
         if (viewType == 0) {
 
-            layoutId = R.layout.card_daily_quest;
+            layoutId = R.layout.card_activity_stats;
 
         } else {
 
-            layoutId = R.layout.card_activity_stats;
+            layoutId = R.layout.card_freestyle;
         }
 
         View card = LayoutInflater
                 .from(parent.getContext())
                 .inflate(
                         layoutId,
-                        page,
+                        parent,
                         false
                 );
 
-        // =====================================
-        // REDUCE VISIBLE CARD SIZE
-        // =====================================
+        int availableWidth =
+                parent.getMeasuredWidth()
+                        - parent.getPaddingLeft()
+                        - parent.getPaddingRight();
 
-        FrameLayout.LayoutParams cardParams =
-                new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
+        if (availableWidth <= 0) {
+
+            availableWidth =
+                    context.getResources()
+                            .getDisplayMetrics()
+                            .widthPixels
+                            - dpToPx(40);
+        }
+
+        int margin = dpToPx(CARD_MARGIN_DP);
+
+        float density =
+                context.getResources()
+                        .getDisplayMetrics().density;
+
+        int availableDp =
+                Math.round(availableWidth / density);
+
+        int cardWidth;
+
+        if (availableDp >= 600) {
+
+            cardWidth =
+                    (availableWidth / 2)
+                            - (2 * margin);
+
+        } else {
+
+            cardWidth =
+                    Math.round(availableWidth * 0.88f)
+                            - (2 * margin);
+        }
+
+        cardWidth = Math.max(
+                dpToPx(150),
+                cardWidth
+        );
+
+        RecyclerView.LayoutParams params =
+                new RecyclerView.LayoutParams(
+                        cardWidth,
                         ViewGroup.LayoutParams.MATCH_PARENT
                 );
 
-        int horizontalMargin =
-                dpToPx(HORIZONTAL_MARGIN_DP);
-
-        int verticalMargin =
-                dpToPx(VERTICAL_MARGIN_DP);
-
-        cardParams.setMargins(
-                horizontalMargin,
-                verticalMargin,
-                horizontalMargin,
-                verticalMargin
+        params.setMargins(
+                margin,
+                0,
+                margin,
+                0
         );
 
-        card.setLayoutParams(cardParams);
+        card.setLayoutParams(params);
 
-        // The visible card is smaller,
-        // but its parent page is full size.
-        page.addView(card);
-
-        return new DashboardViewHolder(page, card);
+        return new DashboardViewHolder(card);
     }
+
+    // =====================================
+    // BIND CARD VALUES
+    // =====================================
 
     @Override
     public void onBindViewHolder(
@@ -122,118 +135,142 @@ public class DashboardAdapter
 
         if (position == 0) {
 
-            bindDailyQuest(holder.cardView);
+            bindActivityStats(holder.itemView);
+
+        } else {
+
+            bindFreestyle(holder.itemView);
         }
     }
 
     // =====================================
-    // DAILY QUEST CARD
+    // ACTIVITY STATS
     // =====================================
 
-    private void bindDailyQuest(View cardView) {
+    private void bindActivityStats(View card) {
 
-        boolean completed =
-                DailyQuestProgress.isCompletedToday(
-                        cardView.getContext()
-                );
+        int totalXp =
+                DailyQuestProgress.getTotalXp(context);
 
-        updateIndicator(
-                cardView.findViewById(R.id.squatStatus),
-                completed
+        int maxStreak =
+                DailyQuestProgress.getMaxStreak(context);
+
+        setText(
+                card,
+                R.id.xpEarnedStat,
+                totalXp + " XP"
         );
 
-        updateIndicator(
-                cardView.findViewById(R.id.pushupStatus),
-                completed
+        setText(
+                card,
+                R.id.maxStreakStat,
+                maxStreak + " days"
         );
 
-        updateIndicator(
-                cardView.findViewById(R.id.plankStatus),
-                completed
+        // Step tracking and calorie estimation
+        // are not implemented yet.
+        setText(
+                card,
+                R.id.dailyStepsStat,
+                "0"
         );
 
-        // Start Workout button.
+        setText(
+                card,
+                R.id.caloriesStat,
+                "0"
+        );
+    }
+
+    // =====================================
+    // FREESTYLE PERSONAL RECORDS
+    // =====================================
+
+    private void bindFreestyle(View card) {
+
+        setText(
+                card,
+                R.id.maxPushupsStat,
+                String.valueOf(
+                        FreestyleRecords.getBest(
+                                context,
+                                FreestyleRecords.PUSHUPS
+                        )
+                )
+        );
+
+        setText(
+                card,
+                R.id.maxSquatsStat,
+                String.valueOf(
+                        FreestyleRecords.getBest(
+                                context,
+                                FreestyleRecords.SQUATS
+                        )
+                )
+        );
+
+        setText(
+                card,
+                R.id.maxPlankStat,
+                String.valueOf(
+                        FreestyleRecords.getBest(
+                                context,
+                                FreestyleRecords.PLANK
+                        )
+                )
+        );
+
+        // Open Freestyle exercise selection.
         View startButton =
-                cardView.findViewById(R.id.startbutton);
+                card.findViewById(
+                        R.id.startFreestyleButton
+                );
 
         if (startButton != null) {
 
             startButton.setOnClickListener(view -> {
 
-                Intent intent = new Intent(
-                        context,
-                        cameraActivity.class
-                );
+                if (context instanceof AppCompatActivity) {
 
-                context.startActivity(intent);
+                    AppCompatActivity activity =
+                            (AppCompatActivity) context;
+
+                    if (activity
+                            .getSupportFragmentManager()
+                            .findFragmentByTag(
+                                    "fitx_freestyle"
+                            ) == null) {
+
+                        new FreestyleDialog().show(
+                                activity.getSupportFragmentManager(),
+                                "fitx_freestyle"
+                        );
+                    }
+                }
             });
         }
     }
 
     // =====================================
-    // DAILY QUEST CHECKMARKS
+    // TEXT HELPER
     // =====================================
 
-    private void updateIndicator(
-            View indicator,
-            boolean completed) {
+    private void setText(
+            View card,
+            int viewId,
+            String value) {
 
-        if (indicator == null) {
-            return;
-        }
+        TextView textView =
+                card.findViewById(viewId);
 
-        // Support checkbox-based indicators.
-        if (indicator instanceof CheckBox) {
-
-            CheckBox checkBox =
-                    (CheckBox) indicator;
-
-            checkBox.setChecked(completed);
-            checkBox.setClickable(false);
-
-        } else if (indicator instanceof TextView) {
-
-            // Support TextView circle indicators.
-            TextView textView =
-                    (TextView) indicator;
-
-            textView.setText(
-                    completed ? "✓" : ""
-            );
-
-            textView.setTextColor(
-                    Color.parseColor("#FF7900")
-            );
-
-            textView.setGravity(Gravity.CENTER);
-
-        } else if (indicator instanceof ImageView) {
-
-            // Support ImageView indicators.
-            ImageView imageView =
-                    (ImageView) indicator;
-
-            if (completed) {
-
-                imageView.setImageResource(
-                        android.R.drawable
-                                .checkbox_on_background
-                );
-
-                imageView.setColorFilter(
-                        Color.parseColor("#FF7900")
-                );
-
-            } else {
-
-                imageView.setImageDrawable(null);
-                imageView.clearColorFilter();
-            }
+        if (textView != null) {
+            textView.setText(value);
         }
     }
 
     // =====================================
-    // VIEWPAGER SETTINGS
+    // RECYCLERVIEW SETTINGS
     // =====================================
 
     @Override
@@ -243,25 +280,16 @@ public class DashboardAdapter
 
     @Override
     public int getItemCount() {
-        return 2;
+        return CARD_COUNT;
     }
-
-    // =====================================
-    // VIEW HOLDER
-    // =====================================
 
     static class DashboardViewHolder
             extends RecyclerView.ViewHolder {
 
-        final View cardView;
-
         DashboardViewHolder(
-                @NonNull View page,
-                View cardView) {
+                @NonNull View itemView) {
 
-            super(page);
-
-            this.cardView = cardView;
+            super(itemView);
         }
     }
 }

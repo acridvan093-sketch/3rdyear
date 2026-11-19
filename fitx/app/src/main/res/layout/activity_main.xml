@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -7,14 +8,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#171717"
-    android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
-    <!-- Scrollable Home Dashboard -->
+    <!-- =====================================
+         HOME SCREEN SCROLL AREA
+         ===================================== -->
+
     <ScrollView
+        android:id="@+id/homeScrollView"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/bottomNavigationBar"
         app:layout_constraintStart_toStartOf="parent"
@@ -24,16 +30,99 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="20dp">
+            android:paddingBottom="28dp">
 
-            <!-- Player Profile Card -->
-            <androidx.cardview.widget.CardView
+            <!-- =====================================
+                 FITX TOP HEADER
+                 ===================================== -->
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
                 android:layout_marginEnd="20dp"
-                android:layout_marginTop="25dp"
-                app:cardBackgroundColor="#303030"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FIT"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="X"
+                    android:textColor="#FF7900"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Streak preview.
+                     Dynamic streak count comes in Block 3. -->
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🔥"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/headerStreakCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="0"
+                        android:textColor="#FF7900"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <!-- Notifications placeholder -->
+
+                <TextView
+                    android:id="@+id/notificationIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:gravity="center"
+                    android:text="🔔"
+                    android:textSize="22sp"
+                    android:contentDescription="Notifications" />
+
+            </LinearLayout>
+
+            <!-- =====================================
+                 PLAYER PROFILE
+                 ===================================== -->
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/profileCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginTop="14dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="#292929"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp">
 
@@ -41,75 +130,84 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
-                    <!-- Profile Information -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <!-- Fitness Symbol -->
+                        <!-- Temporary profile avatar -->
+
                         <TextView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:background="@drawable/bg_profile_icon"
                             android:gravity="center"
                             android:text="★"
-                            android:textColor="#F97316"
-                            android:textSize="32sp" />
+                            android:textColor="#FF7900"
+                            android:textSize="27sp" />
 
-                        <!-- Rank and Level -->
+                        <!-- Greeting and rank -->
+
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="15dp"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/profileGreeting"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="FITNESS RANK"
-                                android:textColor="#A3A3A3"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/titleId"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="3dp"
-                                android:text="@string/title"
-                                android:textColor="#F5F5F5"
-                                android:textSize="20sp"
+                                android:text="Hey, Athlete!"
+                                android:textColor="#FFFFFF"
+                                android:textSize="18sp"
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/levelId"
-                                android:layout_width="wrap_content"
+                                android:id="@+id/titleId"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="3dp"
-                                android:text="@string/level"
-                                android:textColor="#F97316"
-                                android:textSize="16sp"
+                                android:text="Fitness Rookie"
+                                android:textColor="#BBBBBB"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/levelId"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="Level 1"
+                                android:textColor="#FF7900"
+                                android:textSize="13sp"
                                 android:textStyle="bold" />
 
                         </LinearLayout>
 
+                        <!-- Profile/settings arrow -->
+
+                        <TextView
+                            android:id="@+id/profileArrow"
+                            android:layout_width="30dp"
+                            android:layout_height="42dp"
+                            android:gravity="center"
+                            android:text="›"
+                            android:textColor="#FFFFFF"
+                            android:textSize="30sp"
+                            android:contentDescription="Open profile settings" />
+
                     </LinearLayout>
 
-                    <!-- Divider -->
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="18dp"
-                        android:background="#454545" />
+                    <!-- XP information -->
 
-                    <!-- XP Information -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="15dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -117,87 +215,160 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Level Progress"
-                            android:textColor="#F5F5F5"
-                            android:textSize="14sp" />
+                            android:text="LEVEL PROGRESS"
+                            android:textColor="#A3A3A3"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/xpId"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/Xp"
-                            android:textColor="#F97316"
-                            android:textSize="14sp" />
+                            android:text="0 / 100 XP"
+                            android:textColor="#FF7900"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                     </LinearLayout>
 
-                    <!-- XP Progress Bar -->
                     <ProgressBar
                         android:id="@+id/xpprogressBar"
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="9dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="9dp"
                         android:max="100"
                         android:progress="0"
-                        android:progressTint="#F97316"
-                        android:progressBackgroundTint="#242424" />
+                        android:indeterminate="false"
+                        android:progressTint="#FF7900"
+                        android:progressBackgroundTint="#404040" />
 
                 </LinearLayout>
 
             </androidx.cardview.widget.CardView>
 
-            <!-- Swipeable Dashboard -->
-            <androidx.viewpager2.widget.ViewPager2
-                android:id="@+id/dashboardViewPager"
-                android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:layout_marginStart="15dp"
-                android:layout_marginTop="30dp"
-                android:layout_marginEnd="15dp"
-                android:orientation="horizontal"
-                android:clipToPadding="false"
-                android:clipChildren="false" />
+            <!-- =====================================
+                 DAILY QUEST
+                 Permanent home-screen location.
+                 Redesigned in Block 2.
+                 ===================================== -->
 
-            <!-- Daily Streak Card -->
+            <include
+                android:id="@+id/dailyQuestCard"
+                layout="@layout/card_daily_quest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginTop="16dp" />
+
+            <!-- =====================================
+                 WEEKLY STREAK
+                 Existing layout retained.
+                 Styling updated in Block 2.
+                 Progress connected in Block 3.
+                 ===================================== -->
+
             <include
                 android:id="@+id/dailyStreakCard"
                 layout="@layout/card_daily_streak"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="15dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="15dp" />
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginTop="12dp" />
+
+            <!-- =====================================
+                 LOWER DASHBOARD CAROUSEL
+
+                 Activity Stats + Freestyle
+                 Horizontal RecyclerView.
+                 ===================================== -->
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/dashboardRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="240dp"
+                android:layout_marginTop="14dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
 
         </LinearLayout>
 
     </ScrollView>
-    <!-- Custom Bottom Navigation -->
+
+    <!-- =====================================
+         SETTINGS PLACEHOLDER
+         Settings implementation comes later.
+         ===================================== -->
+
+    <LinearLayout
+        android:id="@+id/settingsPlaceholder"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigationBar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Settings"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Profile and app settings will be added in the next development phase."
+            android:textColor="#AAAAAA"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+    <!-- =====================================
+         CUSTOM BOTTOM NAVIGATION
+         ===================================== -->
+
     <LinearLayout
         android:id="@+id/bottomNavigationBar"
         android:layout_width="0dp"
-        android:layout_height="76dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="16dp"
+        android:layout_height="72dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_bottom_navigation"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:padding="7dp"
         android:elevation="8dp"
-
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Home -->
+        <!-- HOME TAB -->
+
         <LinearLayout
             android:id="@+id/navHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
                 android:id="@+id/homeSelection"
@@ -229,14 +400,17 @@
 
         </LinearLayout>
 
-        <!-- Settings -->
+        <!-- SETTINGS TAB -->
+
         <LinearLayout
             android:id="@+id/navSettings"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
                 android:id="@+id/settingsSelection"
@@ -267,4 +441,5 @@
         </LinearLayout>
 
     </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

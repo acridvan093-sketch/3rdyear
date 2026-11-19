@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- FITX DESIGN 2 -->
+    <color name="fitx_background">#171717</color>
+    <color name="fitx_card">#303030</color>
+    <color name="fitx_surface">#242424</color>
+    <color name="fitx_surface_alt">#292929</color>
+
+    <color name="fitx_orange">#FF7900</color>
+    <color name="fitx_orange_soft">#F97316</color>
+
+    <color name="fitx_text_primary">#F5F5F5</color>
+    <color name="fitx_text_secondary">#A3A3A3</color>
+    <color name="fitx_text_muted">#777777</color>
+
+    <color name="fitx_border">#454545</color>
+
 </resources>

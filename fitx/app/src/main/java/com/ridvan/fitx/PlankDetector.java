@@ -14,6 +14,11 @@ public class PlankDetector {
 
     // Testing target.
     public static final int TARGET_SECONDS = 10;
+    private boolean unlimitedMode = false;
+
+    public void setUnlimitedMode(boolean enabled) {
+        unlimitedMode = enabled;
+    }
 
     private static final long TARGET_MS =
             TARGET_SECONDS * 1000L;
@@ -308,7 +313,7 @@ public class PlankDetector {
         // CHECK COMPLETION
         // -----------------------------------------
 
-        if (elapsedValidMs >= TARGET_MS) {
+        if (!unlimitedMode && elapsedValidMs >= TARGET_MS) {
 
             elapsedValidMs = TARGET_MS;
 

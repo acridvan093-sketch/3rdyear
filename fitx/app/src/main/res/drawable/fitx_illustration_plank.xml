@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="150dp"
+    android:viewportWidth="240"
+    android:viewportHeight="150">
+
+    <!-- BACKGROUND -->
+    <path
+        android:fillColor="#242424"
+        android:pathData="M0,0 L240,0 L240,150 L0,150 Z" />
+
+    <!-- GROUND -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#555555"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M18,131 L222,131" />
+
+    <!-- HEAD -->
+    <path
+        android:fillColor="#FF7900"
+        android:pathData="M189,53 a12,12 0,1 0,24 0 a12,12 0,1 0,-24 0" />
+
+    <!-- STRAIGHT BODY -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M175,69 L109,67 L61,89 L29,119" />
+
+    <!-- SECOND LEG -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D96500"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M108,70 L62,96 L35,123" />
+
+    <!-- FOREARM SUPPORT -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M173,71 L153,117 L191,124" />
+
+    <!-- SECOND FOREARM -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D96500"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M162,73 L143,119 L171,124" />
+
+</vector>

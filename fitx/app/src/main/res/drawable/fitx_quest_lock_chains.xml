@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="112dp"
+    android:viewportWidth="320"
+    android:viewportHeight="112">
+
+    <!-- LEFT CHAIN -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M17,56 C26,43 40,43 50,56 C40,69 26,69 17,56 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M46,56 C55,43 69,43 79,56 C69,69 55,69 46,56 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M75,56 C84,43 98,43 108,56 C98,69 84,69 75,56 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M104,56 C113,45 126,45 138,56" />
+
+    <!-- RIGHT CHAIN -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M182,56 C194,45 207,45 216,56" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M212,56 C222,43 236,43 245,56 C236,69 222,69 212,56 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M241,56 C251,43 265,43 274,56 C265,69 251,69 241,56 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#A0A0A0"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M270,56 C280,43 294,43 303,56 C294,69 280,69 270,56 Z" />
+
+    <!-- LOCK SHACKLE -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7900"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M146,55 L146,40 C146,20 174,20 174,40 L174,55" />
+
+    <!-- LOCK BODY -->
+
+    <path
+        android:fillColor="#FF7900"
+        android:pathData="M138,52 L182,52 L182,88 L138,88 Z" />
+
+    <!-- KEYHOLE -->
+
+    <path
+        android:fillColor="#171717"
+        android:pathData="M156,67 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0" />
+
+    <path
+        android:fillColor="#171717"
+        android:pathData="M158,70 L162,70 L164,80 L156,80 Z" />
+
+</vector>

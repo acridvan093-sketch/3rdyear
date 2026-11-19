@@ -1,23 +1,105 @@
+
 package com.ridvan.fitx;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.viewpager2.widget.ViewPager2;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.Calendar;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ViewPager2 dashboardViewPager;
+    // =====================================
+    // HOME AND DASHBOARD
+    // =====================================
+
+    private ScrollView homeScrollView;
+    private View settingsPlaceholder;
+
+    private RecyclerView dashboardRecyclerView;
     private DashboardAdapter dashboardAdapter;
+
+    // =====================================
+    // DAILY QUEST VIEWS
+    // =====================================
+
+    private View dailyQuestCard;
+    private View startWorkoutButton;
+    private View questLockedOverlay;
+
+    private TextView questResetTimer;
+    private TextView headerStreakCount;
+
+    // =====================================
+    // NAVIGATION VIEWS
+    // =====================================
+
+    private LinearLayout homeSelection;
+    private LinearLayout settingsSelection;
+
+    private ImageView homeIcon;
+    private ImageView settingsIcon;
+
+    private TextView homeText;
+    private TextView settingsText;
+
+    private static final int COLOR_SELECTED =
+            Color.rgb(23, 23, 23);
+
+    private static final int COLOR_UNSELECTED =
+            Color.rgb(163, 163, 163);
+
+    private static final int COLOR_ORANGE =
+            Color.rgb(255, 121, 0);
+
+    private static final int COLOR_MUTED =
+            Color.rgb(153, 153, 153);
+
+    // =====================================
+    // COUNTDOWN REFRESH
+    // =====================================
+
+    private final Handler uiHandler =
+            new Handler(Looper.getMainLooper());
+
+    private final Runnable uiTicker =
+            new Runnable() {
+
+                @Override
+                public void run() {
+
+                    refreshDailyQuest();
+                    refreshWeeklyStreak();
+
+                    uiHandler.postDelayed(
+                            this,
+                            1000L
+                    );
+                }
+            };
+
+    // =====================================
+    // ACTIVITY INITIALIZATION
+    // =====================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,26 +110,43 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
 
-        // =====================================
-        // BOTTOM NAVIGATION
-        // =====================================
+        homeScrollView =
+                findViewById(R.id.homeScrollView);
 
-        LinearLayout homeSelection =
+        settingsPlaceholder =
+                findViewById(R.id.settingsPlaceholder);
+
+        setupNavigation();
+        setupProfile();
+        setupDashboard();
+        setupDailyQuest();
+        updateLevelUI();
+        refreshWeeklyStreak();
+        setupWindowInsets();
+    }
+
+    // =====================================
+    // BOTTOM NAVIGATION
+    // =====================================
+
+    private void setupNavigation() {
+
+        homeSelection =
                 findViewById(R.id.homeSelection);
 
-        LinearLayout settingsSelection =
+        settingsSelection =
                 findViewById(R.id.settingsSelection);
 
-        ImageView homeIcon =
+        homeIcon =
                 findViewById(R.id.homeIcon);
 
-        ImageView settingsIcon =
+        settingsIcon =
                 findViewById(R.id.settingsIcon);
 
-        TextView homeText =
+        homeText =
                 findViewById(R.id.homeText);
 
-        TextView settingsText =
+        settingsText =
                 findViewById(R.id.settingsText);
 
         LinearLayout navHome =
@@ -56,11 +155,60 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout navSettings =
                 findViewById(R.id.navSettings);
 
-        // =====================================
-        // HOME NAVIGATION
-        // =====================================
+        navHome.setOnClickListener(
+                view -> showHome()
+        );
 
-        navHome.setOnClickListener(v -> {
+        navSettings.setOnClickListener(
+                view -> showSettings()
+        );
+
+        updateNavigationSelection(true);
+    }
+
+    // =====================================
+    // SHOW HOME
+    // =====================================
+
+    private void showHome() {
+
+        homeScrollView.setVisibility(View.VISIBLE);
+
+        settingsPlaceholder.setVisibility(View.GONE);
+
+        updateNavigationSelection(true);
+
+        refreshDailyQuest();
+        refreshWeeklyStreak();
+        updateLevelUI();
+
+        if (dashboardAdapter != null) {
+
+            dashboardAdapter.notifyDataSetChanged();
+        }
+    }
+
+    // =====================================
+    // SHOW SETTINGS
+    // =====================================
+
+    private void showSettings() {
+
+        homeScrollView.setVisibility(View.GONE);
+
+        settingsPlaceholder.setVisibility(View.VISIBLE);
+
+        updateNavigationSelection(false);
+    }
+
+    // =====================================
+    // NAVIGATION COLORS
+    // =====================================
+
+    private void updateNavigationSelection(
+            boolean homeSelected) {
+
+        if (homeSelected) {
 
             homeSelection.setBackgroundResource(
                     R.drawable.bg_nav_selected
@@ -68,28 +216,13 @@ public class MainActivity extends AppCompatActivity {
 
             settingsSelection.setBackground(null);
 
-            homeIcon.setColorFilter(
-                    Color.parseColor("#171717")
-            );
+            homeIcon.setColorFilter(COLOR_SELECTED);
+            homeText.setTextColor(COLOR_SELECTED);
 
-            homeText.setTextColor(
-                    Color.parseColor("#171717")
-            );
+            settingsIcon.setColorFilter(COLOR_UNSELECTED);
+            settingsText.setTextColor(COLOR_UNSELECTED);
 
-            settingsIcon.setColorFilter(
-                    Color.parseColor("#A3A3A3")
-            );
-
-            settingsText.setTextColor(
-                    Color.parseColor("#A3A3A3")
-            );
-        });
-
-        // =====================================
-        // SETTINGS NAVIGATION
-        // =====================================
-
-        navSettings.setOnClickListener(v -> {
+        } else {
 
             settingsSelection.setBackgroundResource(
                     R.drawable.bg_nav_selected
@@ -97,77 +230,368 @@ public class MainActivity extends AppCompatActivity {
 
             homeSelection.setBackground(null);
 
-            settingsIcon.setColorFilter(
-                    Color.parseColor("#171717")
-            );
+            settingsIcon.setColorFilter(COLOR_SELECTED);
+            settingsText.setTextColor(COLOR_SELECTED);
 
-            settingsText.setTextColor(
-                    Color.parseColor("#171717")
-            );
+            homeIcon.setColorFilter(COLOR_UNSELECTED);
+            homeText.setTextColor(COLOR_UNSELECTED);
+        }
+    }
 
-            homeIcon.setColorFilter(
-                    Color.parseColor("#A3A3A3")
-            );
+    // =====================================
+    // PROFILE HEADER
+    // =====================================
 
-            homeText.setTextColor(
-                    Color.parseColor("#A3A3A3")
-            );
+    private void setupProfile() {
+
+        View profileCard =
+                findViewById(R.id.profileCard);
+
+        View notificationIcon =
+                findViewById(R.id.notificationIcon);
+
+        headerStreakCount =
+                findViewById(R.id.headerStreakCount);
+
+        profileCard.setOnClickListener(
+                view -> showSettings()
+        );
+
+        notificationIcon.setOnClickListener(view -> {
+
+            Toast.makeText(
+                    this,
+                    "Notifications coming soon",
+                    Toast.LENGTH_SHORT
+            ).show();
         });
+    }
 
-        // =====================================
-        // SWIPEABLE DASHBOARD
-        // =====================================
+    // =====================================
+    // LOWER DASHBOARD CAROUSEL
+    // =====================================
 
-        dashboardViewPager =
-                findViewById(R.id.dashboardViewPager);
+    private void setupDashboard() {
 
-        // Updated adapter constructor.
-        // DashboardAdapter handles the
-        // Start Workout button internally.
+        dashboardRecyclerView =
+                findViewById(
+                        R.id.dashboardRecyclerView
+                );
+
+        LinearLayoutManager layoutManager =
+                new LinearLayoutManager(
+                        this,
+                        LinearLayoutManager.HORIZONTAL,
+                        false
+                );
+
+        dashboardRecyclerView.setLayoutManager(
+                layoutManager
+        );
+
+        dashboardRecyclerView.setHasFixedSize(true);
+
+        dashboardRecyclerView.setNestedScrollingEnabled(
+                false
+        );
+
+        dashboardRecyclerView.setOverScrollMode(
+                View.OVER_SCROLL_NEVER
+        );
+
         dashboardAdapter =
                 new DashboardAdapter(this);
 
-        dashboardViewPager.setAdapter(
+        dashboardRecyclerView.setAdapter(
                 dashboardAdapter
         );
+    }
 
-        // =====================================
-        // LEVEL AND XP SYSTEM
-        // EXISTING TEMPORARY LOGIC
-        // =====================================
+    // =====================================
+    // DAILY QUEST INITIALIZATION
+    // =====================================
 
-        TextView leveltext =
+    private void setupDailyQuest() {
+
+        dailyQuestCard =
+                findViewById(R.id.dailyQuestCard);
+
+        startWorkoutButton =
+                dailyQuestCard.findViewById(
+                        R.id.startbutton
+                );
+
+        questLockedOverlay =
+                dailyQuestCard.findViewById(
+                        R.id.questLockedOverlay
+                );
+
+        questResetTimer =
+                dailyQuestCard.findViewById(
+                        R.id.questResetTimer
+                );
+
+        startWorkoutButton.setOnClickListener(view -> {
+
+            // Additional safety check.
+            // The UI button cannot bypass
+            // today's completion lock.
+            if (DailyQuestProgress.isCompletedToday(this)) {
+
+                refreshDailyQuest();
+                return;
+            }
+
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    cameraActivity.class
+            );
+
+            startActivity(intent);
+        });
+
+        refreshDailyQuest();
+    }
+
+    // =====================================
+    // REFRESH DAILY QUEST
+    // =====================================
+
+    private void refreshDailyQuest() {
+
+        if (dailyQuestCard == null) {
+            return;
+        }
+
+        boolean completed =
+                DailyQuestProgress.isCompletedToday(this);
+
+        updateIndicator(
+                dailyQuestCard.findViewById(
+                        R.id.squatStatus
+                ),
+                completed
+        );
+
+        updateIndicator(
+                dailyQuestCard.findViewById(
+                        R.id.pushupStatus
+                ),
+                completed
+        );
+
+        updateIndicator(
+                dailyQuestCard.findViewById(
+                        R.id.plankStatus
+                ),
+                completed
+        );
+
+        // Lock the entire Daily Quest card
+        // after completing today's workout.
+        questLockedOverlay.setVisibility(
+                completed
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        startWorkoutButton.setEnabled(!completed);
+        startWorkoutButton.setClickable(!completed);
+
+        if (completed) {
+
+            questResetTimer.setText(
+                    DailyQuestProgress.getResetCountdown()
+            );
+        }
+    }
+
+    // =====================================
+    // DAILY QUEST INDICATORS
+    // =====================================
+
+    private void updateIndicator(
+            View indicator,
+            boolean completed) {
+
+        if (indicator == null) {
+            return;
+        }
+
+        if (indicator instanceof CheckBox) {
+
+            CheckBox checkBox =
+                    (CheckBox) indicator;
+
+            checkBox.setChecked(completed);
+            checkBox.setClickable(false);
+            checkBox.setFocusable(false);
+
+        } else if (indicator instanceof TextView) {
+
+            TextView textView =
+                    (TextView) indicator;
+
+            textView.setText(
+                    completed ? "✓" : "○"
+            );
+
+            textView.setTextColor(
+                    completed
+                            ? COLOR_ORANGE
+                            : COLOR_MUTED
+            );
+
+            textView.setGravity(Gravity.CENTER);
+
+        } else if (indicator instanceof ImageView) {
+
+            ImageView imageView =
+                    (ImageView) indicator;
+
+            if (completed) {
+
+                imageView.setImageResource(
+                        android.R.drawable
+                                .checkbox_on_background
+                );
+
+                imageView.setColorFilter(
+                        COLOR_ORANGE
+                );
+
+            } else {
+
+                imageView.setImageDrawable(null);
+                imageView.clearColorFilter();
+            }
+        }
+    }
+
+    // =====================================
+    // UPDATE WEEKLY STREAK
+    // =====================================
+
+    private void refreshWeeklyStreak() {
+
+        if (headerStreakCount != null) {
+
+            int streak =
+                    DailyQuestProgress.getCurrentStreak(
+                            this
+                    );
+
+            headerStreakCount.setText(
+                    String.valueOf(streak)
+            );
+        }
+
+        int[] weekdayIds = {
+                R.id.streakMonday,
+                R.id.streakTuesday,
+                R.id.streakWednesday,
+                R.id.streakThursday,
+                R.id.streakFriday,
+                R.id.streakSaturday,
+                R.id.streakSunday
+        };
+
+        String[] dayLabels = {
+                "M", "T", "W", "T", "F", "S", "S"
+        };
+
+        Calendar firstDay =
+                Calendar.getInstance();
+
+        // Move to Monday of the current week.
+        int dayOfWeek =
+                firstDay.get(Calendar.DAY_OF_WEEK);
+
+        int daysSinceMonday =
+                (dayOfWeek + 5) % 7;
+
+        firstDay.add(
+                Calendar.DAY_OF_YEAR,
+                -daysSinceMonday
+        );
+
+        for (int i = 0; i < 7; i++) {
+
+            TextView indicator =
+                    findViewById(weekdayIds[i]);
+
+            if (indicator == null) {
+                continue;
+            }
+
+            Calendar day =
+                    (Calendar) firstDay.clone();
+
+            day.add(
+                    Calendar.DAY_OF_YEAR,
+                    i
+            );
+
+            boolean completed =
+                    DailyQuestProgress.isCompletedOn(
+                            this,
+                            day
+                    );
+
+            indicator.setText(
+                    dayLabels[i] +
+                            "\n" +
+                            (completed ? "✓" : "○")
+            );
+
+            indicator.setTextColor(
+                    completed
+                            ? COLOR_ORANGE
+                            : COLOR_MUTED
+            );
+        }
+    }
+
+    // =====================================
+    // LEVEL AND XP
+    // =====================================
+
+    private void updateLevelUI() {
+
+        TextView levelText =
                 findViewById(R.id.levelId);
 
-        TextView xptext =
+        TextView xpText =
                 findViewById(R.id.xpId);
 
-        TextView titletext =
+        TextView titleText =
                 findViewById(R.id.titleId);
 
         ProgressBar progressBar =
                 findViewById(R.id.xpprogressBar);
 
+        // Read real saved XP instead of
+        // the previous hardcoded 100 XP.
+        int totalXp =
+                DailyQuestProgress.getTotalXp(this);
+
         int level = 1;
+        int remainingXp = totalXp;
+        int xpCap = 100;
 
-        String title;
+        // Preserve your original
+        // level-up calculation.
+        while (remainingXp >= xpCap &&
+                level < 10) {
 
-        int xp = 100;
-        int xpcap = 100;
-
-        // Level calculation.
-        while (xp >= xpcap && level < 10) {
-
-            xp = xp - xpcap;
+            remainingXp -= xpCap;
 
             level++;
 
-            xpcap = xpcap + (xpcap / 3);
+            xpCap += xpCap / 3;
         }
 
-        // =====================================
-        // FITNESS RANK
-        // =====================================
+        String title;
 
         if (level <= 2) {
 
@@ -190,40 +614,35 @@ public class MainActivity extends AppCompatActivity {
             title = "Expert";
         }
 
-        leveltext.setText(
+        levelText.setText(
                 "Level " + level
         );
 
-        titletext.setText(title);
+        titleText.setText(title);
 
-        // =====================================
-        // XP PROGRESS BAR
-        // =====================================
+        progressBar.setMax(xpCap);
 
-        progressBar.setMax(xpcap);
+        progressBar.setProgress(
+                Math.min(remainingXp, xpCap)
+        );
 
-        progressBar.setProgress(xp);
+        xpText.setText(
+                Math.min(remainingXp, xpCap) +
+                        " / " +
+                        xpCap +
+                        " XP"
+        );
+    }
 
-        if (xp <= xpcap) {
+    // =====================================
+    // SYSTEM WINDOW INSETS
+    // =====================================
 
-            xptext.setText(
-                    xp + "/" + xpcap
-            );
-
-        } else {
-
-            xptext.setText(
-                    xpcap + "/" + xpcap
-            );
-        }
-
-        // =====================================
-        // SYSTEM BAR PADDING
-        // =====================================
+    private void setupWindowInsets() {
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.homelayout),
-                (v, insets) -> {
+                (view, insets) -> {
 
                     Insets systemBars =
                             insets.getInsets(
@@ -231,7 +650,7 @@ public class MainActivity extends AppCompatActivity {
                                             .systemBars()
                             );
 
-                    v.setPadding(
+                    view.setPadding(
                             systemBars.left,
                             systemBars.top,
                             systemBars.right,
@@ -244,7 +663,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // REFRESH DAILY QUEST ON RETURN
+    // RESUME UI AND TIMERS
     // =====================================
 
     @Override
@@ -252,11 +671,47 @@ public class MainActivity extends AppCompatActivity {
 
         super.onResume();
 
-        // This runs when returning home
-        // after the workout is completed.
+        refreshDailyQuest();
+        refreshWeeklyStreak();
+        updateLevelUI();
+
         if (dashboardAdapter != null) {
 
-            dashboardAdapter.notifyItemChanged(0);
+            dashboardAdapter.notifyDataSetChanged();
+        }
+
+        uiHandler.removeCallbacks(uiTicker);
+        uiHandler.post(uiTicker);
+    }
+
+    // =====================================
+    // PAUSE COUNTDOWN REFRESH
+    // =====================================
+
+    @Override
+    protected void onPause() {
+
+        uiHandler.removeCallbacks(uiTicker);
+
+        super.onPause();
+    }
+
+    // =====================================
+    // BACK BUTTON FROM SETTINGS
+    // =====================================
+
+    @Override
+    public void onBackPressed() {
+
+        if (settingsPlaceholder != null &&
+                settingsPlaceholder.getVisibility()
+                        == View.VISIBLE) {
+
+            showHome();
+
+        } else {
+
+            super.onBackPressed();
         }
     }
 }

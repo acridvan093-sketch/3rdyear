@@ -12,6 +12,11 @@ public class PushUpDetector {
     private static final String TAG = "FitXPushUp";
 
     public static final int TARGET_REPS = 5;
+    private boolean unlimitedMode = false;
+
+    public void setUnlimitedMode(boolean enabled) {
+        unlimitedMode = enabled;
+    }
 
     // Position confirmation
     private static final long INITIAL_HOLD_MS = 2000;
@@ -497,7 +502,7 @@ public class PushUpDetector {
                             currentTorso
                     );
 
-                    if (reps >= TARGET_REPS) {
+                    if (!unlimitedMode && reps >= TARGET_REPS) {
 
                         state = State.COMPLETE;
                         justCompleted = true;
