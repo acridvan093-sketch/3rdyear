@@ -4,7 +4,7 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-16T16:10:39.221952300Z">
+        <DropdownSelection timestamp="2026-11-20T14:28:48.959238300Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="LocalEmulator" identifier="path=C:\Users\RIDVAN\.android\avd\Medium_Phone.avd" />

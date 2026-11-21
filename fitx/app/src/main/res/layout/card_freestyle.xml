@@ -5,15 +5,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    app:cardBackgroundColor="#303030"
-    app:cardCornerRadius="20dp"
+    android:clipToOutline="true"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="22dp"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_fitx_glass_card"
         android:orientation="vertical"
-        android:padding="13dp">
+        android:padding="12dp">
+
+        <!-- TITLE -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -21,130 +25,182 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_fitx_bolt"
+                android:contentDescription="Freestyle" />
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Freestyle"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🔥"
-                android:textSize="20sp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Freestyle"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Beat your personal best"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:text="Challenge your personal best"
-            android:textColor="#AAAAAA"
-            android:textSize="11sp" />
-
-        <!-- PERSONAL RECORDS -->
+        <!-- PERSONAL BEST TILES -->
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="10dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal">
+
+            <!-- PUSH-UPS -->
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="5dp">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Max Push-ups"
-                    android:textColor="#DDDDDD"
-                    android:textSize="13sp" />
+                    android:gravity="center"
+                    android:text="Push-ups"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/maxPushupsStat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0"
-                    android:textColor="#FF7900"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:text="reps"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="10sp" />
 
             </LinearLayout>
 
+            <!-- SQUATS -->
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="5dp">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Max Squats"
-                    android:textColor="#DDDDDD"
-                    android:textSize="13sp" />
+                    android:gravity="center"
+                    android:text="Squats"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/maxSquatsStat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0"
-                    android:textColor="#FF7900"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:text="reps"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="10sp" />
 
             </LinearLayout>
 
+            <!-- PLANK -->
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="5dp">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Longest Plank"
-                    android:textColor="#DDDDDD"
-                    android:textSize="13sp" />
+                    android:gravity="center"
+                    android:text="Plank"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/maxPlankStat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="0"
-                    android:textColor="#FF7900"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:text="sec"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="10sp" />
 
             </LinearLayout>
 
         </LinearLayout>
 
+        <!-- START BUTTON -->
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/startFreestyleButton"
             android:layout_width="match_parent"
             android:layout_height="43dp"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="#FF7900"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_fitx_green_button"
+            android:backgroundTint="@null"
+            app:backgroundTint="@null"
             android:text="Start Freestyle"
             android:textAllCaps="false"
-            android:textColor="#171717"
-            android:textSize="14sp"
+            android:textColor="#0C0F0E"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
     </LinearLayout>

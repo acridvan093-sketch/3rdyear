@@ -8,7 +8,9 @@
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <!-- CAMERA PREVIEW -->
+    <!-- ================================= -->
+    <!-- LIVE CAMERA PREVIEW -->
+    <!-- ================================= -->
 
     <androidx.camera.view.PreviewView
         android:id="@+id/cameraView"
@@ -22,7 +24,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- SKELETON -->
+    <!-- ================================= -->
+    <!-- SKELETON OVERLAY -->
+    <!-- ================================= -->
 
     <com.ridvan.fitx.SkeletonOverlayView
         android:id="@+id/skeletonOverlay"
@@ -33,80 +37,116 @@
         app:layout_constraintStart_toStartOf="@id/cameraView"
         app:layout_constraintEnd_toEndOf="@id/cameraView" />
 
+    <!-- ================================= -->
+    <!-- DESIGN 3 GREEN CAMERA BORDER -->
+    <!-- ================================= -->
+
+    <View
+        android:id="@+id/dailyQuestCameraBorder"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_fitx_camera_border"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- ================================= -->
     <!-- BODY STATUS -->
+    <!-- ================================= -->
 
     <TextView
         android:id="@+id/CHECK"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="30dp"
-        android:padding="10dp"
-        android:background="#99000000"
-        android:text="@string/checking"
-        android:textColor="@android:color/white"
-        android:textSize="20sp"
-        android:textStyle="bold"
+        android:background="@drawable/bg_fitx_glass_tile"
         android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:text="@string/checking"
+        android:textColor="@color/fitx_text_primary"
+        android:textSize="18sp"
+        android:textStyle="bold"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- ================================= -->
     <!-- REP COUNTER -->
+    <!-- ================================= -->
 
     <TextView
         android:id="@+id/repCounter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="30dp"
-        android:padding="8dp"
-        android:background="#99000000"
+        android:background="@drawable/bg_fitx_glass_tile"
+        android:gravity="center"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
         android:text="@string/beginningcount"
-        android:textColor="@android:color/white"
+        android:textColor="@color/fitx_green"
         android:textSize="30sp"
         android:textStyle="bold"
-        android:gravity="center"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- REST TIMER -->
+    <!-- ================================= -->
+    <!-- REST PANEL -->
+    <!-- ================================= -->
 
     <LinearLayout
         android:id="@+id/restPanel"
         android:layout_width="280dp"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="18dp"
-        android:background="@drawable/fitx_rest_card"
-        android:elevation="12dp"
-        android:visibility="gone"
+        android:background="@drawable/bg_fitx_glass_card"
         android:clickable="true"
+        android:elevation="12dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="18dp"
+        android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- REST TITLE -->
+
         <TextView
             android:id="@+id/restTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="REST TIME"
-            android:textColor="#FF7900"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textColor="@color/fitx_green"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <!-- REST COUNTDOWN -->
 
         <TextView
             android:id="@+id/restCountdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
             android:text="00:20"
-            android:textColor="@android:color/white"
+            android:textColor="@color/fitx_text_primary"
             android:textSize="44sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textStyle="bold" />
+
+        <!-- REST PROGRESS BAR -->
 
         <ProgressBar
             android:id="@+id/restProgress"
@@ -117,40 +157,44 @@
             android:max="20000"
             android:progress="0"
             android:indeterminate="false"
-            android:progressTint="#FF7900"
-            android:progressBackgroundTint="#555555" />
+            android:progressTint="@color/fitx_green"
+            android:progressBackgroundTint="#4A514C" />
+
+        <!-- NEXT EXERCISE HINT -->
 
         <TextView
             android:id="@+id/restHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
             android:text="Next exercise: Push-ups"
-            android:textColor="#DDFFFFFF"
-            android:textSize="14sp"
-            android:gravity="center" />
+            android:textColor="@color/fitx_text_secondary"
+            android:textSize="14sp" />
+
+        <!-- SKIP REST BUTTON -->
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/skipRestButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="16dp"
-            android:text="Skip unlocks in 10s"
-            android:textAllCaps="false"
-            android:textColor="@android:color/white"
-            android:textStyle="bold"
-            android:textSize="14sp"
-            android:gravity="center"
-            android:background="@drawable/fitx_skip_button_bg"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_fitx_green_button"
             android:backgroundTint="@null"
             app:backgroundTint="@null"
-            android:enabled="false" />
+            android:enabled="false"
+            android:gravity="center"
+            android:text="Skip unlocks in 10s"
+            android:textAllCaps="false"
+            android:textColor="@color/fitx_background"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 
-    <!-- COMPLETION CARD
-         Hidden until plank is completed.
-         Shown only after portrait rotation. -->
+    <!-- ================================= -->
+    <!-- DAILY QUEST COMPLETION CARD -->
+    <!-- ================================= -->
 
     <LinearLayout
         android:id="@+id/completionPanel"
@@ -158,58 +202,59 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="20dp"
-        android:background="@drawable/fitx_completion_card"
-        android:elevation="20dp"
-        android:visibility="gone"
+        android:background="@drawable/bg_fitx_glass_card"
         android:clickable="true"
+        android:elevation="20dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="20dp"
+        android:visibility="gone"
         app:layout_constraintWidth_max="340dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- TROPHY -->
+        <!-- REWARD ICON -->
 
         <TextView
             android:layout_width="68dp"
             android:layout_height="68dp"
-            android:background="@drawable/fitx_reward_badge"
+            android:background="@drawable/bg_fitx_glass_tile"
             android:gravity="center"
             android:text="🏆"
             android:textSize="36sp" />
 
-        <!-- HEADING -->
+        <!-- COMPLETION HEADING -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:gravity="center"
             android:text="Daily Quest Completed!"
-            android:textColor="@android:color/white"
+            android:textColor="@color/fitx_text_primary"
             android:textSize="21sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textStyle="bold" />
 
-        <!-- XP REWARD -->
+        <!-- XP REWARD TILE -->
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:padding="12dp"
-            android:background="@drawable/fitx_reward_badge"
+            android:background="@drawable/bg_fitx_glass_tile"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="12dp">
 
             <TextView
                 android:id="@+id/completionXp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:gravity="center"
                 android:text="+25 XP"
-                android:textColor="#FF7900"
+                android:textColor="@color/fitx_green"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
@@ -219,7 +264,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="EARNED"
-                android:textColor="#F6C496"
+                android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -231,10 +276,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:gravity="center"
             android:text="Every rep counts. You did it!"
-            android:textColor="#D0D0D0"
-            android:textSize="14sp"
-            android:gravity="center" />
+            android:textColor="@color/fitx_text_secondary"
+            android:textSize="14sp" />
 
         <!-- DIVIDER -->
 
@@ -243,9 +288,11 @@
             android:layout_height="1dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="12dp"
-            android:background="#555555" />
+            android:background="#52675A" />
 
+        <!-- ================================= -->
         <!-- SQUAT RESULT -->
+        <!-- ================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -259,7 +306,7 @@
                 android:layout_width="28dp"
                 android:layout_height="wrap_content"
                 android:text="✓"
-                android:textColor="#FF7900"
+                android:textColor="@color/fitx_green"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
@@ -268,18 +315,21 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Squats"
-                android:textColor="@android:color/white"
+                android:textColor="@color/fitx_text_primary"
                 android:textSize="15sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="5 / 5"
-                android:textColor="#DDDDDD"
+                android:textColor="@color/fitx_text_secondary"
                 android:textSize="14sp" />
+
         </LinearLayout>
 
+        <!-- ================================= -->
         <!-- PUSH-UP RESULT -->
+        <!-- ================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -293,7 +343,7 @@
                 android:layout_width="28dp"
                 android:layout_height="wrap_content"
                 android:text="✓"
-                android:textColor="#FF7900"
+                android:textColor="@color/fitx_green"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
@@ -302,18 +352,21 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Push-ups"
-                android:textColor="@android:color/white"
+                android:textColor="@color/fitx_text_primary"
                 android:textSize="15sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="5 / 5"
-                android:textColor="#DDDDDD"
+                android:textColor="@color/fitx_text_secondary"
                 android:textSize="14sp" />
+
         </LinearLayout>
 
+        <!-- ================================= -->
         <!-- PLANK RESULT -->
+        <!-- ================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -327,7 +380,7 @@
                 android:layout_width="28dp"
                 android:layout_height="wrap_content"
                 android:text="✓"
-                android:textColor="#FF7900"
+                android:textColor="@color/fitx_green"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
@@ -336,30 +389,33 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Plank"
-                android:textColor="@android:color/white"
+                android:textColor="@color/fitx_text_primary"
                 android:textSize="15sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="10 / 10 sec"
-                android:textColor="#DDDDDD"
+                android:textColor="@color/fitx_text_secondary"
                 android:textSize="14sp" />
+
         </LinearLayout>
 
-        <!-- RETURN HOME -->
+        <!-- ================================= -->
+        <!-- RETURN HOME BUTTON -->
+        <!-- ================================= -->
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/returnHomeButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="20dp"
-            android:background="@drawable/fitx_skip_button_bg"
+            android:background="@drawable/bg_fitx_green_button"
             android:backgroundTint="@null"
             app:backgroundTint="@null"
             android:text="Return Home"
             android:textAllCaps="false"
-            android:textColor="@android:color/white"
+            android:textColor="@color/fitx_background"
             android:textSize="16sp"
             android:textStyle="bold" />
 

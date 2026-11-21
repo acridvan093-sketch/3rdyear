@@ -1,28 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    app:cardBackgroundColor="#343434"
-    app:cardCornerRadius="18dp"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="22dp"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="@drawable/bg_fitx_glass_card"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:padding="12dp">
+
+        <!-- EXERCISE ILLUSTRATION -->
 
         <ImageView
             android:id="@+id/exerciseImage"
             android:layout_width="match_parent"
             android:layout_height="120dp"
-            android:background="@color/fitx_surface"
+            android:background="@drawable/bg_fitx_glass_tile"
             android:contentDescription="Exercise illustration"
+            android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/fitx_illustration_pushups" />
+
+        <!-- EXERCISE NAME -->
 
         <TextView
             android:id="@+id/exerciseName"
@@ -35,18 +42,24 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
+        <!-- PERSONAL BEST LABEL -->
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="PERSONAL BEST"
             android:textColor="@color/fitx_text_secondary"
-            android:textSize="10sp" />
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <!-- PERSONAL BEST VALUE -->
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -55,8 +68,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0"
-                android:textColor="@color/fitx_orange"
-                android:textSize="24sp"
+                android:textColor="@color/fitx_green"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -70,17 +83,23 @@
 
         </LinearLayout>
 
+        <!-- FLEXIBLE SPACING -->
+
         <Space
             android:layout_width="1dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <!-- INDIVIDUAL START BUTTON -->
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/startExerciseButton"
             android:layout_width="match_parent"
             android:layout_height="42dp"
-            android:backgroundTint="@color/fitx_orange"
-            android:text="Start"
+            android:background="@drawable/bg_fitx_green_button"
+            android:backgroundTint="@null"
+            app:backgroundTint="@null"
+            android:text="Start Push-ups"
             android:textAllCaps="false"
             android:textColor="@color/fitx_background"
             android:textSize="14sp"

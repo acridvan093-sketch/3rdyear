@@ -5,89 +5,282 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardBackgroundColor="#292929"
-    app:cardCornerRadius="16dp"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="22dp"
     app:cardElevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:weightSum="7">
+        android:background="@drawable/bg_fitx_glass_card"
+        android:orientation="vertical"
+        android:padding="14dp">
 
-        <TextView
-            android:id="@+id/streakMonday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="M\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+        <!-- HEADER -->
 
-        <TextView
-            android:id="@+id/streakTuesday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="T\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/streakWednesday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="W\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/streakThursday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="T\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Weekly Streak"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/streakFriday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="F\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Build your habit, one day at a time"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
 
-        <TextView
-            android:id="@+id/streakSaturday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="S\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/streakSunday"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="S\n○"
-            android:textColor="#999999"
-            android:textSize="17sp" />
+            <ImageView
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:src="@drawable/ic_fitx_flame_green"
+                android:contentDescription="Weekly streak" />
+
+        </LinearLayout>
+
+        <!-- WEEKDAY GLASS TILES -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <!-- MONDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="M"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakMonday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- TUESDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="T"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakTuesday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- WEDNESDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="W"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakWednesday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- THURSDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="T"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakThursday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- FRIDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="F"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakFriday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- SATURDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="S"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakSaturday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+            <!-- SUNDAY -->
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="S"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/streakSunday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="○"
+                    android:textColor="@color/fitx_text_muted"
+                    android:textSize="19sp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </LinearLayout>
 

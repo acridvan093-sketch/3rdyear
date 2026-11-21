@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- FITX LIGHT MODE -->
+
+    <color name="fitx_background">#F4F7F5</color>
+
+    <color name="fitx_text_primary">#18251E</color>
+
+    <color name="fitx_text_secondary">#627369</color>
+
+    <color name="fitx_green">#197B4A</color>
+
+</resources>

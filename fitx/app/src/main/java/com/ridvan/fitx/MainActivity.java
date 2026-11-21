@@ -2,6 +2,7 @@
 package com.ridvan.fitx;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,7 +18,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -29,7 +32,7 @@ import java.util.Calendar;
 public class MainActivity extends AppCompatActivity {
 
     // =====================================
-    // HOME AND DASHBOARD
+    // HOME AND SETTINGS
     // =====================================
 
     private ScrollView homeScrollView;
@@ -50,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView headerStreakCount;
 
     // =====================================
-    // NAVIGATION VIEWS
+    // BOTTOM NAVIGATION
     // =====================================
 
     private LinearLayout homeSelection;
@@ -68,11 +71,17 @@ public class MainActivity extends AppCompatActivity {
     private static final int COLOR_UNSELECTED =
             Color.rgb(163, 163, 163);
 
-    private static final int COLOR_ORANGE =
-            Color.rgb(255, 121, 0);
+    private static final int COLOR_GREEN =
+            Color.rgb(83, 237, 141);
 
     private static final int COLOR_MUTED =
             Color.rgb(153, 153, 153);
+
+    // =====================================
+    // BACK NAVIGATION
+    // =====================================
+
+    private OnBackPressedCallback settingsBackCallback;
 
     // =====================================
     // COUNTDOWN REFRESH
@@ -81,21 +90,17 @@ public class MainActivity extends AppCompatActivity {
     private final Handler uiHandler =
             new Handler(Looper.getMainLooper());
 
-    private final Runnable uiTicker =
-            new Runnable() {
+    private final Runnable uiTicker = new Runnable() {
 
-                @Override
-                public void run() {
+        @Override
+        public void run() {
 
-                    refreshDailyQuest();
-                    refreshWeeklyStreak();
+            refreshDailyQuest();
+            refreshWeeklyStreak();
 
-                    uiHandler.postDelayed(
-                            this,
-                            1000L
-                    );
-                }
-            };
+            uiHandler.postDelayed(this, 1000L);
+        }
+    };
 
     // =====================================
     // ACTIVITY INITIALIZATION
@@ -103,6 +108,13 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
+        // FitX permanently uses Design 3 Dark Mode.
+        // Light Mode switching has been removed.
+
+        AppCompatDelegate.setDefaultNightMode(
+                AppCompatDelegate.MODE_NIGHT_YES
+        );
 
         super.onCreate(savedInstanceState);
 
@@ -117,12 +129,69 @@ public class MainActivity extends AppCompatActivity {
                 findViewById(R.id.settingsPlaceholder);
 
         setupNavigation();
+        setupBackNavigation();
         setupProfile();
+        setupSettingsRows();
+
         setupDashboard();
         setupDailyQuest();
+
         updateLevelUI();
         refreshWeeklyStreak();
+        refreshHomeUsername();
+
         setupWindowInsets();
+
+        // Restore Settings tab after Activity recreation.
+
+        if (savedInstanceState != null &&
+                savedInstanceState.getBoolean(
+                        "fitx_settings_visible",
+                        false
+                )) {
+
+            showSettings();
+        }
+    }
+
+    // =====================================
+    // SAVE SCREEN STATE
+    // =====================================
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+
+        outState.putBoolean(
+                "fitx_settings_visible",
+                settingsPlaceholder != null &&
+                        settingsPlaceholder.getVisibility()
+                                == View.VISIBLE
+        );
+
+        super.onSaveInstanceState(outState);
+    }
+
+    // =====================================
+    // BACK NAVIGATION
+    // =====================================
+
+    private void setupBackNavigation() {
+
+        settingsBackCallback =
+                new OnBackPressedCallback(false) {
+
+                    @Override
+                    public void handleOnBackPressed() {
+
+                        // Return from Settings to Home.
+                        showHome();
+                    }
+                };
+
+        getOnBackPressedDispatcher().addCallback(
+                this,
+                settingsBackCallback
+        );
     }
 
     // =====================================
@@ -176,8 +245,13 @@ public class MainActivity extends AppCompatActivity {
 
         settingsPlaceholder.setVisibility(View.GONE);
 
+        // Android handles Back normally on Home.
+
+        settingsBackCallback.setEnabled(false);
+
         updateNavigationSelection(true);
 
+        refreshHomeUsername();
         refreshDailyQuest();
         refreshWeeklyStreak();
         updateLevelUI();
@@ -197,6 +271,10 @@ public class MainActivity extends AppCompatActivity {
         homeScrollView.setVisibility(View.GONE);
 
         settingsPlaceholder.setVisibility(View.VISIBLE);
+
+        // Back gesture returns to FitX Home.
+
+        settingsBackCallback.setEnabled(true);
 
         updateNavigationSelection(false);
     }
@@ -239,7 +317,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // PROFILE HEADER
+    // HOME PROFILE HEADER
     // =====================================
 
     private void setupProfile() {
@@ -253,6 +331,8 @@ public class MainActivity extends AppCompatActivity {
         headerStreakCount =
                 findViewById(R.id.headerStreakCount);
 
+        // Preserve Home -> Settings navigation.
+
         profileCard.setOnClickListener(
                 view -> showSettings()
         );
@@ -265,6 +345,139 @@ public class MainActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT
             ).show();
         });
+    }
+
+    // =====================================
+    // SETTINGS MENU
+    // =====================================
+
+    private void setupSettingsRows() {
+
+        View profileRow =
+                findViewById(R.id.settingsProfileRow);
+
+        View workoutRow =
+                findViewById(R.id.settingsWorkoutRow);
+
+        View goalsRow =
+                findViewById(R.id.settingsGoalsRow);
+
+        View privacyRow =
+                findViewById(R.id.settingsPrivacyRow);
+
+        View aboutRow =
+                findViewById(R.id.settingsAboutRow);
+
+        // =================================
+        // PROFILE
+        // =================================
+
+        profileRow.setOnClickListener(view -> {
+
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    ProfileActivity.class
+            );
+
+            startActivity(intent);
+        });
+
+        // =================================
+        // WORKOUT PREFERENCES
+        // Rest Duration only.
+        // =================================
+
+        workoutRow.setOnClickListener(view -> {
+
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    WorkoutPreferencesActivity.class
+            );
+
+            startActivity(intent);
+        });
+
+        // =================================
+        // DAILY GOALS AND REMINDERS
+        // =================================
+
+        goalsRow.setOnClickListener(view -> {
+
+            showPendingSettingsPage(
+                    "Daily Goals & Reminders"
+            );
+        });
+
+        // =================================
+        // PRIVACY AND DATA
+        // =================================
+
+        privacyRow.setOnClickListener(view -> {
+
+            showPendingSettingsPage(
+                    "Privacy & Data"
+            );
+        });
+
+        // =================================
+        // ABOUT FITX
+        // =================================
+
+        aboutRow.setOnClickListener(view -> {
+
+            showPendingSettingsPage(
+                    "About FitX"
+            );
+        });
+    }
+
+    // =====================================
+    // TEMPORARY SETTINGS DESTINATIONS
+    // =====================================
+
+    private void showPendingSettingsPage(
+            String pageName) {
+
+        // Temporary until the corresponding
+        // Settings Activity is implemented.
+
+        Toast.makeText(
+                this,
+                pageName + " page coming soon",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+
+    // =====================================
+    // REFRESH PROFILE USERNAME
+    // =====================================
+
+    private void refreshHomeUsername() {
+
+        SharedPreferences preferences =
+                getSharedPreferences(
+                        "fitx_profile",
+                        MODE_PRIVATE
+                );
+
+        String username =
+                preferences.getString(
+                        "username",
+                        "Athlete"
+                );
+
+        if (username == null ||
+                username.trim().isEmpty()) {
+
+            username = "Athlete";
+        }
+
+        TextView greeting =
+                findViewById(R.id.profileGreeting);
+
+        greeting.setText(
+                "Hey, " + username + "!"
+        );
     }
 
     // =====================================
@@ -333,9 +546,9 @@ public class MainActivity extends AppCompatActivity {
 
         startWorkoutButton.setOnClickListener(view -> {
 
-            // Additional safety check.
-            // The UI button cannot bypass
-            // today's completion lock.
+            // Prevent reopening an already
+            // completed Daily Quest.
+
             if (DailyQuestProgress.isCompletedToday(this)) {
 
                 refreshDailyQuest();
@@ -387,8 +600,8 @@ public class MainActivity extends AppCompatActivity {
                 completed
         );
 
-        // Lock the entire Daily Quest card
-        // after completing today's workout.
+        // Show completion lock after workout.
+
         questLockedOverlay.setVisibility(
                 completed
                         ? View.VISIBLE
@@ -438,7 +651,7 @@ public class MainActivity extends AppCompatActivity {
 
             textView.setTextColor(
                     completed
-                            ? COLOR_ORANGE
+                            ? COLOR_GREEN
                             : COLOR_MUTED
             );
 
@@ -457,7 +670,7 @@ public class MainActivity extends AppCompatActivity {
                 );
 
                 imageView.setColorFilter(
-                        COLOR_ORANGE
+                        COLOR_GREEN
                 );
 
             } else {
@@ -503,7 +716,8 @@ public class MainActivity extends AppCompatActivity {
         Calendar firstDay =
                 Calendar.getInstance();
 
-        // Move to Monday of the current week.
+        // Move to Monday of current week.
+
         int dayOfWeek =
                 firstDay.get(Calendar.DAY_OF_WEEK);
 
@@ -546,7 +760,7 @@ public class MainActivity extends AppCompatActivity {
 
             indicator.setTextColor(
                     completed
-                            ? COLOR_ORANGE
+                            ? COLOR_GREEN
                             : COLOR_MUTED
             );
         }
@@ -570,8 +784,6 @@ public class MainActivity extends AppCompatActivity {
         ProgressBar progressBar =
                 findViewById(R.id.xpprogressBar);
 
-        // Read real saved XP instead of
-        // the previous hardcoded 100 XP.
         int totalXp =
                 DailyQuestProgress.getTotalXp(this);
 
@@ -579,8 +791,8 @@ public class MainActivity extends AppCompatActivity {
         int remainingXp = totalXp;
         int xpCap = 100;
 
-        // Preserve your original
-        // level-up calculation.
+        // Preserve original level calculation.
+
         while (remainingXp >= xpCap &&
                 level < 10) {
 
@@ -671,6 +883,10 @@ public class MainActivity extends AppCompatActivity {
 
         super.onResume();
 
+        // Refresh username after Profile changes.
+
+        refreshHomeUsername();
+
         refreshDailyQuest();
         refreshWeeklyStreak();
         updateLevelUI();
@@ -694,24 +910,5 @@ public class MainActivity extends AppCompatActivity {
         uiHandler.removeCallbacks(uiTicker);
 
         super.onPause();
-    }
-
-    // =====================================
-    // BACK BUTTON FROM SETTINGS
-    // =====================================
-
-    @Override
-    public void onBackPressed() {
-
-        if (settingsPlaceholder != null &&
-                settingsPlaceholder.getVisibility()
-                        == View.VISIBLE) {
-
-            showHome();
-
-        } else {
-
-            super.onBackPressed();
-        }
     }
 }

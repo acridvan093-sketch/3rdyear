@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardBackgroundColor="@color/fitx_card"
-    app:cardCornerRadius="20dp"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="22dp"
     app:cardElevation="0dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_fitx_glass_card">
+
+        <!-- MAIN QUEST CONTENT -->
 
         <LinearLayout
             android:id="@+id/questContent"
@@ -39,9 +43,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_fitx_glass_tile"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp"
                     android:text="+25 XP"
-                    android:textColor="@color/fitx_orange"
-                    android:textSize="14sp"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -49,26 +58,32 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_marginTop="6dp"
                 android:text="Complete your mission. Build your streak."
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp" />
 
-            <!-- SQUATS -->
+            <!-- SQUATS GLASS ROW -->
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="17dp"
+                android:background="@drawable/bg_fitx_glass_tile"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minHeight="62dp"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp">
 
                 <TextView
                     android:layout_width="40dp"
                     android:layout_height="42dp"
                     android:gravity="center"
                     android:text="🏋"
-                    android:textSize="25sp" />
+                    android:textSize="24sp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -78,17 +93,17 @@
                     android:orientation="vertical">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Squats"
                         android:textColor="@color/fitx_text_primary"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:text="5 reps"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
@@ -102,25 +117,31 @@
                     android:gravity="center"
                     android:text="○"
                     android:textColor="@color/fitx_text_muted"
-                    android:textSize="27sp" />
+                    android:textSize="26sp" />
 
             </LinearLayout>
 
-            <!-- PUSH-UPS -->
+            <!-- PUSH-UPS GLASS ROW -->
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_fitx_glass_tile"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minHeight="62dp"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp">
 
                 <TextView
                     android:layout_width="40dp"
                     android:layout_height="42dp"
                     android:gravity="center"
                     android:text="💪"
-                    android:textSize="25sp" />
+                    android:textSize="24sp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -130,17 +151,17 @@
                     android:orientation="vertical">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Push-ups"
                         android:textColor="@color/fitx_text_primary"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:text="5 reps"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
@@ -154,25 +175,31 @@
                     android:gravity="center"
                     android:text="○"
                     android:textColor="@color/fitx_text_muted"
-                    android:textSize="27sp" />
+                    android:textSize="26sp" />
 
             </LinearLayout>
 
-            <!-- PLANK -->
+            <!-- PLANK GLASS ROW -->
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_fitx_glass_tile"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minHeight="62dp"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp">
 
                 <TextView
                     android:layout_width="40dp"
                     android:layout_height="42dp"
                     android:gravity="center"
                     android:text="🧘"
-                    android:textSize="25sp" />
+                    android:textSize="24sp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -182,17 +209,17 @@
                     android:orientation="vertical">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Plank"
                         android:textColor="@color/fitx_text_primary"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="3dp"
                         android:text="10 seconds"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
@@ -206,18 +233,20 @@
                     android:gravity="center"
                     android:text="○"
                     android:textColor="@color/fitx_text_muted"
-                    android:textSize="27sp" />
+                    android:textSize="26sp" />
 
             </LinearLayout>
 
-            <!-- START BUTTON -->
+            <!-- START DAILY QUEST BUTTON -->
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/startbutton"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="18dp"
-                android:backgroundTint="@color/fitx_orange"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_fitx_green_button"
+                android:backgroundTint="@null"
+                app:backgroundTint="@null"
                 android:text="Start Daily Quest"
                 android:textAllCaps="false"
                 android:textColor="@color/fitx_background"
@@ -226,13 +255,13 @@
 
         </LinearLayout>
 
-        <!-- COMPLETED QUEST LOCK -->
+        <!-- COMPLETED QUEST OVERLAY -->
 
         <FrameLayout
             android:id="@+id/questLockedOverlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#ED242424"
+            android:background="#BF171C19"
             android:clickable="true"
             android:focusable="true"
             android:visibility="gone">
@@ -247,7 +276,7 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="90dp"
+                    android:layout_height="85dp"
                     android:contentDescription="Daily Quest locked"
                     android:scaleType="fitCenter"
                     android:src="@drawable/fitx_quest_lock_chains" />
@@ -255,30 +284,31 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:text="QUEST COMPLETED"
                     android:textColor="@color/fitx_text_primary"
-                    android:textSize="17sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="9dp"
                     android:gravity="center"
                     android:text="NEXT QUEST IN"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/questResetTimer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="7dp"
                     android:gravity="center"
                     android:text="00:00:00"
-                    android:textColor="@color/fitx_orange"
+                    android:textColor="@color/fitx_green"
                     android:textSize="28sp"
                     android:textStyle="bold" />
 

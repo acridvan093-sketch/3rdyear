@@ -5,28 +5,26 @@
     android:viewportWidth="240"
     android:viewportHeight="150">
 
-    <!-- BACKGROUND -->
-    <path
-        android:fillColor="#242424"
-        android:pathData="M0,0 L240,0 L240,150 L0,150 Z" />
+    <!-- TRANSPARENT BACKGROUND -->
+    <!-- The glass card provides the background -->
 
     <!-- GROUND -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#555555"
+        android:strokeColor="#59645D"
         android:strokeWidth="2"
         android:strokeLineCap="round"
         android:pathData="M18,131 L222,131" />
 
     <!-- HEAD -->
     <path
-        android:fillColor="#FF7900"
+        android:fillColor="#53ED8D"
         android:pathData="M189,53 a12,12 0,1 0,24 0 a12,12 0,1 0,-24 0" />
 
     <!-- STRAIGHT BODY -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FF7900"
+        android:strokeColor="#53ED8D"
         android:strokeWidth="9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -35,7 +33,7 @@
     <!-- SECOND LEG -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#D96500"
+        android:strokeColor="#A3B0A7"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -44,7 +42,7 @@
     <!-- FOREARM SUPPORT -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FF7900"
+        android:strokeColor="#53ED8D"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
@@ -53,7 +51,7 @@
     <!-- SECOND FOREARM -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#D96500"
+        android:strokeColor="#A3B0A7"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

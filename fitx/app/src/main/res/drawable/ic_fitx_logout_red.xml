@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- LOGOUT DOOR -->
+
+    <path
+        android:fillColor="#FF7777"
+        android:pathData="
+            M4,3
+            L13,3
+            L13,5
+            L6,5
+            L6,19
+            L13,19
+            L13,21
+            L4,21
+            Z" />
+
+    <!-- LOGOUT ARROW -->
+
+    <path
+        android:fillColor="#FF7777"
+        android:pathData="
+            M11,11
+            L19,11
+            L16,8
+            L17.4,6.6
+            L23,12
+            L17.4,17.4
+            L16,16
+            L19,13
+            L11,13
+            Z" />
+
+</vector>
