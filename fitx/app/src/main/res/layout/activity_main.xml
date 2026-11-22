@@ -110,14 +110,41 @@
 
                 <!-- NOTIFICATIONS -->
 
-                <ImageView
-                    android:id="@+id/notificationIcon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                <!-- Home bell with unread indicator -->
+
+                <FrameLayout
+                    android:id="@+id/notificationBellButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="8dp"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_fitx_bell_green"
-                    android:contentDescription="Notifications" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="Open notifications">
+
+                    <ImageView
+                        android:id="@+id/notificationIcon"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_fitx_bell_green"
+                        android:importantForAccessibility="no" />
+
+                    <!-- MINT-GREEN UNREAD DOT -->
+
+                    <TextView
+                        android:id="@+id/notificationUnreadDot"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:gravity="center"
+                        android:text="●"
+                        android:textSize="16sp"
+                        android:textColor="@color/fitx_green"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                </FrameLayout>
 
             </LinearLayout>
 
@@ -250,6 +277,18 @@
                     android:progressTint="@color/fitx_green"
                     android:progressBackgroundTint="#46504A" />
 
+                <!-- DAILY QUEST SCHEDULE STATUS -->
+
+                <TextView
+                    android:id="@+id/dailyWindowStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Daily Quest starts at 6:00 AM"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="13sp"
+                    android:gravity="center_vertical" />
+
             </LinearLayout>
 
             <!-- DAILY QUEST -->
@@ -291,7 +330,6 @@
         </LinearLayout>
 
     </ScrollView>
-
 
     <!-- ======================================= -->
     <!-- SETTINGS SCREEN - DESIGN 3              -->
@@ -345,7 +383,6 @@
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="14sp" />
 
-
                 <!-- PROFILE CARD -->
 
                 <LinearLayout
@@ -369,7 +406,7 @@
                         android:background="@drawable/bg_fitx_settings_icon"
                         android:padding="13dp"
                         android:src="@android:drawable/ic_menu_myplaces"
-                        android:tint="@color/fitx_green"
+                        app:tint="@color/fitx_green"
                         android:contentDescription="Profile avatar" />
 
                     <LinearLayout
@@ -407,7 +444,6 @@
 
                 </LinearLayout>
 
-
                 <!-- PREFERENCES SECTION -->
 
                 <TextView
@@ -420,7 +456,6 @@
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12" />
-
 
                 <!-- WORKOUT PREFERENCES -->
 
@@ -441,7 +476,7 @@
                         android:background="@drawable/bg_fitx_settings_icon"
                         android:padding="10dp"
                         android:src="@android:drawable/ic_menu_recent_history"
-                        android:tint="@color/fitx_green"
+                        app:tint="@color/fitx_green"
                         android:contentDescription="Workout preferences" />
 
                     <LinearLayout
@@ -479,7 +514,6 @@
 
                 </LinearLayout>
 
-
                 <!-- DAILY GOALS AND REMINDERS -->
 
                 <LinearLayout
@@ -500,7 +534,7 @@
                         android:background="@drawable/bg_fitx_settings_icon"
                         android:padding="10dp"
                         android:src="@android:drawable/ic_menu_my_calendar"
-                        android:tint="@color/fitx_green"
+                        app:tint="@color/fitx_green"
                         android:contentDescription="Daily goals and reminders" />
 
                     <LinearLayout
@@ -538,7 +572,6 @@
 
                 </LinearLayout>
 
-
                 <!-- GENERAL SECTION -->
 
                 <TextView
@@ -551,7 +584,6 @@
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12" />
-
 
                 <!-- PRIVACY AND DATA -->
 
@@ -572,7 +604,7 @@
                         android:background="@drawable/bg_fitx_settings_icon"
                         android:padding="10dp"
                         android:src="@android:drawable/ic_lock_lock"
-                        android:tint="@color/fitx_green"
+                        app:tint="@color/fitx_green"
                         android:contentDescription="Privacy and data" />
 
                     <LinearLayout
@@ -610,7 +642,6 @@
 
                 </LinearLayout>
 
-
                 <!-- ABOUT FITX -->
 
                 <LinearLayout
@@ -631,7 +662,7 @@
                         android:background="@drawable/bg_fitx_settings_icon"
                         android:padding="10dp"
                         android:src="@android:drawable/ic_menu_info_details"
-                        android:tint="@color/fitx_green"
+                        app:tint="@color/fitx_green"
                         android:contentDescription="About FitX" />
 
                     <LinearLayout
@@ -674,7 +705,6 @@
         </ScrollView>
 
     </LinearLayout>
-
 
     <!-- ======================================= -->
     <!-- GLASS BOTTOM NAVIGATION                 -->

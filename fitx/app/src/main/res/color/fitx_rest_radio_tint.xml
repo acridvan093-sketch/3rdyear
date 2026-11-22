@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Selected: FitX mint green -->
+    <item
+        android:state_checked="true"
+        android:color="@color/fitx_green" />
+
+    <!-- Unselected: muted gray -->
+    <item android:color="#A5B3AA" />
+
+</selector>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/preferencesRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -25,8 +26,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/preferencesBackButton"
@@ -96,7 +97,7 @@
                     android:layout_marginTop="16dp"
                     android:orientation="vertical">
 
-                    <RadioButton
+                    <androidx.appcompat.widget.AppCompatRadioButton
                         android:id="@+id/radioRest15"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
@@ -104,9 +105,9 @@
                         android:text="15 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
-                        android:buttonTint="@color/fitx_green" />
+                        app:buttonTint="@color/fitx_rest_radio_tint" />
 
-                    <RadioButton
+                    <androidx.appcompat.widget.AppCompatRadioButton
                         android:id="@+id/radioRest20"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
@@ -114,9 +115,9 @@
                         android:text="20 seconds (Default)"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
-                        android:buttonTint="@color/fitx_green" />
+                        app:buttonTint="@color/fitx_rest_radio_tint" />
 
-                    <RadioButton
+                    <androidx.appcompat.widget.AppCompatRadioButton
                         android:id="@+id/radioRest30"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
@@ -124,9 +125,9 @@
                         android:text="30 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
-                        android:buttonTint="@color/fitx_green" />
+                        app:buttonTint="@color/fitx_rest_radio_tint" />
 
-                    <RadioButton
+                    <androidx.appcompat.widget.AppCompatRadioButton
                         android:id="@+id/radioRest45"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
@@ -134,9 +135,9 @@
                         android:text="45 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
-                        android:buttonTint="@color/fitx_green" />
+                        app:buttonTint="@color/fitx_rest_radio_tint" />
 
-                    <RadioButton
+                    <androidx.appcompat.widget.AppCompatRadioButton
                         android:id="@+id/radioRest60"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
@@ -144,9 +145,11 @@
                         android:text="60 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
-                        android:buttonTint="@color/fitx_green" />
+                        app:buttonTint="@color/fitx_rest_radio_tint" />
 
                 </RadioGroup>
+
+                <!-- SELECTED REST DURATION -->
 
                 <TextView
                     android:id="@+id/restSelectionSummary"

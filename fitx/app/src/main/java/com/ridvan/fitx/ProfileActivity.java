@@ -5,6 +5,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -16,6 +17,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -139,7 +142,8 @@ public class ProfileActivity extends AppCompatActivity {
                         capturedFile.delete();
                     }
 
-                    if (result.getResultCode() == Activity.RESULT_OK) {
+                    if (result.getResultCode()
+                            == Activity.RESULT_OK) {
 
                         Toast.makeText(
                                 this,
@@ -234,7 +238,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // PROFILE FILE
+    // PROFILE PHOTO FILE
     // =====================================
 
     private File getProfilePhotoFile() {
@@ -320,7 +324,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // UPDATE AVATAR VIEW
+    // UPDATE AVATAR
     // =====================================
 
     private void updateAvatar() {
@@ -353,9 +357,10 @@ public class ProfileActivity extends AppCompatActivity {
         if (photoFile.exists() &&
                 photoFile.length() > 0) {
 
-            Bitmap bitmap = BitmapFactory.decodeFile(
-                    photoFile.getAbsolutePath()
-            );
+            Bitmap bitmap =
+                    BitmapFactory.decodeFile(
+                            photoFile.getAbsolutePath()
+                    );
 
             if (bitmap != null) {
 
@@ -373,21 +378,16 @@ public class ProfileActivity extends AppCompatActivity {
             }
         }
 
-        // Default avatar: username initial
+        // Default avatar
 
         profilePhotoImage.setImageDrawable(null);
 
-        profilePhotoImage.setVisibility(
-                View.GONE
-        );
-
-        avatarInitial.setVisibility(
-                View.VISIBLE
-        );
+        profilePhotoImage.setVisibility(View.GONE);
+        avatarInitial.setVisibility(View.VISIBLE);
     }
 
     // =====================================
-    // PROFILE PICTURE OPTIONS
+    // PROFILE PHOTO OPTIONS - DESIGN 3
     // =====================================
 
     private void showPhotoOptions() {
@@ -417,28 +417,94 @@ public class ProfileActivity extends AppCompatActivity {
                 "Choose from Gallery"
         };
 
-        new AlertDialog.Builder(this)
-                .setTitle("Change Profile Picture")
-                .setItems(options, (dialog, which) -> {
+        // Apply FitX green directly to every option.
+        // This prevents Android's default orange
+        // dialog accent from being used.
 
-                    if (which == 0) {
+        ArrayAdapter<String> greenOptions =
+                new ArrayAdapter<String>(
+                        this,
+                        android.R.layout.simple_list_item_1,
+                        options
+                ) {
 
-                        checkCameraPermission();
+                    @Override
+                    public View getView(
+                            int position,
+                            View convertView,
+                            ViewGroup parent) {
 
-                    } else if (which == 1) {
+                        View item = super.getView(
+                                position,
+                                convertView,
+                                parent
+                        );
 
-                        openGallery();
+                        TextView optionText =
+                                item.findViewById(
+                                        android.R.id.text1
+                                );
 
-                    } else if (which == 2 && hasPhoto) {
+                        optionText.setTextColor(
+                                ContextCompat.getColor(
+                                        ProfileActivity.this,
+                                        R.color.fitx_green
+                                )
+                        );
 
-                        confirmRemovePhoto();
+                        return item;
                     }
-                })
-                .setNegativeButton(
-                        "Cancel",
-                        null
+                };
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
                 )
-                .show();
+                        .setTitle(
+                                "Change Profile Picture"
+                        )
+                        .setAdapter(
+                                greenOptions,
+                                (choiceDialog, which) -> {
+
+                                    if (which == 0) {
+
+                                        checkCameraPermission();
+
+                                    } else if (which == 1) {
+
+                                        openGallery();
+
+                                    } else if (
+                                            which == 2 &&
+                                                    hasPhoto) {
+
+                                        confirmRemovePhoto();
+                                    }
+                                }
+                        )
+                        .setNegativeButton(
+                                "Cancel",
+                                null
+                        )
+                        .create();
+
+        // Apply green to Cancel button too.
+
+        dialog.setOnShowListener(ignored -> {
+
+            dialog.getButton(
+                    DialogInterface.BUTTON_NEGATIVE
+            ).setTextColor(
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_green
+                    )
+            );
+        });
+
+        dialog.show();
     }
 
     // =====================================
@@ -571,7 +637,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // IMPORT AND SAVE PHOTO
+    // IMPORT AND SAVE PROFILE PHOTO
     // =====================================
 
     private void importProfilePhoto(
@@ -587,6 +653,7 @@ public class ProfileActivity extends AppCompatActivity {
         new Thread(() -> {
 
             boolean saved = false;
+
             File temporaryPhoto = new File(
                     getFilesDir(),
                     "fitx_profile_pending.jpg"
@@ -611,6 +678,7 @@ public class ProfileActivity extends AppCompatActivity {
                                 );
 
                         if (!compressed) {
+
                             throw new IOException(
                                     "Image compression failed"
                             );
@@ -622,12 +690,14 @@ public class ProfileActivity extends AppCompatActivity {
                     bitmap.recycle();
                 }
 
-                File destination = getProfilePhotoFile();
+                File destination =
+                        getProfilePhotoFile();
 
-                if (!temporaryPhoto.renameTo(destination)) {
+                if (!temporaryPhoto.renameTo(
+                        destination
+                )) {
 
-                    // Fallback if the file cannot
-                    // be renamed on this device.
+                    // Fallback when file rename fails.
 
                     try (
                             InputStream input =
@@ -644,7 +714,8 @@ public class ProfileActivity extends AppCompatActivity {
                         byte[] buffer = new byte[8192];
                         int count;
 
-                        while ((count = input.read(buffer)) != -1) {
+                        while ((count = input.read(buffer))
+                                != -1) {
 
                             output.write(
                                     buffer,
@@ -666,6 +737,7 @@ public class ProfileActivity extends AppCompatActivity {
             } finally {
 
                 if (cameraTemporaryFile != null) {
+
                     cameraTemporaryFile.delete();
                 }
             }
@@ -716,7 +788,10 @@ public class ProfileActivity extends AppCompatActivity {
                              .openInputStream(uri)) {
 
             if (input == null) {
-                throw new IOException("Cannot open image");
+
+                throw new IOException(
+                        "Cannot open image"
+                );
             }
 
             BitmapFactory.decodeStream(
@@ -743,6 +818,7 @@ public class ProfileActivity extends AppCompatActivity {
                 );
 
         while (largestDimension / sampleSize > 1400) {
+
             sampleSize *= 2;
         }
 
@@ -750,6 +826,7 @@ public class ProfileActivity extends AppCompatActivity {
                 new BitmapFactory.Options();
 
         options.inSampleSize = sampleSize;
+
         options.inPreferredConfig =
                 Bitmap.Config.ARGB_8888;
 
@@ -760,17 +837,22 @@ public class ProfileActivity extends AppCompatActivity {
                              .openInputStream(uri)) {
 
             if (input == null) {
-                throw new IOException("Cannot reopen image");
+
+                throw new IOException(
+                        "Cannot reopen image"
+                );
             }
 
-            bitmap = BitmapFactory.decodeStream(
-                    input,
-                    null,
-                    options
-            );
+            bitmap =
+                    BitmapFactory.decodeStream(
+                            input,
+                            null,
+                            options
+                    );
         }
 
         if (bitmap == null) {
+
             throw new IOException(
                     "Could not decode image"
             );
@@ -790,10 +872,11 @@ public class ProfileActivity extends AppCompatActivity {
                 ExifInterface exif =
                         new ExifInterface(input);
 
-                orientation = exif.getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION,
-                        ExifInterface.ORIENTATION_NORMAL
-                );
+                orientation =
+                        exif.getAttributeInt(
+                                ExifInterface.TAG_ORIENTATION,
+                                ExifInterface.ORIENTATION_NORMAL
+                        );
             }
 
         } catch (IOException ignored) {
@@ -838,25 +921,26 @@ public class ProfileActivity extends AppCompatActivity {
 
         if (!matrix.isIdentity()) {
 
-            Bitmap corrected = Bitmap.createBitmap(
-                    bitmap,
-                    0,
-                    0,
-                    bitmap.getWidth(),
-                    bitmap.getHeight(),
-                    matrix,
-                    true
-            );
+            Bitmap corrected =
+                    Bitmap.createBitmap(
+                            bitmap,
+                            0,
+                            0,
+                            bitmap.getWidth(),
+                            bitmap.getHeight(),
+                            matrix,
+                            true
+                    );
 
             if (corrected != bitmap) {
+
                 bitmap.recycle();
             }
 
             bitmap = corrected;
         }
 
-        // Save a smaller image suitable
-        // for a circular profile picture.
+        // Resize for the circular profile image.
 
         int maxDimension =
                 Math.max(
@@ -869,19 +953,21 @@ public class ProfileActivity extends AppCompatActivity {
             float ratio =
                     720f / maxDimension;
 
-            int width = Math.max(
-                    1,
-                    Math.round(
-                            bitmap.getWidth() * ratio
-                    )
-            );
+            int width =
+                    Math.max(
+                            1,
+                            Math.round(
+                                    bitmap.getWidth() * ratio
+                            )
+                    );
 
-            int height = Math.max(
-                    1,
-                    Math.round(
-                            bitmap.getHeight() * ratio
-                    )
-            );
+            int height =
+                    Math.max(
+                            1,
+                            Math.round(
+                                    bitmap.getHeight() * ratio
+                            )
+                    );
 
             Bitmap scaled =
                     Bitmap.createScaledBitmap(
@@ -892,6 +978,7 @@ public class ProfileActivity extends AppCompatActivity {
                     );
 
             if (scaled != bitmap) {
+
                 bitmap.recycle();
             }
 
@@ -907,22 +994,47 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void confirmRemovePhoto() {
 
-        new AlertDialog.Builder(this)
-                .setTitle("Remove Profile Picture?")
-                .setMessage(
-                        "Your profile will return to " +
-                                "showing the first letter " +
-                                "of your username."
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
                 )
-                .setNegativeButton(
-                        "Cancel",
-                        null
-                )
-                .setPositiveButton(
-                        "Remove",
-                        (dialog, which) -> removePhoto()
-                )
-                .show();
+                        .setTitle(
+                                "Remove Profile Picture?"
+                        )
+                        .setMessage(
+                                "Your profile will return to " +
+                                        "showing the first letter " +
+                                        "of your username."
+                        )
+                        .setNegativeButton(
+                                "Cancel",
+                                null
+                        )
+                        .setPositiveButton(
+                                "Remove",
+                                (confirmation, which) ->
+                                        removePhoto()
+                        )
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+
+            int green = ContextCompat.getColor(
+                    this,
+                    R.color.fitx_green
+            );
+
+            dialog.getButton(
+                    DialogInterface.BUTTON_NEGATIVE
+            ).setTextColor(green);
+
+            dialog.getButton(
+                    DialogInterface.BUTTON_POSITIVE
+            ).setTextColor(green);
+        });
+
+        dialog.show();
     }
 
     private void removePhoto() {
@@ -965,8 +1077,6 @@ public class ProfileActivity extends AppCompatActivity {
         int remainingXp = totalXp;
         int xpCap = 100;
 
-        // Same progression used on Home.
-
         while (remainingXp >= xpCap &&
                 level < 10) {
 
@@ -1008,7 +1118,8 @@ public class ProfileActivity extends AppCompatActivity {
                 )
                 .setPositiveButton(
                         "OK",
-                        (dialog, which) -> dialog.dismiss()
+                        (dialog, which) ->
+                                dialog.dismiss()
                 )
                 .show();
     }

@@ -1382,6 +1382,11 @@ public class cameraActivity extends AppCompatActivity {
         int earnedXp =
                 DailyQuestProgress.completeQuest(this);
 
+        // Cancel today's remaining notifications and
+        // schedule the next Daily Quest reminders.
+        DailyReminderScheduler.onDailyQuestCompleted(this);
+
+
         if (earnedXp > 0) {
 
             completionXp.setText(
