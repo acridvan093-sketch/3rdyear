@@ -108,6 +108,9 @@
         <activity
             android:name=".ActivityDetailsActivity"
             android:exported="false" />
+        <activity
+            android:name=".AvatarSelectionActivity"
+            android:exported="false" />
 
         <!-- FILE PROVIDER FOR PROFILE CAMERA -->
 

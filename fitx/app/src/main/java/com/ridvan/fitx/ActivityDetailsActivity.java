@@ -3,7 +3,6 @@ package com.ridvan.fitx;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -21,6 +20,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Locale;
 
 public class ActivityDetailsActivity extends AppCompatActivity {
@@ -28,6 +29,7 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     private static final int ACTIVITY_PERMISSION_REQUEST = 220;
 
     private ActivityStepTracker stepTracker;
+
     private WeeklyActivityChartView weeklyGraph;
 
     private TextView stepsTab;
@@ -36,6 +38,7 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     private TextView weeklyTotalLabel;
     private TextView weeklyTotal;
     private TextView weeklyDistance;
+
     private TextView statusText;
     private TextView permissionMessage;
     private TextView enableTrackingButton;
@@ -44,6 +47,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     private View permissionPanel;
 
     private boolean showingCalories = false;
+
+    // =====================================
+    // INITIALIZATION
+    // =====================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,12 +102,14 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         stepsTab.setOnClickListener(view -> {
 
             showingCalories = false;
+
             refreshScreen();
         });
 
         caloriesTab.setOnClickListener(view -> {
 
             showingCalories = true;
+
             refreshScreen();
         });
 
@@ -130,6 +139,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         refreshScreen();
     }
 
+    // =====================================
+    // LIFECYCLE
+    // =====================================
+
     @Override
     protected void onResume() {
 
@@ -149,34 +162,29 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // REFRESH ACTIVITY DETAILS
+    // REFRESH SCREEN
     // =====================================
 
     private void refreshScreen() {
 
         updatePermissionPanel();
+
         updateTabs();
+
         updateWeeklyGraph();
+
         updateStatus();
     }
+
+    // =====================================
+    // WEEKLY GRAPH
+    // =====================================
 
     private void updateWeeklyGraph() {
 
         if (showingCalories) {
 
-            weeklyGraph.setData(
-                    stepTracker.getWeeklyCalories()
-            );
-
-            weeklyTotalLabel.setText(
-                    "Estimated Calories Burned This Week"
-            );
-
-            weeklyTotal.setText(
-                    NumberFormat.getIntegerInstance().format(
-                            stepTracker.getWeeklyTotalCalories()
-                    ) + " kcal"
-            );
+            updateWeeklyCalories();
 
             distanceContainer.setVisibility(View.GONE);
 
@@ -191,9 +199,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             );
 
             weeklyTotal.setText(
-                    NumberFormat.getIntegerInstance().format(
-                            stepTracker.getWeeklyTotalSteps()
-                    )
+                    NumberFormat.getIntegerInstance()
+                            .format(
+                                    stepTracker.getWeeklyTotalSteps()
+                            )
             );
 
             weeklyDistance.setText(
@@ -209,30 +218,136 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     }
 
     // =====================================
+    // CENTRALIZED WEEKLY CALORIES
+    // =====================================
+
+    private void updateWeeklyCalories() {
+
+        int[] weeklyCalories = new int[7];
+
+        double weeklyCalorieTotal = 0.0;
+
+        boolean hasRecordedData = false;
+
+        Calendar calendar = Calendar.getInstance();
+
+        int dayOfWeek =
+                calendar.get(Calendar.DAY_OF_WEEK);
+
+        int daysSinceMonday =
+                (dayOfWeek + 5) % 7;
+
+        calendar.add(
+                Calendar.DAY_OF_YEAR,
+                -daysSinceMonday
+        );
+
+        SimpleDateFormat dateFormat =
+                new SimpleDateFormat(
+                        "yyyy-MM-dd",
+                        Locale.US
+                );
+
+        // Monday to Sunday.
+
+        for (int i = 0; i < 7; i++) {
+
+            String date =
+                    dateFormat.format(calendar.getTime());
+
+            ActivityCaloriesManager.DailyCalories calories =
+                    ActivityCaloriesManager.getCaloriesForDay(
+                            this,
+                            stepTracker,
+                            date
+                    );
+
+            weeklyCalories[i] =
+                    calories.getRoundedTotalCalories();
+
+            weeklyCalorieTotal +=
+                    calories.getTotalCalories();
+
+            boolean hasSteps =
+                    stepTracker.hasSampleForDay(date);
+
+            boolean hasWorkout =
+                    WorkoutMetrics.hasWorkoutDataForDay(
+                            this,
+                            date
+                    );
+
+            if (hasSteps || hasWorkout) {
+
+                hasRecordedData = true;
+            }
+
+            calendar.add(
+                    Calendar.DAY_OF_YEAR,
+                    1
+            );
+        }
+
+        weeklyGraph.setData(weeklyCalories);
+
+        weeklyTotalLabel.setText(
+                "Estimated Active Calories This Week"
+        );
+
+        if (hasRecordedData) {
+
+            weeklyTotal.setText(
+                    NumberFormat.getIntegerInstance()
+                            .format(
+                                    Math.round(
+                                            weeklyCalorieTotal
+                                    )
+                            ) + " kcal"
+            );
+
+        } else {
+
+            weeklyTotal.setText("—");
+        }
+    }
+
+    // =====================================
     // TAB APPEARANCE
     // =====================================
 
     private void updateTabs() {
 
-        styleTab(stepsTab, !showingCalories);
-        styleTab(caloriesTab, showingCalories);
+        styleTab(
+                stepsTab,
+                !showingCalories
+        );
+
+        styleTab(
+                caloriesTab,
+                showingCalories
+        );
     }
 
-    private void styleTab(TextView tab, boolean selected) {
+    private void styleTab(
+            TextView tab,
+            boolean selected) {
 
-        int green = ContextCompat.getColor(
-                this,
-                R.color.fitx_green
-        );
+        int green =
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_green
+                );
 
-        int textPrimary = ContextCompat.getColor(
-                this,
-                R.color.fitx_text_primary
-        );
+        int textPrimary =
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_text_primary
+                );
 
-        int background = selected
-                ? green
-                : Color.rgb(48, 60, 53);
+        int background =
+                selected
+                        ? green
+                        : Color.rgb(48, 60, 53);
 
         GradientDrawable drawable =
                 new GradientDrawable();
@@ -260,7 +375,7 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // PERMISSION AND SENSOR STATE
+    // SENSOR AND PERMISSION STATE
     // =====================================
 
     private void updatePermissionPanel() {
@@ -271,8 +386,8 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
             permissionMessage.setText(
                     "This device does not have a supported " +
-                            "step-counter sensor. Step tracking " +
-                            "is unavailable on this phone."
+                            "step-counter sensor. Camera workout " +
+                            "calories can still be recorded."
             );
 
             enableTrackingButton.setVisibility(View.GONE);
@@ -283,9 +398,8 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
             permissionMessage.setText(
                     "FitX needs Physical Activity permission " +
-                            "to read your phone's step counter. " +
-                            "Your recorded activity remains stored " +
-                            "locally on this device."
+                            "to record walking activity. Existing " +
+                            "activity history remains stored locally."
             );
 
             enableTrackingButton.setVisibility(View.VISIBLE);
@@ -296,7 +410,18 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         }
     }
 
+    // =====================================
+    // ACTIVITY STATUS
+    // =====================================
+
     private void updateStatus() {
+
+        if (showingCalories) {
+
+            updateCalorieStatus();
+
+            return;
+        }
 
         if (!stepTracker.hasSensor()) {
 
@@ -307,8 +432,8 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         } else if (!stepTracker.hasPermission()) {
 
             statusText.setText(
-                    "Step tracking is disabled until " +
-                            "you allow Physical Activity permission."
+                    "Step tracking is disabled until you allow " +
+                            "Physical Activity permission."
             );
 
         } else if (!stepTracker.hasTodaySample()) {
@@ -328,14 +453,51 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         }
     }
 
+    // =====================================
+    // CALORIE ESTIMATION STATUS
+    // =====================================
+
+    private void updateCalorieStatus() {
+
+        String message =
+                "Estimated active calories from walking, " +
+                        "Daily Quest and Freestyle. " +
+                        "Based on a 60 kg reference weight.";
+
+        long excludedSteps =
+                stepTracker.getWeeklyExcludedSteps();
+
+        if (excludedSteps > 0L) {
+
+            message += " Ambiguous step intervals are excluded " +
+                    "from new walking calorie estimates.";
+        }
+
+        if (!stepTracker.hasSensor() ||
+                !stepTracker.hasPermission()) {
+
+            message += " Walking data may be unavailable " +
+                    "or incomplete.";
+        }
+
+        message += " Historical estimates may include overlap.";
+
+        statusText.setText(message);
+    }
+
+    // =====================================
+    // REQUEST PERMISSION
+    // =====================================
+
     private void requestActivityPermission() {
 
         if (!stepTracker.hasSensor()) {
             return;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                && !stepTracker.hasPermission()) {
+        if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.Q &&
+                !stepTracker.hasPermission()) {
 
             ActivityCompat.requestPermissions(
                     this,
@@ -348,6 +510,7 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         } else {
 
             stepTracker.start(this::refreshScreen);
+
             refreshScreen();
         }
     }
@@ -356,8 +519,7 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(
             int requestCode,
             @NonNull String[] permissions,
-            @NonNull int[] grantResults
-    ) {
+            @NonNull int[] grantResults) {
 
         super.onRequestPermissionsResult(
                 requestCode,
@@ -367,9 +529,9 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
         if (requestCode == ACTIVITY_PERMISSION_REQUEST) {
 
-            if (grantResults.length > 0
-                    && grantResults[0]
-                    == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.length > 0 &&
+                    grantResults[0] ==
+                            PackageManager.PERMISSION_GRANTED) {
 
                 stepTracker.start(this::refreshScreen);
             }

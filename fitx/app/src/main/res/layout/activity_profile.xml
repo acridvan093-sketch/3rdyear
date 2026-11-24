@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/profileRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -48,9 +49,10 @@
                     android:textSize="26sp"
                     android:textStyle="bold"
                     android:textColor="@color/fitx_text_primary" />
+
             </LinearLayout>
 
-            <!-- PROFILE CARD -->
+            <!-- PRIVATE PROFILE CARD -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -61,11 +63,11 @@
                 android:gravity="center"
                 android:padding="24dp">
 
-                <!-- AVATAR AND PENCIL -->
-
                 <FrameLayout
                     android:layout_width="88dp"
                     android:layout_height="88dp">
+
+                    <!-- PRIVATE PROFILE PHOTO -->
 
                     <FrameLayout
                         android:id="@+id/avatarCircle"
@@ -75,7 +77,7 @@
                         android:clipToOutline="true"
                         android:clickable="true"
                         android:focusable="true"
-                        android:contentDescription="Change profile picture">
+                        android:contentDescription="Change private profile picture">
 
                         <ImageView
                             android:id="@+id/profilePhotoImage"
@@ -83,7 +85,7 @@
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone"
-                            android:contentDescription="Profile picture" />
+                            android:contentDescription="Private profile picture" />
 
                         <TextView
                             android:id="@+id/profileAvatarInitial"
@@ -94,9 +96,10 @@
                             android:textSize="34sp"
                             android:textStyle="bold"
                             android:textColor="@color/fitx_green" />
+
                     </FrameLayout>
 
-                    <!-- PENCIL INSIDE BOTTOM-LEFT -->
+                    <!-- EDIT PHOTO BUTTON -->
 
                     <FrameLayout
                         android:id="@+id/avatarEditButton"
@@ -109,7 +112,7 @@
                         android:elevation="6dp"
                         android:clickable="true"
                         android:focusable="true"
-                        android:contentDescription="Edit profile picture">
+                        android:contentDescription="Edit private profile picture">
 
                         <ImageView
                             android:layout_width="16dp"
@@ -117,8 +120,12 @@
                             android:layout_gravity="center"
                             android:src="@drawable/ic_fitx_edit_pen"
                             android:contentDescription="@null" />
+
                     </FrameLayout>
+
                 </FrameLayout>
+
+                <!-- DISPLAY NAME -->
 
                 <TextView
                     android:id="@+id/profileDisplayName"
@@ -139,6 +146,48 @@
                     android:text="Tap the pencil to change your photo"
                     android:textSize="12sp"
                     android:textColor="@color/fitx_text_secondary" />
+
+                <!-- PRIVATE PHOTO LABEL -->
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_fitx_settings_icon"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@android:drawable/ic_lock_lock"
+                        app:tint="@color/fitx_green"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="Private photo"
+                        android:textColor="@color/fitx_green"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="Your personal photo is not shared on the leaderboard."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="11sp" />
+
             </LinearLayout>
 
             <!-- USERNAME -->
@@ -162,8 +211,8 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:hint="Enter username"
-                android:inputType="textPersonName"
-                android:maxLength="20"
+                android:inputType="textNoSuggestions"
+                android:imeOptions="actionDone"
                 android:singleLine="true"
                 android:textColor="@color/fitx_text_primary"
                 android:textColorHint="@color/fitx_text_secondary"
@@ -172,10 +221,48 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="This name will appear on Home and the future leaderboard."
+                android:layout_marginTop="9dp"
+                android:text="3–20 characters. Letters, numbers and underscores only. Include at least one letter."
+                android:textColor="@color/fitx_text_secondary"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Inappropriate and reserved usernames are not allowed."
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp" />
+
+            <!-- PUBLIC USERNAME NOTICE -->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Public username"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Your username will appear on Home and the weekly leaderboard."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp" />
+
+            </LinearLayout>
 
             <!-- SAVE PROFILE -->
 
@@ -183,7 +270,7 @@
                 android:id="@+id/saveProfileButton"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="20dp"
                 android:background="@drawable/bg_nav_selected"
                 android:gravity="center"
                 android:text="Save Profile"
@@ -192,6 +279,102 @@
                 android:textStyle="bold"
                 android:clickable="true"
                 android:focusable="true" />
+
+            <!-- PUBLIC LEADERBOARD IDENTITY -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:text="LEADERBOARD IDENTITY"
+                android:textColor="@color/fitx_green"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
+
+            <!-- LEADERBOARD AVATAR CARD -->
+
+            <LinearLayout
+                android:id="@+id/profileLeaderboardAvatarRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <!-- CURRENT PUBLIC AVATAR -->
+
+                <ImageView
+                    android:id="@+id/profileLeaderboardAvatarImage"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_fitx_avatar_01"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Current leaderboard avatar" />
+
+                <!-- AVATAR DETAILS -->
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Leaderboard Avatar"
+                        android:textColor="@color/fitx_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/profileLeaderboardAvatarName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Athlete"
+                        android:textColor="@color/fitx_green"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="Tap to change avatar"
+                        android:textColor="@color/fitx_text_secondary"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
+
+                <!-- NAVIGATION ARROW -->
+
+                <TextView
+                    android:layout_width="24dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="›"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="28sp"
+                    android:importantForAccessibility="no" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Only your selected avatar and approved username will represent your identity on the leaderboard."
+                android:textColor="@color/fitx_text_secondary"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
 
             <!-- FITNESS PROGRESS -->
 
@@ -210,6 +393,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:orientation="horizontal">
+
+                <!-- CURRENT LEVEL -->
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -237,7 +422,10 @@
                         android:text="CURRENT LEVEL"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="11sp" />
+
                 </LinearLayout>
+
+                <!-- TOTAL XP -->
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -265,7 +453,9 @@
                         android:text="TOTAL XP"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="11sp" />
+
                 </LinearLayout>
+
             </LinearLayout>
 
             <!-- ACCOUNT -->
@@ -322,6 +512,7 @@
                         android:text="Available after account setup"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
+
                 </LinearLayout>
 
                 <TextView
@@ -331,8 +522,11 @@
                     android:text="›"
                     android:textColor="#FF7777"
                     android:textSize="28sp" />
+
             </LinearLayout>
 
         </LinearLayout>
+
     </ScrollView>
+
 </FrameLayout>

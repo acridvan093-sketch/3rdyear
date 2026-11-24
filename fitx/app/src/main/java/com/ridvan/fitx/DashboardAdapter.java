@@ -1,3 +1,4 @@
+
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -7,68 +8,76 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleEventObserver;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.text.NumberFormat;
-import androidx.lifecycle.LifecycleEventObserver;
 
 public class DashboardAdapter extends RecyclerView.Adapter<
         DashboardAdapter.DashboardViewHolder> {
 
     private final Context context;
+
     private final ActivityStepTracker stepTracker;
 
     private RecyclerView attachedRecyclerView;
 
+    private LifecycleOwner lifecycleOwner;
+
     private static final int CARD_MARGIN_DP = 10;
+
     private static final int CARD_COUNT = 2;
 
+    private final LifecycleEventObserver lifecycleObserver =
+            new LifecycleEventObserver() {
+
+                @Override
+                public void onStateChanged(
+                        @NonNull LifecycleOwner source,
+                        @NonNull Lifecycle.Event event) {
+
+                    if (event == Lifecycle.Event.ON_RESUME) {
+
+                        if (attachedRecyclerView != null) {
+
+                            stepTracker.start(
+                                    DashboardAdapter.this
+                                            ::refreshActivityCard
+                            );
+                        }
+
+                        refreshDashboardCards();
+
+                    } else if (
+                            event == Lifecycle.Event.ON_PAUSE ||
+                                    event ==
+                                            Lifecycle.Event.ON_DESTROY) {
+
+                        stepTracker.stop();
+                    }
+                }
+            };
+
+    // =====================================
+    // INITIALIZATION
+    // =====================================
 
     public DashboardAdapter(Context context) {
 
         this.context = context;
 
-        this.stepTracker = new ActivityStepTracker(context);
+        this.stepTracker =
+                new ActivityStepTracker(context);
 
         if (context instanceof LifecycleOwner) {
 
-            LifecycleOwner owner = (LifecycleOwner) context;
-
-            owner.getLifecycle().addObserver(
-                    new LifecycleEventObserver() {
-
-                        @Override
-                        public void onStateChanged(
-                                @NonNull LifecycleOwner source,
-                                @NonNull Lifecycle.Event event
-                        ) {
-
-                            if (event == Lifecycle.Event.ON_RESUME) {
-
-                                stepTracker.start(
-                                        DashboardAdapter.this::refreshActivityCard
-                                );
-
-                                refreshActivityCard();
-
-                            } else if (
-                                    event == Lifecycle.Event.ON_PAUSE
-                                            || event == Lifecycle.Event.ON_DESTROY
-                            ) {
-
-                                stepTracker.stop();
-                            }
-                        }
-                    }
-            );
+            lifecycleOwner = (LifecycleOwner) context;
         }
     }
-
 
     private int dpToPx(int dp) {
 
@@ -79,20 +88,25 @@ public class DashboardAdapter extends RecyclerView.Adapter<
         return Math.round(dp * density);
     }
 
+    // =====================================
+    // RECYCLER VIEW LIFECYCLE
+    // =====================================
+
     @Override
     public void onAttachedToRecyclerView(
-            @NonNull RecyclerView recyclerView
-    ) {
+            @NonNull RecyclerView recyclerView) {
 
         super.onAttachedToRecyclerView(recyclerView);
 
         attachedRecyclerView = recyclerView;
 
-        if (context instanceof LifecycleOwner) {
+        if (lifecycleOwner != null) {
 
-            LifecycleOwner owner = (LifecycleOwner) context;
+            lifecycleOwner.getLifecycle()
+                    .addObserver(lifecycleObserver);
 
-            if (owner.getLifecycle().getCurrentState()
+            if (lifecycleOwner.getLifecycle()
+                    .getCurrentState()
                     .isAtLeast(Lifecycle.State.RESUMED)) {
 
                 stepTracker.start(
@@ -100,29 +114,63 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                 );
             }
         }
+
+        refreshDashboardCards();
     }
 
     @Override
     public void onDetachedFromRecyclerView(
-            @NonNull RecyclerView recyclerView
-    ) {
+            @NonNull RecyclerView recyclerView) {
 
         stepTracker.stop();
+
+        if (lifecycleOwner != null) {
+
+            lifecycleOwner.getLifecycle()
+                    .removeObserver(lifecycleObserver);
+        }
+
         attachedRecyclerView = null;
 
         super.onDetachedFromRecyclerView(recyclerView);
     }
 
+    // =====================================
+    // REFRESH CARDS
+    // =====================================
+
     private void refreshActivityCard() {
 
-        RecyclerView recyclerView = attachedRecyclerView;
+        RecyclerView recyclerView =
+                attachedRecyclerView;
 
         if (recyclerView != null) {
 
             recyclerView.post(() -> {
 
-                if (attachedRecyclerView != null) {
+                if (attachedRecyclerView == recyclerView) {
+
                     notifyItemChanged(0);
+                }
+            });
+        }
+    }
+
+    private void refreshDashboardCards() {
+
+        RecyclerView recyclerView =
+                attachedRecyclerView;
+
+        if (recyclerView != null) {
+
+            recyclerView.post(() -> {
+
+                if (attachedRecyclerView == recyclerView) {
+
+                    notifyItemRangeChanged(
+                            0,
+                            CARD_COUNT
+                    );
                 }
             });
         }
@@ -136,19 +184,12 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     @Override
     public DashboardViewHolder onCreateViewHolder(
             @NonNull ViewGroup parent,
-            int viewType
-    ) {
+            int viewType) {
 
-        int layoutId;
-
-        if (viewType == 0) {
-
-            layoutId = R.layout.card_activity_stats;
-
-        } else {
-
-            layoutId = R.layout.card_freestyle;
-        }
+        int layoutId =
+                viewType == 0
+                        ? R.layout.card_activity_stats
+                        : R.layout.card_freestyle;
 
         View card = LayoutInflater
                 .from(parent.getContext())
@@ -170,13 +211,13 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         int margin = dpToPx(CARD_MARGIN_DP);
 
-        float density = context.getResources()
-                .getDisplayMetrics()
-                .density;
+        float density =
+                context.getResources()
+                        .getDisplayMetrics()
+                        .density;
 
-        int availableDp = Math.round(
-                availableWidth / density
-        );
+        int availableDp =
+                Math.round(availableWidth / density);
 
         int cardWidth;
 
@@ -193,10 +234,11 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                             - (2 * margin);
         }
 
-        cardWidth = Math.max(
-                dpToPx(150),
-                cardWidth
-        );
+        cardWidth =
+                Math.max(
+                        dpToPx(150),
+                        cardWidth
+                );
 
         RecyclerView.LayoutParams params =
                 new RecyclerView.LayoutParams(
@@ -223,8 +265,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     @Override
     public void onBindViewHolder(
             @NonNull DashboardViewHolder holder,
-            int position
-    ) {
+            int position) {
 
         if (position == 0) {
 
@@ -260,34 +301,85 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                 maxStreak + " days"
         );
 
-        if (stepTracker.hasSensor()
-                && stepTracker.hasPermission()
-                && stepTracker.hasTodaySample()) {
+        // Display observed steps independently.
 
-            long steps = stepTracker.getTodaySteps();
+        boolean hasStepData =
+                stepTracker.hasTodaySample();
+
+        if (hasStepData) {
 
             setText(
                     card,
                     R.id.dailyStepsStat,
                     NumberFormat.getIntegerInstance()
-                            .format(steps)
-            );
-
-            setText(
-                    card,
-                    R.id.caloriesStat,
-                    String.valueOf(
-                            ActivityStepTracker.estimateCalories(
-                                    steps
-                            )
-                    )
+                            .format(stepTracker.getTodaySteps())
             );
 
         } else {
 
-            setText(card, R.id.dailyStepsStat, "—");
-            setText(card, R.id.caloriesStat, "—");
+            setText(
+                    card,
+                    R.id.dailyStepsStat,
+                    "—"
+            );
         }
+
+        // =====================================
+        // CENTRALIZED ACTIVE CALORIES
+        // =====================================
+
+        ActivityCaloriesManager.DailyCalories calories =
+                ActivityCaloriesManager.getTodayCalories(
+                        context,
+                        stepTracker
+                );
+
+        boolean hasCalorieData =
+                ActivityCaloriesManager.hasTodayCalorieData(
+                        context,
+                        stepTracker
+                );
+
+        if (hasCalorieData) {
+
+            setText(
+                    card,
+                    R.id.caloriesStat,
+                    NumberFormat.getIntegerInstance()
+                            .format(
+                                    calories
+                                            .getRoundedTotalCalories()
+                            )
+            );
+
+        } else {
+
+            setText(
+                    card,
+                    R.id.caloriesStat,
+                    "—"
+            );
+        }
+
+        // Accessibility information.
+
+        View calorieView =
+                card.findViewById(R.id.caloriesStat);
+
+        if (calorieView != null) {
+
+            calorieView.setContentDescription(
+                    hasCalorieData
+                            ? "Estimated active calories: " +
+                            calories.getRoundedTotalCalories() +
+                              " kilocalories"
+                            : "Calorie data unavailable"
+            );
+        }
+
+        // =====================================
+        // SHOW MORE
+        // =====================================
 
         View showMore =
                 card.findViewById(
@@ -298,10 +390,11 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
             showMore.setOnClickListener(view -> {
 
-                Intent intent = new Intent(
-                        context,
-                        ActivityDetailsActivity.class
-                );
+                Intent intent =
+                        new Intent(
+                                context,
+                                ActivityDetailsActivity.class
+                        );
 
                 context.startActivity(intent);
             });
@@ -367,7 +460,8 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                             ) == null) {
 
                         new FreestyleDialog().show(
-                                activity.getSupportFragmentManager(),
+                                activity
+                                        .getSupportFragmentManager(),
                                 "fitx_freestyle"
                         );
                     }
@@ -379,24 +473,26 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     private void setText(
             View card,
             int viewId,
-            String value
-    ) {
+            String value) {
 
         TextView textView =
                 card.findViewById(viewId);
 
         if (textView != null) {
+
             textView.setText(value);
         }
     }
 
     @Override
     public int getItemViewType(int position) {
+
         return position;
     }
 
     @Override
     public int getItemCount() {
+
         return CARD_COUNT;
     }
 
@@ -404,8 +500,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<
             extends RecyclerView.ViewHolder {
 
         DashboardViewHolder(
-                @NonNull View itemView
-        ) {
+                @NonNull View itemView) {
 
             super(itemView);
         }

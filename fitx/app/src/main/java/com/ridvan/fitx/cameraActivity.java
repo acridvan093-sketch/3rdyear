@@ -1,3 +1,4 @@
+
 package com.ridvan.fitx;
 
 import android.Manifest;
@@ -37,6 +38,7 @@ import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions;
 import com.google.mediapipe.tasks.vision.core.RunningMode;
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker;
 
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -44,19 +46,11 @@ import java.util.concurrent.Executors;
 
 public class cameraActivity extends AppCompatActivity {
 
-    // =====================================
-    // WORKOUT CALORIE AND TIME TRACKING
-    // =====================================
-
-    private final WorkoutMetrics workoutMetrics =
-            new WorkoutMetrics();
-
     private static final String TAG = "FitXCamera";
-
     private static final int CAMERA_PERMISSION = 101;
 
-    private static final long SQUAT_READY_DELAY = 1500;
-    private static final long TRACKING_GRACE_MS = 700;
+    private static final long SQUAT_READY_DELAY = 1500L;
+    private static final long TRACKING_GRACE_MS = 700L;
 
     private static final long BAD_FORM_HOLD_MS = 1500L;
     private static final long BAD_FORM_COOLDOWN_MS = 5000L;
@@ -67,9 +61,20 @@ public class cameraActivity extends AppCompatActivity {
             11, 12, 23, 24, 25, 26, 27, 28
     };
 
-    // =====================================
-    // REST TIMER SETTINGS
-    // =====================================
+    // Workout metrics and calorie coordination.
+
+    private final WorkoutMetrics workoutMetrics =
+            new WorkoutMetrics();
+
+    private final ActiveMotionTimer motionTimer =
+            new ActiveMotionTimer(workoutMetrics);
+
+    private long calorieSessionId = 0L;
+
+    private volatile boolean activityResumed = false;
+    private volatile boolean cameraProcessingEnded = false;
+
+    // Rest configuration.
 
     private long restTotalMs =
             FitXPreferences.DEFAULT_REST_SECONDS * 1000L;
@@ -79,63 +84,47 @@ public class cameraActivity extends AppCompatActivity {
 
     private static final long REST_TICK_MS = 100L;
 
-    // =====================================
-    // CAMERA
-    // =====================================
+    // Camera.
 
     private PoseLandmarker posemarker;
     private ExecutorService cameraExecutor;
 
     private Preview cameraPreview;
     private ImageAnalysis cameraAnalysis;
+    private ProcessCameraProvider cameraProvider;
 
     private TextView bodyStatus;
     private TextView repCounter;
 
     private SkeletonOverlayView skeletonOverlay;
-
     private VoiceAssistant voiceAssistant;
 
-    // =====================================
-    // BAD-FORM VOICE STATE
-    // =====================================
+    // Bad-form feedback.
 
     private ExerciseStage warningStage = null;
-
     private long badFormSince = 0L;
     private long lastBadFormSpokenAt = 0L;
 
     private boolean plankHasStarted = false;
 
-    // =====================================
-    // REST UI
-    // =====================================
+    // Rest UI.
 
     private View restPanel;
-
     private TextView restCountdown;
     private TextView restHint;
-
     private ProgressBar restProgress;
-
     private Button skipRestButton;
 
-    // =====================================
-    // COMPLETION UI
-    // =====================================
+    // Completion UI.
 
     private View completionPanel;
-
     private TextView completionXp;
     private TextView completionXpCaption;
-
     private Button returnHomeButton;
 
     private boolean completionCardShown = false;
 
-    // =====================================
-    // EXERCISE DETECTORS
-    // =====================================
+    // Exercise detectors.
 
     private final SquatDetector squatDetector =
             new SquatDetector();
@@ -149,69 +138,57 @@ public class cameraActivity extends AppCompatActivity {
     private ExerciseStage workoutStage =
             ExerciseStage.SQUAT;
 
-    // =====================================
-    // SQUAT SESSION STATE
-    // =====================================
+    // Squat readiness.
 
-    private long squatReadySince = 0;
-    private long squatMissingSince = 0;
+    private long squatReadySince = 0L;
+    private long squatMissingSince = 0L;
 
     private boolean squatSessionReady = false;
     private boolean squatLossConfirmed = false;
 
-    // =====================================
-    // AUTOMATIC ORIENTATION STATE
-    // =====================================
+    // Orientation.
 
     private boolean waitingForLandscape = false;
-
     private boolean landscapeTransitionDone = false;
-
     private boolean landscapeLockRequested = false;
 
-    // =====================================
-    // REST STATE
-    // =====================================
+    // Rest state.
 
     private final Handler restHandler =
             new Handler(Looper.getMainLooper());
 
-    private long restStartedAt = 0;
+    private long restStartedAt = 0L;
 
     private ExerciseStage nextStageAfterRest = null;
 
-    private final Runnable restTicker =
-            new Runnable() {
+    private final Runnable restTicker = new Runnable() {
 
-                @Override
-                public void run() {
+        @Override
+        public void run() {
 
-                    if (workoutStage != ExerciseStage.REST) {
-                        return;
-                    }
+            if (!activityResumed ||
+                    workoutStage != ExerciseStage.REST) {
+                return;
+            }
 
-                    long elapsed =
-                            SystemClock.elapsedRealtime()
-                                    - restStartedAt;
+            long elapsed =
+                    SystemClock.elapsedRealtime() - restStartedAt;
 
-                    updateRestUi(elapsed);
+            updateRestUi(elapsed);
 
-                    if (elapsed >= restTotalMs) {
+            if (elapsed >= restTotalMs) {
 
-                        finishRest(false);
+                finishRest(false);
 
-                    } else {
+            } else {
 
-                        restHandler.postDelayed(
-                                this,
-                                REST_TICK_MS
-                        );
-                    }
-                }
-            };
+                restHandler.postDelayed(this, REST_TICK_MS);
+            }
+        }
+    };
 
     // =====================================
-    // ACTIVITY INITIALIZATION
+    // INITIALIZATION
     // =====================================
 
     @Override
@@ -224,8 +201,7 @@ public class cameraActivity extends AppCompatActivity {
         );
 
         WindowCompat.setDecorFitsSystemWindows(
-                getWindow(),
-                false
+                getWindow(), false
         );
 
         WindowInsetsControllerCompat controller =
@@ -249,51 +225,28 @@ public class cameraActivity extends AppCompatActivity {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         );
 
-        bodyStatus =
-                findViewById(R.id.CHECK);
+        bodyStatus = findViewById(R.id.CHECK);
+        repCounter = findViewById(R.id.repCounter);
+        skeletonOverlay = findViewById(R.id.skeletonOverlay);
 
-        repCounter =
-                findViewById(R.id.repCounter);
-
-        skeletonOverlay =
-                findViewById(R.id.skeletonOverlay);
-
-        // REST VIEWS
-
-        restPanel =
-                findViewById(R.id.restPanel);
-
-        restCountdown =
-                findViewById(R.id.restCountdown);
-
-        restHint =
-                findViewById(R.id.restHint);
-
-        restProgress =
-                findViewById(R.id.restProgress);
-
-        skipRestButton =
-                findViewById(R.id.skipRestButton);
+        restPanel = findViewById(R.id.restPanel);
+        restCountdown = findViewById(R.id.restCountdown);
+        restHint = findViewById(R.id.restHint);
+        restProgress = findViewById(R.id.restProgress);
+        skipRestButton = findViewById(R.id.skipRestButton);
 
         restPanel.setVisibility(View.GONE);
-
         skipRestButton.setEnabled(false);
 
         restProgress.setMax((int) restTotalMs);
-
         restProgress.setProgress(0);
 
         skipRestButton.setOnClickListener(
                 view -> skipRest()
         );
 
-        // COMPLETION VIEWS
-
-        completionPanel =
-                findViewById(R.id.completionPanel);
-
-        completionXp =
-                findViewById(R.id.completionXp);
+        completionPanel = findViewById(R.id.completionPanel);
+        completionXp = findViewById(R.id.completionXp);
 
         completionXpCaption =
                 findViewById(R.id.completionXpCaption);
@@ -307,33 +260,21 @@ public class cameraActivity extends AppCompatActivity {
                 view -> returnToHome()
         );
 
-        // VOICE ASSISTANT
-
-        voiceAssistant =
-                new VoiceAssistant(this);
-
+        voiceAssistant = new VoiceAssistant(this);
         voiceAssistant.initialize();
 
         cameraExecutor =
                 Executors.newSingleThreadExecutor();
 
-        // INITIAL SQUAT STATE
-
         skeletonOverlay.setLeftSideOnly(false);
-
         skeletonOverlay.setPlankMode(false);
-
         skeletonOverlay.setCorrectForm(false);
 
         updateSquatCounter(0);
 
-        bodyStatus.setText(
-                "Get into position"
-        );
+        bodyStatus.setText("Get into position");
 
         updateOverlayRotation();
-
-        // CAMERA PERMISSION
 
         if (ContextCompat.checkSelfPermission(
                 this,
@@ -346,23 +287,54 @@ public class cameraActivity extends AppCompatActivity {
 
             ActivityCompat.requestPermissions(
                     this,
-                    new String[]{
-                            Manifest.permission.CAMERA
-                    },
+                    new String[]{Manifest.permission.CAMERA},
                     CAMERA_PERMISSION
             );
         }
     }
 
     // =====================================
-    // MEDIAPIPE INITIALIZATION
+    // CALORIE SESSION COORDINATION
+    // =====================================
+
+    private void beginCalorieSession() {
+
+        if (calorieSessionId == 0L &&
+                workoutStage != ExerciseStage.COMPLETE) {
+
+            calorieSessionId =
+                    ActivityCaloriesManager.beginCameraSession();
+        }
+    }
+
+    private void endCalorieSession() {
+
+        if (calorieSessionId != 0L) {
+
+            ActivityCaloriesManager.endCameraSession(
+                    calorieSessionId
+            );
+
+            calorieSessionId = 0L;
+        }
+    }
+
+    // =====================================
+    // MEDIAPIPE
     // =====================================
 
     private void initializeCamera() {
 
-        setupPoseLandmarker();
+        try {
 
-        startCamera();
+            setupPoseLandmarker();
+            startCamera();
+
+        } catch (Exception e) {
+
+            Log.e(TAG, "Camera initialization failed", e);
+            finish();
+        }
     }
 
     private void setupPoseLandmarker() {
@@ -379,18 +351,18 @@ public class cameraActivity extends AppCompatActivity {
 
                         .setBaseOptions(baseOptions)
 
-                        .setRunningMode(
-                                RunningMode.LIVE_STREAM
-                        )
+                        .setRunningMode(RunningMode.LIVE_STREAM)
 
                         .setResultListener((result, image) -> {
 
+                            if (!activityResumed ||
+                                    cameraProcessingEnded) {
+                                return;
+                            }
+
                             if (result.landmarks().isEmpty()) {
 
-                                runOnUiThread(
-                                        this::onPoseLost
-                                );
-
+                                runOnUiThread(this::onPoseLost);
                                 return;
                             }
 
@@ -404,16 +376,12 @@ public class cameraActivity extends AppCompatActivity {
 
                         .setErrorListener(error -> {
 
-                            Log.e(
-                                    TAG,
-                                    "MediaPipe error",
-                                    error
-                            );
+                            Log.e(TAG, "MediaPipe error", error);
 
                             runOnUiThread(() -> {
 
-                                if (workoutStage !=
-                                        ExerciseStage.COMPLETE) {
+                                if (activityResumed &&
+                                        !cameraProcessingEnded) {
 
                                     bodyStatus.setText(
                                             R.string.MediaPiperror
@@ -425,14 +393,11 @@ public class cameraActivity extends AppCompatActivity {
                         .build();
 
         posemarker =
-                PoseLandmarker.createFromOptions(
-                        this,
-                        options
-                );
+                PoseLandmarker.createFromOptions(this, options);
     }
 
     // =====================================
-    // ORIENTATION HANDLING
+    // ORIENTATION
     // =====================================
 
     private boolean isLandscape() {
@@ -444,13 +409,9 @@ public class cameraActivity extends AppCompatActivity {
     }
 
     @Override
-    public void onConfigurationChanged(
-            Configuration newConfig
-    ) {
+    public void onConfigurationChanged(Configuration newConfig) {
 
         super.onConfigurationChanged(newConfig);
-
-        // Return to portrait after completion.
 
         if (workoutStage == ExerciseStage.COMPLETE) {
 
@@ -465,16 +426,24 @@ public class cameraActivity extends AppCompatActivity {
             return;
         }
 
+        motionTimer.reset();
+        workoutMetrics.stopAllExercises();
+
+        if (workoutStage == ExerciseStage.PLANK) {
+
+            pausePlankTracking();
+        }
+
         skeletonOverlay.setLandmarks(null);
 
         skeletonOverlay.post(() -> {
 
+            if (cameraProcessingEnded || isDestroyed()) {
+                return;
+            }
+
             updateCameraTargetRotation();
-
             updateOverlayRotation();
-
-            // Begin push-up positioning once
-            // automatic landscape rotation finishes.
 
             if (waitingForLandscape &&
                     landscapeLockRequested &&
@@ -488,20 +457,9 @@ public class cameraActivity extends AppCompatActivity {
                                     ExerciseStage.PUSH_UP_POSITIONING ||
                             workoutStage == ExerciseStage.PLANK)) {
 
-                if (workoutStage == ExerciseStage.PLANK) {
-
-                    plankDetector.update(
-                            null,
-                            SystemClock.elapsedRealtime()
-                    );
-
-                } else {
+                if (workoutStage != ExerciseStage.PLANK) {
 
                     pushUpDetector.pauseForOrientation();
-
-                    workoutMetrics.stopExercise(
-                            FreestyleRecords.PUSHUPS
-                    );
                 }
 
                 skeletonOverlay.setCorrectForm(false);
@@ -515,60 +473,51 @@ public class cameraActivity extends AppCompatActivity {
 
     private void updateOverlayRotation() {
 
-        int rotation =
-                getWindowManager()
-                        .getDefaultDisplay()
-                        .getRotation();
+        int rotation = getWindowManager()
+                .getDefaultDisplay()
+                .getRotation();
 
-        skeletonOverlay.setDisplayRotation(
-                rotation
-        );
+        skeletonOverlay.setDisplayRotation(rotation);
     }
 
     private void updateCameraTargetRotation() {
 
-        int rotation =
-                getWindowManager()
-                        .getDefaultDisplay()
-                        .getRotation();
+        int rotation = getWindowManager()
+                .getDefaultDisplay()
+                .getRotation();
 
         if (cameraPreview != null) {
 
-            cameraPreview.setTargetRotation(
-                    rotation
-            );
+            cameraPreview.setTargetRotation(rotation);
         }
 
         if (cameraAnalysis != null) {
 
-            cameraAnalysis.setTargetRotation(
-                    rotation
-            );
+            cameraAnalysis.setTargetRotation(rotation);
         }
 
-        Log.d(
-                TAG,
-                "DISPLAY_ROTATION=" + rotation
-        );
+        Log.d(TAG, "DISPLAY_ROTATION=" + rotation);
     }
 
     // =====================================
-    // MAIN POSE PROCESSING
+    // POSE PROCESSING
     // =====================================
 
     private void processPose(
-            List<NormalizedLandmark> landmarks
-    ) {
+            List<NormalizedLandmark> landmarks) {
+
+        if (!activityResumed || cameraProcessingEnded) {
+            return;
+        }
 
         if (workoutStage == ExerciseStage.REST ||
                 workoutStage == ExerciseStage.COMPLETE) {
 
+            motionTimer.reset();
             skeletonOverlay.setLandmarks(null);
 
             return;
         }
-
-        // Pause detection during orientation changes.
 
         if (waitingForLandscape ||
                 (!isLandscape() &&
@@ -577,21 +526,13 @@ public class cameraActivity extends AppCompatActivity {
                                         ExerciseStage.PUSH_UP_POSITIONING ||
                                 workoutStage == ExerciseStage.PLANK))) {
 
+            motionTimer.reset();
+
             skeletonOverlay.setLandmarks(null);
-
-            if (workoutStage == ExerciseStage.PUSH_UP) {
-
-                workoutMetrics.stopExercise(
-                        FreestyleRecords.PUSHUPS
-                );
-            }
 
             if (workoutStage == ExerciseStage.PLANK) {
 
-                plankDetector.update(
-                        null,
-                        SystemClock.elapsedRealtime()
-                );
+                pausePlankTracking();
 
                 skeletonOverlay.setCorrectForm(false);
 
@@ -610,34 +551,27 @@ public class cameraActivity extends AppCompatActivity {
                 if (!areSquatLandmarksVisible(landmarks)) {
 
                     onSquatTrackingMissing();
-
                     return;
                 }
 
                 handleSquat(landmarks);
-
                 break;
 
             case PUSH_UP_POSITIONING:
             case PUSH_UP:
 
                 skeletonOverlay.setLandmarks(landmarks);
-
                 processPushUp(landmarks);
-
                 break;
 
             case PLANK:
 
                 skeletonOverlay.setLandmarks(landmarks);
-
                 processPlank(landmarks);
-
                 break;
 
             case REST:
             case COMPLETE:
-
                 break;
         }
     }
@@ -647,23 +581,18 @@ public class cameraActivity extends AppCompatActivity {
     // =====================================
 
     private boolean areSquatLandmarksVisible(
-            List<NormalizedLandmark> landmarks
-    ) {
+            List<NormalizedLandmark> landmarks) {
 
-        if (landmarks == null ||
-                landmarks.size() <= 28) {
-
+        if (landmarks == null || landmarks.size() <= 28) {
             return false;
         }
 
         for (int index : SQUAT_LANDMARKS) {
 
-            NormalizedLandmark p =
-                    landmarks.get(index);
+            NormalizedLandmark p = landmarks.get(index);
 
             if (!Float.isFinite(p.x()) ||
                     !Float.isFinite(p.y())) {
-
                 return false;
             }
 
@@ -671,7 +600,6 @@ public class cameraActivity extends AppCompatActivity {
                     p.x() > 1.05f ||
                     p.y() < -0.05f ||
                     p.y() > 1.05f) {
-
                 return false;
             }
         }
@@ -680,18 +608,15 @@ public class cameraActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // SQUAT DETECTION
+    // SQUATS
     // =====================================
 
     private void handleSquat(
-            List<NormalizedLandmark> landmarks
-    ) {
+            List<NormalizedLandmark> landmarks) {
 
-        long now =
-                SystemClock.elapsedRealtime();
+        long now = SystemClock.elapsedRealtime();
 
-        squatMissingSince = 0;
-
+        squatMissingSince = 0L;
         squatLossConfirmed = false;
 
         skeletonOverlay.setLandmarks(landmarks);
@@ -699,81 +624,63 @@ public class cameraActivity extends AppCompatActivity {
         ExerciseResult result =
                 squatDetector.detect(landmarks);
 
-        skeletonOverlay.setCorrectForm(
-                result.correctForm
-        );
+        skeletonOverlay.setCorrectForm(result.correctForm);
 
-        updateSquatCounter(
-                result.count
-        );
-
-        // WAIT UNTIL READY
+        updateSquatCounter(result.count);
 
         if (!squatSessionReady) {
 
+            motionTimer.reset();
+
             if (squatDetector.isReady()) {
 
-                if (squatReadySince == 0) {
+                if (squatReadySince == 0L) {
 
                     squatReadySince = now;
                 }
 
-                bodyStatus.setText(
-                        "Body detected"
-                );
+                bodyStatus.setText("Body detected");
 
-                if (now - squatReadySince >=
-                        SQUAT_READY_DELAY) {
+                if (now - squatReadySince >= SQUAT_READY_DELAY) {
 
                     squatSessionReady = true;
+                    squatReadySince = 0L;
 
-                    squatReadySince = 0;
+                    bodyStatus.setText("Begin");
 
-                    bodyStatus.setText(
-                            "Begin"
-                    );
-
-                    voiceAssistant.speak(
-                            "Begin."
-                    );
+                    voiceAssistant.speak("Begin.");
                 }
 
             } else {
 
-                squatReadySince = 0;
+                squatReadySince = 0L;
 
-                bodyStatus.setText(
-                        "Stand upright"
-                );
+                bodyStatus.setText("Stand upright");
             }
 
             return;
         }
 
-        // RECORD ACTIVE SQUAT TIME
+        // Count movement-supported exercise time only.
 
-        workoutMetrics.recordFrame(
+        motionTimer.update(
                 FreestyleRecords.SQUATS,
+                landmarks,
                 now,
-                result.correctForm || result.newRep
+                result.correctForm || result.newRep,
+                result.newRep
         );
-
-        // SIMPLIFIED BAD-FORM WARNING
 
         warnForSustainedBadForm(
                 !result.correctForm,
                 "Adjust your posture."
         );
 
-        // REP COMPLETION
-
         if (result.newRep) {
 
             if (result.complete) {
 
-                workoutMetrics.stopExercise(
-                        FreestyleRecords.SQUATS
-                );
+                motionTimer.reset();
 
                 startRest(
                         ExerciseStage.PUSH_UP_POSITIONING
@@ -788,9 +695,7 @@ public class cameraActivity extends AppCompatActivity {
 
         } else {
 
-            bodyStatus.setText(
-                    "Begin"
-            );
+            bodyStatus.setText("Begin");
         }
     }
 
@@ -800,22 +705,20 @@ public class cameraActivity extends AppCompatActivity {
 
     private void onPoseLost() {
 
+        if (!activityResumed || cameraProcessingEnded) {
+            return;
+        }
+
+        motionTimer.reset();
+
         if (workoutStage == ExerciseStage.COMPLETE) {
-
             return;
         }
 
-        if (workoutStage == ExerciseStage.REST) {
+        if (workoutStage == ExerciseStage.REST ||
+                waitingForLandscape) {
 
             skeletonOverlay.setLandmarks(null);
-
-            return;
-        }
-
-        if (waitingForLandscape) {
-
-            skeletonOverlay.setLandmarks(null);
-
             return;
         }
 
@@ -828,25 +731,18 @@ public class cameraActivity extends AppCompatActivity {
                         workoutStage == ExerciseStage.PUSH_UP) {
 
             skeletonOverlay.setLandmarks(null);
-
             skeletonOverlay.setCorrectForm(false);
 
-            bodyStatus.setText(
-                    R.string.no_body_detected
-            );
+            bodyStatus.setText(R.string.no_body_detected);
 
             processPushUp(null);
 
         } else if (workoutStage == ExerciseStage.PLANK) {
 
             skeletonOverlay.setLandmarks(null);
-
             skeletonOverlay.setCorrectForm(false);
 
-            plankDetector.update(
-                    null,
-                    SystemClock.elapsedRealtime()
-            );
+            pausePlankTracking();
 
             bodyStatus.setText(
                     isLandscape()
@@ -858,24 +754,18 @@ public class cameraActivity extends AppCompatActivity {
 
     private void onSquatTrackingMissing() {
 
-        workoutMetrics.stopExercise(
-                FreestyleRecords.SQUATS
-        );
+        motionTimer.reset();
 
-        long now =
-                SystemClock.elapsedRealtime();
+        long now = SystemClock.elapsedRealtime();
 
         skeletonOverlay.setLandmarks(null);
-
         skeletonOverlay.setCorrectForm(false);
 
-        bodyStatus.setText(
-                "No body detected"
-        );
+        bodyStatus.setText("No body detected");
 
         clearBadFormHold();
 
-        if (squatMissingSince == 0) {
+        if (squatMissingSince == 0L) {
 
             squatMissingSince = now;
         }
@@ -884,27 +774,20 @@ public class cameraActivity extends AppCompatActivity {
                 now - squatMissingSince >= TRACKING_GRACE_MS) {
 
             squatLossConfirmed = true;
-
             squatSessionReady = false;
-
-            squatReadySince = 0;
+            squatReadySince = 0L;
 
             squatDetector.onTrackingLost();
 
-            Log.d(
-                    TAG,
-                    "SQUAT_TRACKING_LOST"
-            );
+            Log.d(TAG, "SQUAT_TRACKING_LOST");
         }
     }
 
     private void updateSquatCounter(int count) {
 
         repCounter.setText(
-                "Squats: "
-                        + count
-                        + " / "
-                        + SquatDetector.SQUAT_LIMIT
+                "Squats: " + count +
+                        " / " + SquatDetector.SQUAT_LIMIT
         );
     }
 
@@ -912,20 +795,11 @@ public class cameraActivity extends AppCompatActivity {
 
         switch (count) {
 
-            case 1:
-                return "One";
-
-            case 2:
-                return "Two";
-
-            case 3:
-                return "Three";
-
-            case 4:
-                return "Four";
-
-            case 5:
-                return "Five";
+            case 1: return "One";
+            case 2: return "Two";
+            case 3: return "Three";
+            case 4: return "Four";
+            case 5: return "Five";
 
             default:
                 return String.valueOf(count);
@@ -938,86 +812,65 @@ public class cameraActivity extends AppCompatActivity {
 
     private void transitionToPushUpPositioning() {
 
+        motionTimer.reset();
+
         waitingForLandscape = true;
-
         landscapeTransitionDone = false;
-
         landscapeLockRequested = true;
 
         skeletonOverlay.setLandmarks(null);
-
         skeletonOverlay.setCorrectForm(false);
 
-        updateSquatCounter(
-                SquatDetector.SQUAT_LIMIT
-        );
+        updateSquatCounter(SquatDetector.SQUAT_LIMIT);
 
-        bodyStatus.setText(
-                "Get ready for push-ups"
-        );
-
-        // Automatically switch to landscape.
-        // No physical orientation sensor required.
-        // No rotation voice instruction.
+        bodyStatus.setText("Get ready for push-ups");
 
         setRequestedOrientation(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         );
-
-        // Handle devices already in landscape.
 
         if (isLandscape()) {
 
             skeletonOverlay.post(() -> {
 
                 updateCameraTargetRotation();
-
                 updateOverlayRotation();
-
                 beginPushUpPositioning();
             });
         }
     }
 
-    // =====================================
-    // PUSH-UP POSITIONING
-    // =====================================
-
     private void beginPushUpPositioning() {
 
         if (!waitingForLandscape ||
                 landscapeTransitionDone ||
-                !isLandscape()) {
-
+                !isLandscape() ||
+                cameraProcessingEnded) {
             return;
         }
 
-        landscapeTransitionDone = true;
+        motionTimer.reset();
 
+        landscapeTransitionDone = true;
         waitingForLandscape = false;
 
-        workoutStage =
-                ExerciseStage.PUSH_UP_POSITIONING;
+        workoutStage = ExerciseStage.PUSH_UP_POSITIONING;
 
         pushUpDetector.reset();
 
         skeletonOverlay.setLeftSideOnly(true);
-
         skeletonOverlay.setPlankMode(false);
 
         updateOverlayRotation();
 
         skeletonOverlay.setCorrectForm(false);
-
         skeletonOverlay.setLandmarks(null);
 
         repCounter.setText(
                 "Push-ups: 0 / " + PUSH_UP_LIMIT
         );
 
-        bodyStatus.setText(
-                "Get into push-up position"
-        );
+        bodyStatus.setText("Get into push-up position");
 
         voiceAssistant.speak(
                 "Push-up position. Left side to camera."
@@ -1025,60 +878,46 @@ public class cameraActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // PUSH-UP DETECTION
+    // PUSH-UPS
     // =====================================
 
     private void processPushUp(
-            List<NormalizedLandmark> landmarks
-    ) {
+            List<NormalizedLandmark> landmarks) {
 
-        long now =
-                SystemClock.elapsedRealtime();
+        long now = SystemClock.elapsedRealtime();
 
         PushUpDetector.Result result =
-                pushUpDetector.update(
-                        landmarks,
-                        now
-                );
+                pushUpDetector.update(landmarks, now);
 
-        skeletonOverlay.setCorrectForm(
-                result.green
-        );
-
-        // RECORD ACTIVE PUSH-UP TIME
-
-        workoutMetrics.recordFrame(
-                FreestyleRecords.PUSHUPS,
-                now,
-                workoutStage == ExerciseStage.PUSH_UP
-                        && landmarks != null
-                        && result.green
-                        && !result.paused
-        );
+        skeletonOverlay.setCorrectForm(result.green);
 
         if (result.becameReady) {
 
-            workoutStage =
-                    ExerciseStage.PUSH_UP;
+            workoutStage = ExerciseStage.PUSH_UP;
 
             clearBadFormHold();
 
-            bodyStatus.setText(
-                    "Ready - Begin push-ups"
-            );
+            bodyStatus.setText("Ready - Begin push-ups");
 
-            voiceAssistant.speak(
-                    "Begin."
-            );
+            voiceAssistant.speak("Begin.");
         }
+
+        motionTimer.update(
+                FreestyleRecords.PUSHUPS,
+                landmarks,
+                now,
+                workoutStage == ExerciseStage.PUSH_UP &&
+                        landmarks != null &&
+                        (result.green || result.newRep) &&
+                        !result.paused,
+                result.newRep
+        );
 
         if (result.newRep) {
 
             repCounter.setText(
-                    "Push-ups: "
-                            + result.reps
-                            + " / "
-                            + PUSH_UP_LIMIT
+                    "Push-ups: " + result.reps +
+                            " / " + PUSH_UP_LIMIT
             );
 
             if (!result.completed) {
@@ -1091,136 +930,95 @@ public class cameraActivity extends AppCompatActivity {
 
         if (result.paused) {
 
-            bodyStatus.setText(
-                    "Adjust push-up position"
-            );
+            bodyStatus.setText("Adjust push-up position");
         }
 
-        // SIMPLIFIED BAD-FORM WARNING
-
         warnForSustainedBadForm(
-                workoutStage == ExerciseStage.PUSH_UP
-                        && landmarks != null
-                        && !result.green,
+                workoutStage == ExerciseStage.PUSH_UP &&
+                        landmarks != null &&
+                        !result.green,
                 "Adjust your posture."
         );
 
         if (result.completed) {
 
-            workoutMetrics.stopExercise(
-                    FreestyleRecords.PUSHUPS
-            );
+            motionTimer.reset();
 
             repCounter.setText(
-                    "Push-ups: "
-                            + PUSH_UP_LIMIT
-                            + " / "
-                            + PUSH_UP_LIMIT
+                    "Push-ups: " + PUSH_UP_LIMIT +
+                            " / " + PUSH_UP_LIMIT
             );
 
-            bodyStatus.setText(
-                    "Push-ups completed"
-            );
+            bodyStatus.setText("Push-ups completed");
 
-            startRest(
-                    ExerciseStage.PLANK
-            );
+            startRest(ExerciseStage.PLANK);
         }
     }
 
     // =====================================
-    // REST TIMER
+    // REST
     // =====================================
 
-    private void startRest(
-            ExerciseStage nextStage
-    ) {
+    private void startRest(ExerciseStage nextStage) {
 
         if (workoutStage == ExerciseStage.REST ||
                 workoutStage == ExerciseStage.COMPLETE) {
-
             return;
         }
+
+        motionTimer.reset();
+        workoutMetrics.stopAllExercises();
 
         restHandler.removeCallbacks(restTicker);
 
         int restSeconds =
-                FitXPreferences.getRestDurationSeconds(
-                        this
-                );
+                FitXPreferences.getRestDurationSeconds(this);
 
-        restTotalMs =
-                restSeconds * 1000L;
+        restTotalMs = restSeconds * 1000L;
 
-        restProgress.setMax(
-                (int) restTotalMs
-        );
+        restProgress.setMax((int) restTotalMs);
 
         nextStageAfterRest = nextStage;
+        restStartedAt = SystemClock.elapsedRealtime();
 
-        restStartedAt =
-                SystemClock.elapsedRealtime();
-
-        workoutStage =
-                ExerciseStage.REST;
+        workoutStage = ExerciseStage.REST;
 
         clearBadFormHold();
 
         skeletonOverlay.setLandmarks(null);
-
         skeletonOverlay.setCorrectForm(false);
 
-        bodyStatus.setText(
-                "Rest time"
-        );
+        bodyStatus.setText("Rest time");
 
-        restPanel.setVisibility(
-                View.VISIBLE
-        );
+        restPanel.setVisibility(View.VISIBLE);
 
         skipRestButton.setEnabled(false);
-
         restProgress.setProgress(0);
 
-        updateRestUi(0);
-
-        // Short and necessary voice guidance.
+        updateRestUi(0L);
 
         voiceAssistant.speak(
-                "Rest for "
-                        + restSeconds
-                        + " seconds."
+                "Rest for " + restSeconds + " seconds."
         );
 
         restHandler.post(restTicker);
 
         Log.i(
                 TAG,
-                "REST_STARTED next=" + nextStage
-                        + " duration=" + restSeconds
+                "REST_STARTED next=" + nextStage +
+                        " duration=" + restSeconds
         );
     }
 
-    // =====================================
-    // REST COUNTDOWN
-    // =====================================
-
     private void updateRestUi(long elapsedMs) {
 
-        long elapsed = Math.max(
-                0L,
-                Math.min(
-                        elapsedMs,
-                        restTotalMs
-                )
-        );
+        long elapsed =
+                Math.max(0L, Math.min(elapsedMs, restTotalMs));
 
-        long remaining =
-                restTotalMs - elapsed;
+        long remaining = restTotalMs - elapsed;
 
-        int secondsLeft = (int) (
-                (remaining + 999L) / 1000L
-        );
+        int secondsLeft =
+                (int) ((remaining + 999L) / 1000L);
 
         restCountdown.setText(
                 String.format(
@@ -1231,36 +1029,25 @@ public class cameraActivity extends AppCompatActivity {
                 )
         );
 
-        restProgress.setProgress(
-                (int) elapsed
-        );
+        restProgress.setProgress((int) elapsed);
 
-        boolean canSkip =
-                elapsed >= REST_MANDATORY_MS;
+        boolean canSkip = elapsed >= REST_MANDATORY_MS;
 
-        skipRestButton.setEnabled(
-                canSkip
-        );
+        skipRestButton.setEnabled(canSkip);
 
         if (canSkip) {
 
-            skipRestButton.setText(
-                    "Skip Rest"
-            );
+            skipRestButton.setText("Skip Rest");
 
         } else {
 
-            long untilSkip =
-                    REST_MANDATORY_MS - elapsed;
+            long untilSkip = REST_MANDATORY_MS - elapsed;
 
-            int unlockIn = (int) (
-                    (untilSkip + 999L) / 1000L
-            );
+            int unlockIn =
+                    (int) ((untilSkip + 999L) / 1000L);
 
             skipRestButton.setText(
-                    "Skip unlocks in "
-                            + unlockIn
-                            + "s"
+                    "Skip unlocks in " + unlockIn + "s"
             );
         }
 
@@ -1269,95 +1056,71 @@ public class cameraActivity extends AppCompatActivity {
                         ? "Plank"
                         : "Push-ups";
 
-        restHint.setText(
-                "Next exercise: " + nextName
-        );
+        restHint.setText("Next exercise: " + nextName);
     }
-
-    // =====================================
-    // SKIP REST
-    // =====================================
 
     private void skipRest() {
 
         if (workoutStage != ExerciseStage.REST) {
-
             return;
         }
 
         long elapsed =
-                SystemClock.elapsedRealtime()
-                        - restStartedAt;
+                SystemClock.elapsedRealtime() - restStartedAt;
 
         if (elapsed < REST_MANDATORY_MS) {
-
             return;
         }
 
         finishRest(true);
     }
 
-    // =====================================
-    // FINISH REST
-    // =====================================
-
     private void finishRest(boolean skipped) {
 
         if (workoutStage != ExerciseStage.REST) {
-
             return;
         }
 
         restHandler.removeCallbacks(restTicker);
 
         restPanel.setVisibility(View.GONE);
-
         skipRestButton.setEnabled(false);
 
-        ExerciseStage destination =
-                nextStageAfterRest;
+        ExerciseStage destination = nextStageAfterRest;
 
         nextStageAfterRest = null;
-
-        restStartedAt = 0;
+        restStartedAt = 0L;
 
         Log.i(
                 TAG,
-                "REST_FINISHED skipped="
-                        + skipped
-                        + " next="
-                        + destination
+                "REST_FINISHED skipped=" + skipped +
+                        " next=" + destination
         );
 
         if (destination ==
                 ExerciseStage.PUSH_UP_POSITIONING) {
 
-            workoutStage =
-                    ExerciseStage.PUSH_UP_POSITIONING;
-
-            // Automatic landscape rotation.
+            workoutStage = ExerciseStage.PUSH_UP_POSITIONING;
 
             transitionToPushUpPositioning();
 
-        } else if (destination ==
-                ExerciseStage.PLANK) {
+        } else if (destination == ExerciseStage.PLANK) {
 
             beginPlankStage();
 
-            voiceAssistant.speak(
-                    "Plank position."
-            );
+            voiceAssistant.speak("Plank position.");
         }
     }
 
     // =====================================
-    // PLANK INITIALIZATION
+    // PLANK
     // =====================================
 
     private void beginPlankStage() {
 
-        workoutStage =
-                ExerciseStage.PLANK;
+        motionTimer.reset();
+
+        workoutStage = ExerciseStage.PLANK;
 
         clearBadFormHold();
 
@@ -1366,38 +1129,41 @@ public class cameraActivity extends AppCompatActivity {
         plankDetector.reset();
 
         skeletonOverlay.setLeftSideOnly(true);
-
         skeletonOverlay.setPlankMode(true);
-
         skeletonOverlay.setCorrectForm(false);
-
         skeletonOverlay.setLandmarks(null);
 
         updateOverlayRotation();
 
         repCounter.setText(
-                "Plank: 0 / "
-                        + PlankDetector.TARGET_SECONDS
-                        + " s"
+                "Plank: 0 / " +
+                        PlankDetector.TARGET_SECONDS + " s"
         );
 
-        bodyStatus.setText(
-                "Get into plank position"
-        );
+        bodyStatus.setText("Get into plank position");
 
-        Log.i(
-                TAG,
-                "PLANK_STAGE_STARTED"
+        Log.i(TAG, "PLANK_STAGE_STARTED");
+    }
+
+    private void pausePlankTracking() {
+
+        if (workoutStage != ExerciseStage.PLANK) {
+            return;
+        }
+
+        PlankDetector.Result result =
+                plankDetector.update(
+                        null,
+                        SystemClock.elapsedRealtime()
+                );
+
+        workoutMetrics.recordPlankSeconds(
+                result.elapsedSeconds
         );
     }
 
-    // =====================================
-    // PLANK DETECTION
-    // =====================================
-
     private void processPlank(
-            List<NormalizedLandmark> landmarks
-    ) {
+            List<NormalizedLandmark> landmarks) {
 
         PlankDetector.Result result =
                 plankDetector.update(
@@ -1405,28 +1171,20 @@ public class cameraActivity extends AppCompatActivity {
                         SystemClock.elapsedRealtime()
                 );
 
-        skeletonOverlay.setCorrectForm(
-                result.goodForm
-        );
-
-        // Record verified plank hold duration.
+        skeletonOverlay.setCorrectForm(result.goodForm);
 
         workoutMetrics.recordPlankSeconds(
                 result.elapsedSeconds
         );
 
         repCounter.setText(
-                "Plank: "
-                        + result.elapsedSeconds
-                        + " / "
-                        + PlankDetector.TARGET_SECONDS
-                        + " s"
+                "Plank: " + result.elapsedSeconds +
+                        " / " + PlankDetector.TARGET_SECONDS + " s"
         );
 
         if (result.completed) {
 
             completeWorkout();
-
             return;
         }
 
@@ -1436,108 +1194,85 @@ public class cameraActivity extends AppCompatActivity {
         }
 
         warnForSustainedBadForm(
-                plankHasStarted
-                        && result.bodyVisible
-                        && !result.goodForm,
+                plankHasStarted &&
+                        result.bodyVisible &&
+                        !result.goodForm,
                 "Adjust your posture."
         );
 
         if (!result.bodyVisible) {
 
             skeletonOverlay.setLandmarks(null);
-
             skeletonOverlay.setCorrectForm(false);
 
             clearBadFormHold();
 
-            bodyStatus.setText(
-                    "No body detected"
-            );
+            bodyStatus.setText("No body detected");
 
             return;
         }
 
         if (result.startedNow) {
 
-            bodyStatus.setText(
-                    "Hold"
-            );
-
-            voiceAssistant.speak(
-                    "Begin."
-            );
+            bodyStatus.setText("Hold");
+            voiceAssistant.speak("Begin.");
 
             return;
         }
 
         if (result.running) {
 
-            bodyStatus.setText(
-                    "Hold"
-            );
-
+            bodyStatus.setText("Hold");
             return;
         }
 
         if (!result.goodForm) {
 
-            bodyStatus.setText(
-                    "Adjust plank posture"
-            );
-
+            bodyStatus.setText("Adjust plank posture");
             return;
         }
 
-        bodyStatus.setText(
-                "Hold position"
-        );
+        bodyStatus.setText("Hold position");
     }
 
     // =====================================
-    // BAD-FORM VOICE FEEDBACK
+    // VOICE WARNINGS
     // =====================================
 
     private void clearBadFormHold() {
 
         badFormSince = 0L;
-
         warningStage = null;
     }
 
     private void warnForSustainedBadForm(
             boolean badForm,
-            String guidance
-    ) {
+            String guidance) {
 
         if (workoutStage == ExerciseStage.REST ||
                 workoutStage == ExerciseStage.COMPLETE) {
 
             clearBadFormHold();
-
             return;
         }
 
         if (warningStage != workoutStage) {
 
             badFormSince = 0L;
-
             warningStage = workoutStage;
         }
 
         if (!badForm) {
 
             badFormSince = 0L;
-
             return;
         }
 
-        long now =
-                SystemClock.elapsedRealtime();
+        long now = SystemClock.elapsedRealtime();
 
         if (badFormSince == 0L) {
 
             badFormSince = now;
-
             return;
         }
 
@@ -1548,37 +1283,26 @@ public class cameraActivity extends AppCompatActivity {
 
             lastBadFormSpokenAt = now;
 
-            voiceAssistant.speak(
-                    guidance
-            );
+            voiceAssistant.speak(guidance);
         }
     }
 
     // =====================================
-    // WORKOUT COMPLETION
+    // COMPLETION
     // =====================================
 
     private void completeWorkout() {
 
         if (workoutStage == ExerciseStage.COMPLETE) {
-
             return;
         }
 
-        workoutStage =
-                ExerciseStage.COMPLETE;
+        workoutStage = ExerciseStage.COMPLETE;
 
-        // Stop exercise timers.
+        cameraProcessingEnded = true;
 
-        workoutMetrics.stopExercise(
-                FreestyleRecords.SQUATS
-        );
-
-        workoutMetrics.stopExercise(
-                FreestyleRecords.PUSHUPS
-        );
-
-        // Save workout duration and MET calories.
+        motionTimer.reset();
+        workoutMetrics.stopAllExercises();
 
         workoutMetrics.saveSession(
                 this,
@@ -1592,78 +1316,44 @@ public class cameraActivity extends AppCompatActivity {
         restHandler.removeCallbacks(restTicker);
 
         skeletonOverlay.setLandmarks(null);
-
         skeletonOverlay.setCorrectForm(false);
-
         skeletonOverlay.setVisibility(View.GONE);
 
-        if (cameraAnalysis != null) {
+        stopCameraProcessing();
 
-            cameraAnalysis.clearAnalyzer();
-        }
+        // End workout-aware walking exclusion.
+        // The manager handles the delayed sensor guard.
+
+        endCalorieSession();
 
         restPanel.setVisibility(View.GONE);
-
         bodyStatus.setVisibility(View.GONE);
-
         repCounter.setVisibility(View.GONE);
-
-        // =====================================
-        // DYNAMIC XP REWARD
-        // =====================================
-
-        // Awards 25 XP within scheduled window.
-        // Awards 20 XP outside scheduled window.
-        // Returns 0 if today's XP was already claimed.
 
         int earnedXp =
                 DailyQuestProgress.completeQuest(this);
 
-        // Update existing reminder system.
-
-        DailyReminderScheduler.onDailyQuestCompleted(
-                this
-        );
-
-        // =====================================
-        // COMPLETION CARD METRICS
-        // =====================================
+        DailyReminderScheduler.onDailyQuestCompleted(this);
 
         updateCompletionWorkoutMetrics();
 
         if (earnedXp > 0) {
 
-            completionXp.setText(
-                    "+" + earnedXp + " XP"
-            );
-
-            completionXpCaption.setText(
-                    "EARNED"
-            );
+            completionXp.setText("+" + earnedXp + " XP");
+            completionXpCaption.setText("EARNED");
 
         } else {
 
-            completionXp.setText(
-                    "QUEST COMPLETE"
-            );
+            completionXp.setText("QUEST COMPLETE");
 
             completionXpCaption.setText(
                     "TODAY'S XP ALREADY CLAIMED"
             );
         }
 
-        // Simplified completion voice.
+        voiceAssistant.speak("Quest complete.");
 
-        voiceAssistant.speak(
-                "Quest complete."
-        );
-
-        Log.i(
-                TAG,
-                "WORKOUT_COMPLETED XP=" + earnedXp
-        );
-
-        // Automatically return to portrait.
+        Log.i(TAG, "WORKOUT_COMPLETED XP=" + earnedXp);
 
         setRequestedOrientation(
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -1674,14 +1364,7 @@ public class cameraActivity extends AppCompatActivity {
         );
     }
 
-    // =====================================
-    // WORKOUT DURATION AND CALORIE SUMMARY
-    // =====================================
-
-
     private void updateCompletionWorkoutMetrics() {
-
-        // Squat duration.
 
         setOptionalCompletionText(
                 "completionSquatsTime",
@@ -1692,8 +1375,6 @@ public class cameraActivity extends AppCompatActivity {
                 )
         );
 
-        // Push-up duration.
-
         setOptionalCompletionText(
                 "completionPushupsTime",
                 WorkoutMetrics.formatDuration(
@@ -1702,8 +1383,6 @@ public class cameraActivity extends AppCompatActivity {
                         )
                 )
         );
-
-        // Plank duration.
 
         setOptionalCompletionText(
                 "completionPlankTime",
@@ -1714,16 +1393,12 @@ public class cameraActivity extends AppCompatActivity {
                 )
         );
 
-        // Total active workout duration.
-
         setOptionalCompletionText(
                 "completionExerciseTime",
                 WorkoutMetrics.formatDuration(
                         workoutMetrics.getTotalDurationMillis()
                 )
         );
-
-        // MET-based calorie estimate.
 
         setOptionalCompletionText(
                 "completionCaloriesBurned",
@@ -1732,40 +1407,28 @@ public class cameraActivity extends AppCompatActivity {
 
         Log.i(
                 TAG,
-                "QUEST_METRICS durationMs="
-                        + workoutMetrics.getTotalDurationMillis()
-                        + " estKcal="
-                        + workoutMetrics.getFormattedCalories()
+                "QUEST_METRICS durationMs=" +
+                        workoutMetrics.getTotalDurationMillis() +
+                        " estKcal=" +
+                        workoutMetrics.getFormattedCalories()
         );
     }
 
-
-    // =====================================
-    // OPTIONAL COMPLETION TEXT HELPER
-    // =====================================
-
     private void setOptionalCompletionText(
             String idName,
-            String value
-    ) {
+            String value) {
 
-        int viewId =
-                getResources().getIdentifier(
-                        idName,
-                        "id",
-                        getPackageName()
-                );
-
-        // Prevent crashes if the existing XML
-        // does not yet contain the new TextViews.
+        int viewId = getResources().getIdentifier(
+                idName,
+                "id",
+                getPackageName()
+        );
 
         if (viewId == 0) {
-
             return;
         }
 
-        TextView valueText =
-                findViewById(viewId);
+        TextView valueText = findViewById(viewId);
 
         if (valueText != null) {
 
@@ -1773,37 +1436,26 @@ public class cameraActivity extends AppCompatActivity {
         }
     }
 
-    // =====================================
-    // PORTRAIT COMPLETION CARD
-    // =====================================
-
     private void showCompletionWhenPortrait() {
 
         if (workoutStage != ExerciseStage.COMPLETE ||
-                completionCardShown) {
-
+                completionCardShown ||
+                isDestroyed()) {
             return;
         }
 
-        if (getResources()
-                .getConfiguration()
-                .orientation !=
+        if (getResources().getConfiguration().orientation !=
                 Configuration.ORIENTATION_PORTRAIT) {
-
             return;
         }
 
         completionCardShown = true;
 
         completionPanel.setAlpha(0f);
-
         completionPanel.setScaleX(0.92f);
-
         completionPanel.setScaleY(0.92f);
 
-        completionPanel.setVisibility(
-                View.VISIBLE
-        );
+        completionPanel.setVisibility(View.VISIBLE);
 
         completionPanel.animate()
                 .alpha(1f)
@@ -1812,28 +1464,19 @@ public class cameraActivity extends AppCompatActivity {
                 .setDuration(350)
                 .start();
 
-        Log.i(
-                TAG,
-                "COMPLETION_CARD_SHOWN"
-        );
+        Log.i(TAG, "COMPLETION_CARD_SHOWN");
     }
-
-    // =====================================
-    // RETURN HOME
-    // =====================================
 
     private void returnToHome() {
 
-        if (workoutStage != ExerciseStage.COMPLETE) {
+        if (workoutStage == ExerciseStage.COMPLETE) {
 
-            return;
+            finish();
         }
-
-        finish();
     }
 
     // =====================================
-    // CAMERA SETUP
+    // CAMERA
     // =====================================
 
     private void startCamera() {
@@ -1852,10 +1495,12 @@ public class cameraActivity extends AppCompatActivity {
 
         ImageAnalysis analysis =
                 new ImageAnalysis.Builder()
+
                         .setBackpressureStrategy(
                                 ImageAnalysis
                                         .STRATEGY_KEEP_ONLY_LATEST
                         )
+
                         .build();
 
         cameraAnalysis = analysis;
@@ -1863,56 +1508,56 @@ public class cameraActivity extends AppCompatActivity {
         previewView.post(() -> {
 
             updateCameraTargetRotation();
-
             updateOverlayRotation();
         });
 
-        analysis.setAnalyzer(
-                cameraExecutor,
-                image -> {
+        analysis.setAnalyzer(cameraExecutor, image -> {
 
-                    try {
+            try {
 
-                        Bitmap bitmap =
-                                image.toBitmap();
-
-                        MPImage mpImage =
-                                new BitmapImageBuilder(
-                                        bitmap
-                                ).build();
-
-                        ImageProcessingOptions processing =
-                                ImageProcessingOptions.builder()
-                                        .setRotationDegrees(
-                                                image.getImageInfo()
-                                                        .getRotationDegrees()
-                                        )
-                                        .build();
-
-                        long timestamp =
-                                SystemClock.elapsedRealtimeNanos()
-                                        / 1_000_000L;
-
-                        posemarker.detectAsync(
-                                mpImage,
-                                processing,
-                                timestamp
-                        );
-
-                    } catch (Exception e) {
-
-                        Log.e(
-                                TAG,
-                                "Camera frame processing failed",
-                                e
-                        );
-
-                    } finally {
-
-                        image.close();
-                    }
+                if (!activityResumed ||
+                        cameraProcessingEnded ||
+                        posemarker == null) {
+                    return;
                 }
-        );
+
+                Bitmap bitmap = image.toBitmap();
+
+                MPImage mpImage =
+                        new BitmapImageBuilder(bitmap).build();
+
+                ImageProcessingOptions processing =
+                        ImageProcessingOptions.builder()
+
+                                .setRotationDegrees(
+                                        image.getImageInfo()
+                                                .getRotationDegrees()
+                                )
+
+                                .build();
+
+                long timestamp =
+                        SystemClock.elapsedRealtimeNanos()
+                                / 1_000_000L;
+
+                posemarker.detectAsync(
+                        mpImage,
+                        processing,
+                        timestamp
+                );
+
+            } catch (Exception e) {
+
+                if (!cameraProcessingEnded) {
+
+                    Log.e(TAG, "Frame processing failed", e);
+                }
+
+            } finally {
+
+                image.close();
+            }
+        });
 
         ListenableFuture<ProcessCameraProvider> future =
                 ProcessCameraProvider.getInstance(this);
@@ -1921,12 +1566,17 @@ public class cameraActivity extends AppCompatActivity {
 
             try {
 
-                ProcessCameraProvider provider =
-                        future.get();
+                if (cameraProcessingEnded ||
+                        isFinishing() ||
+                        isDestroyed()) {
+                    return;
+                }
 
-                provider.unbindAll();
+                cameraProvider = future.get();
 
-                provider.bindToLifecycle(
+                cameraProvider.unbindAll();
+
+                cameraProvider.bindToLifecycle(
                         this,
                         CameraSelector.DEFAULT_FRONT_CAMERA,
                         preview,
@@ -1935,26 +1585,30 @@ public class cameraActivity extends AppCompatActivity {
 
             } catch (Exception e) {
 
-                Log.e(
-                        TAG,
-                        "Camera initialization failed",
-                        e
-                );
+                Log.e(TAG, "Camera binding failed", e);
             }
 
         }, ContextCompat.getMainExecutor(this));
     }
 
-    // =====================================
-    // CAMERA PERMISSION
-    // =====================================
+    private void stopCameraProcessing() {
+
+        if (cameraAnalysis != null) {
+
+            cameraAnalysis.clearAnalyzer();
+        }
+
+        if (cameraProvider != null) {
+
+            cameraProvider.unbindAll();
+        }
+    }
 
     @Override
     public void onRequestPermissionsResult(
             int requestCode,
             String[] permissions,
-            int[] grantResults
-    ) {
+            int[] grantResults) {
 
         super.onRequestPermissionsResult(
                 requestCode,
@@ -1962,8 +1616,11 @@ public class cameraActivity extends AppCompatActivity {
                 grantResults
         );
 
-        if (requestCode == CAMERA_PERMISSION &&
-                grantResults.length > 0 &&
+        if (requestCode != CAMERA_PERMISSION) {
+            return;
+        }
+
+        if (grantResults.length > 0 &&
                 grantResults[0] ==
                         PackageManager.PERMISSION_GRANTED) {
 
@@ -1980,42 +1637,76 @@ public class cameraActivity extends AppCompatActivity {
     // =====================================
 
     @Override
+    protected void onResume() {
+
+        super.onResume();
+
+        if (workoutStage == ExerciseStage.COMPLETE ||
+                cameraProcessingEnded ||
+                isFinishing()) {
+
+            return;
+        }
+
+        beginCalorieSession();
+
+        activityResumed = true;
+
+        motionTimer.reset();
+
+        if (workoutStage == ExerciseStage.REST) {
+
+            restHandler.removeCallbacks(restTicker);
+            restHandler.post(restTicker);
+        }
+
+        if (waitingForLandscape && isLandscape()) {
+
+            skeletonOverlay.post(
+                    this::beginPushUpPositioning
+            );
+        }
+    }
+
+    @Override
     protected void onPause() {
 
-        // Stop exercise timing when leaving
-        // the active workout screen.
+        activityResumed = false;
 
-        workoutMetrics.stopExercise(
-                FreestyleRecords.SQUATS
-        );
+        restHandler.removeCallbacks(restTicker);
 
-        workoutMetrics.stopExercise(
-                FreestyleRecords.PUSHUPS
-        );
+        motionTimer.reset();
+        workoutMetrics.stopAllExercises();
+
+        if (workoutStage == ExerciseStage.PLANK) {
+
+            pausePlankTracking();
+        }
+
+        clearBadFormHold();
+
+        endCalorieSession();
 
         super.onPause();
     }
 
-    // =====================================
-    // CLEANUP
-    // =====================================
-
     @Override
     protected void onDestroy() {
 
-        restHandler.removeCallbacks(
-                restTicker
-        );
+        activityResumed = false;
+        cameraProcessingEnded = true;
 
-        if (cameraAnalysis != null) {
+        motionTimer.reset();
 
-            cameraAnalysis.clearAnalyzer();
-        }
+        endCalorieSession();
+
+        restHandler.removeCallbacks(restTicker);
+
+        stopCameraProcessing();
 
         if (posemarker != null) {
 
             posemarker.close();
-
             posemarker = null;
         }
 
@@ -2025,5 +1716,228 @@ public class cameraActivity extends AppCompatActivity {
         }
 
         super.onDestroy();
+    }
+
+    // =====================================
+    // REUSABLE ACTIVE MOVEMENT TIMER
+    // =====================================
+
+    static final class ActiveMotionTimer {
+
+        private static final long MOTION_WINDOW_MS = 2000L;
+
+        private static final long MAX_FRAME_GAP_MS = 1000L;
+
+        private static final double MIN_ANGLE_CHANGE = 9.0;
+
+        private final WorkoutMetrics metrics;
+
+        private final ArrayDeque<MotionSample> pendingFrames =
+                new ArrayDeque<>();
+
+        private String currentExercise;
+
+        ActiveMotionTimer(WorkoutMetrics metrics) {
+
+            this.metrics = metrics;
+        }
+
+        private static final class MotionSample {
+
+            final long timestamp;
+            final double angle;
+
+            MotionSample(long timestamp, double angle) {
+
+                this.timestamp = timestamp;
+                this.angle = angle;
+            }
+        }
+
+        void update(
+                String exercise,
+                List<NormalizedLandmark> landmarks,
+                long now,
+                boolean goodForm,
+                boolean newRep) {
+
+            if (!goodForm || landmarks == null) {
+
+                reset();
+                return;
+            }
+
+            if (!exercise.equals(currentExercise)) {
+
+                reset();
+                currentExercise = exercise;
+            }
+
+            double angle = getExerciseAngle(
+                    exercise,
+                    landmarks
+            );
+
+            if (!Double.isFinite(angle)) {
+
+                reset();
+                return;
+            }
+
+            MotionSample last = pendingFrames.peekLast();
+
+            if (last != null) {
+
+                long gap = now - last.timestamp;
+
+                if (gap <= 0L) {
+                    return;
+                }
+
+                if (gap > MAX_FRAME_GAP_MS) {
+
+                    pendingFrames.clear();
+                }
+            }
+
+            MotionSample current =
+                    new MotionSample(now, angle);
+
+            pendingFrames.addLast(current);
+
+            // Retain only a short observation window.
+
+            while (pendingFrames.size() > 1 &&
+                    now - pendingFrames.peekFirst().timestamp
+                            > MOTION_WINDOW_MS) {
+
+                pendingFrames.removeFirst();
+            }
+
+            MotionSample first = pendingFrames.peekFirst();
+
+            boolean movementConfirmed =
+                    first != null &&
+                            Math.abs(angle - first.angle)
+                                    >= MIN_ANGLE_CHANGE;
+
+            if ((movementConfirmed || newRep) &&
+                    pendingFrames.size() >= 2) {
+
+                // Credit the observed interval only after
+                // detecting movement or a verified repetition.
+
+                metrics.stopExercise(exercise);
+
+                for (MotionSample sample : pendingFrames) {
+
+                    metrics.recordFrame(
+                            exercise,
+                            sample.timestamp,
+                            true
+                    );
+                }
+
+                metrics.stopExercise(exercise);
+
+                // Retain the final observation as the
+                // starting point of the next interval.
+
+                pendingFrames.clear();
+                pendingFrames.addLast(current);
+            }
+        }
+
+        void reset() {
+
+            if (currentExercise != null) {
+
+                metrics.stopExercise(currentExercise);
+            }
+
+            currentExercise = null;
+
+            pendingFrames.clear();
+        }
+
+        private static double getExerciseAngle(
+                String exercise,
+                List<NormalizedLandmark> landmarks) {
+
+            if (FreestyleRecords.SQUATS.equals(exercise)) {
+
+                if (landmarks.size() <= 28) {
+                    return Double.NaN;
+                }
+
+                double left = jointAngle(
+                        landmarks.get(23),
+                        landmarks.get(25),
+                        landmarks.get(27)
+                );
+
+                double right = jointAngle(
+                        landmarks.get(24),
+                        landmarks.get(26),
+                        landmarks.get(28)
+                );
+
+                if (!Double.isFinite(left) ||
+                        !Double.isFinite(right)) {
+                    return Double.NaN;
+                }
+
+                return (left + right) / 2.0;
+            }
+
+            if (FreestyleRecords.PUSHUPS.equals(exercise)) {
+
+                if (landmarks.size() <= 15) {
+                    return Double.NaN;
+                }
+
+                return jointAngle(
+                        landmarks.get(11),
+                        landmarks.get(13),
+                        landmarks.get(15)
+                );
+            }
+
+            return Double.NaN;
+        }
+
+        private static double jointAngle(
+                NormalizedLandmark a,
+                NormalizedLandmark b,
+                NormalizedLandmark c) {
+
+            double ux = a.x() - b.x();
+            double uy = a.y() - b.y();
+
+            double vx = c.x() - b.x();
+            double vy = c.y() - b.y();
+
+            double length =
+                    Math.hypot(ux, uy) *
+                            Math.hypot(vx, vy);
+
+            if (!Double.isFinite(length) ||
+                    length < 0.00001) {
+
+                return Double.NaN;
+            }
+
+            double cosine =
+                    (ux * vx + uy * vy) / length;
+
+            cosine = Math.max(
+                    -1.0,
+                    Math.min(1.0, cosine)
+            );
+
+            return Math.toDegrees(
+                    Math.acos(cosine)
+            );
+        }
     }
 }

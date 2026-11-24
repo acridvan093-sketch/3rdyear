@@ -18,8 +18,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-public class ActivityStepTracker
-        implements SensorEventListener {
+public class ActivityStepTracker implements SensorEventListener {
 
     // =====================================
     // LOCAL STORAGE
@@ -27,6 +26,9 @@ public class ActivityStepTracker
 
     private static final String PREFS_NAME =
             "fitx_step_tracking";
+
+    private static final Object STORAGE_LOCK =
+            new Object();
 
     private static final String KEY_LAST_READING =
             "last_step_counter_reading";
@@ -36,8 +38,6 @@ public class ActivityStepTracker
 
     private static final String STEP_PREFIX =
             "observed_steps_";
-
-    // Walking MET history.
 
     private static final String CALORIE_PREFIX =
             "walking_calories_";
@@ -49,6 +49,32 @@ public class ActivityStepTracker
             "walking_processed_steps_";
 
     // =====================================
+    // CALORIE-ELIGIBLE STEP STORAGE
+    // =====================================
+
+    private static final String ELIGIBLE_STEP_PREFIX =
+            "walking_eligible_steps_";
+
+    private static final String EXCLUDED_STEP_PREFIX =
+            "walking_excluded_steps_";
+
+    // =====================================
+    // TRACKING BOUNDARY STORAGE
+    // =====================================
+
+    private static final String KEY_LAST_PROCESS =
+            "last_tracking_process";
+
+    private static final String KEY_LAST_GENERATION =
+            "last_tracking_generation";
+
+    private static final String KEY_LAST_ELIGIBLE =
+            "last_walking_eligible";
+
+    private static final String KEY_LAST_TIMESTAMP =
+            "last_sensor_timestamp";
+
+    // =====================================
     // WALKING ESTIMATION SETTINGS
     // =====================================
 
@@ -58,23 +84,17 @@ public class ActivityStepTracker
     private static final double REFERENCE_WEIGHT_KG =
             WorkoutMetrics.REFERENCE_WEIGHT_KG;
 
-    // Fallback when reliable cadence is unavailable.
-
     private static final double DEFAULT_CADENCE =
             110.0;
 
     private static final double DEFAULT_WALKING_MET =
             3.8;
 
-    // Plausible walking cadence range.
-
     private static final double MIN_CADENCE =
             60.0;
 
     private static final double MAX_CADENCE =
             140.0;
-
-    // Only estimate cadence from short intervals.
 
     private static final double MAX_SAMPLE_SECONDS =
             15.0;
@@ -95,8 +115,7 @@ public class ActivityStepTracker
 
     private boolean listening = false;
 
-    // In-memory timing baseline.
-    // Reset whenever sensor observation stops.
+    // In-memory cadence estimation baseline.
 
     private long previousSensorTimestamp = -1L;
 
@@ -159,7 +178,7 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // START STEP TRACKING
+    // START TRACKING
     // =====================================
 
     public void start(Runnable callback) {
@@ -191,7 +210,7 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // STOP STEP TRACKING
+    // STOP TRACKING
     // =====================================
 
     public void stop() {
@@ -233,7 +252,8 @@ public class ActivityStepTracker
 
         if (event.values.length == 0 ||
                 !Float.isFinite(event.values[0]) ||
-                event.values[0] < 0) {
+                event.values[0] < 0f ||
+                event.timestamp <= 0L) {
 
             return;
         }
@@ -245,6 +265,43 @@ public class ActivityStepTracker
                 event.timestamp;
 
         String today = todayKey();
+
+        synchronized (STORAGE_LOCK) {
+
+            processStepReading(
+                    currentReading,
+                    currentTimestamp,
+                    today
+            );
+        }
+
+        if (onStepsChanged != null) {
+
+            onStepsChanged.run();
+        }
+    }
+
+    // =====================================
+    // PROCESS STEP READING
+    // =====================================
+
+    private void processStepReading(
+            long currentReading,
+            long currentTimestamp,
+            String today) {
+
+        // Capture the current tracking state
+        // from ActivityCaloriesManager.
+
+        ActivityCaloriesManager.StepBoundary
+                currentBoundary =
+                ActivityCaloriesManager.captureStepBoundary(
+                        currentTimestamp
+                );
+
+        // =====================================
+        // PREVIOUS SENSOR DATA
+        // =====================================
 
         long previousReading =
                 preferences.getLong(
@@ -258,31 +315,55 @@ public class ActivityStepTracker
                         ""
                 );
 
-        String stepsKey =
-                STEP_PREFIX + today;
+        // =====================================
+        // PREVIOUS TRACKING BOUNDARY
+        // =====================================
 
-        long currentDailySteps =
-                preferences.getLong(
-                        stepsKey,
-                        0L
+        String previousProcess =
+                preferences.getString(
+                        KEY_LAST_PROCESS,
+                        ""
                 );
 
-        long newSteps = 0L;
+        long previousGeneration =
+                preferences.getLong(
+                        KEY_LAST_GENERATION,
+                        -1L
+                );
 
-        // Only calculate differences belonging
-        // to the same observed calendar day.
+        boolean previousEligible =
+                preferences.getBoolean(
+                        KEY_LAST_ELIGIBLE,
+                        false
+                );
 
-        if (previousReading >= 0L &&
-                today.equals(previousDay) &&
-                currentReading >= previousReading) {
+        long previousTimestamp =
+                preferences.getLong(
+                        KEY_LAST_TIMESTAMP,
+                        -1L
+                );
 
-            newSteps =
-                    currentReading - previousReading;
+        boolean sameProcess =
+                currentBoundary.processId.equals(
+                        previousProcess
+                );
+
+        // Reject out-of-order events from the
+        // same application process.
+
+        if (sameProcess &&
+                previousTimestamp > 0L &&
+                currentTimestamp < previousTimestamp) {
+
+            return;
         }
 
         // =====================================
-        // EXISTING WALKING HISTORY
+        // DAILY STORAGE KEYS
         // =====================================
+
+        String stepsKey =
+                STEP_PREFIX + today;
 
         String caloriesKey =
                 CALORIE_PREFIX + today;
@@ -293,11 +374,163 @@ public class ActivityStepTracker
         String processedKey =
                 PROCESSED_STEP_PREFIX + today;
 
+        String eligibleKey =
+                ELIGIBLE_STEP_PREFIX + today;
+
+        String excludedKey =
+                EXCLUDED_STEP_PREFIX + today;
+
+        // =====================================
+        // EXISTING DAILY DATA
+        // =====================================
+
+        long dailySteps =
+                Math.max(
+                        0L,
+                        preferences.getLong(
+                                stepsKey,
+                                0L
+                        )
+                );
+
+        long processedSteps =
+                Math.max(
+                        0L,
+                        preferences.getLong(
+                                processedKey,
+                                0L
+                        )
+                );
+
+        long eligibleSteps =
+                Math.max(
+                        0L,
+                        preferences.getLong(
+                                eligibleKey,
+                                0L
+                        )
+                );
+
+        long excludedSteps =
+                Math.max(
+                        0L,
+                        preferences.getLong(
+                                excludedKey,
+                                0L
+                        )
+                );
+
         double dailyCalories =
-                getWalkingCaloriesForDay(today);
+                sanitizeValue(
+                        preferences.getFloat(
+                                caloriesKey,
+                                0f
+                        )
+                );
 
         double dailyDuration =
-                getWalkingDurationForDay(today);
+                sanitizeValue(
+                        preferences.getFloat(
+                                durationKey,
+                                0f
+                        )
+                );
+
+        // =====================================
+        // MIGRATE EXISTING STEP HISTORY
+        // =====================================
+
+        // Preserve previously calculated walking
+        // calories and durations.
+        //
+        // Older raw step history without MET data
+        // is migrated using the fallback estimate.
+        //
+        // Historical overlap cannot be determined.
+
+        long legacyUnprocessedSteps =
+                Math.max(
+                        0L,
+                        dailySteps - processedSteps
+                );
+
+        if (legacyUnprocessedSteps > 0L) {
+
+            dailyCalories +=
+                    estimateWalkingCalories(
+                            legacyUnprocessedSteps
+                    );
+
+            dailyDuration +=
+                    estimateWalkingMinutes(
+                            legacyUnprocessedSteps
+                    );
+        }
+
+        // Previously processed steps from older
+        // versions are considered legacy eligible
+        // steps if classification does not exist.
+
+        if (!preferences.contains(eligibleKey)
+                && !preferences.contains(excludedKey)) {
+
+            eligibleSteps = dailySteps;
+
+            excludedSteps = 0L;
+
+        } else {
+
+            eligibleSteps += legacyUnprocessedSteps;
+        }
+
+        // =====================================
+        // CALCULATE NEW SENSOR STEPS
+        // =====================================
+
+        long newSteps = 0L;
+
+        boolean sameDay =
+                today.equals(previousDay);
+
+        boolean sensorCounterValid =
+                previousReading >= 0L &&
+                        currentReading >= previousReading;
+
+        boolean timestampReset =
+                previousTimestamp > 0L &&
+                        currentTimestamp < previousTimestamp;
+
+        if (sameDay &&
+                sensorCounterValid &&
+                !timestampReset) {
+
+            newSteps =
+                    currentReading - previousReading;
+        }
+
+        // A new day, sensor reset or reboot
+        // establishes a fresh sensor baseline.
+
+        // =====================================
+        // VALIDATE WALKING INTERVAL
+        // =====================================
+
+        boolean walkingIntervalAllowed =
+                newSteps > 0L
+
+                        && ActivityCaloriesManager
+                        .canCountWalkingInterval(
+
+                                previousProcess,
+
+                                previousGeneration,
+
+                                previousEligible,
+
+                                previousTimestamp,
+
+                                currentBoundary
+                        );
 
         // =====================================
         // PROCESS NEW STEPS
@@ -305,90 +538,120 @@ public class ActivityStepTracker
 
         if (newSteps > 0L) {
 
-            double cadence = DEFAULT_CADENCE;
+            // Always preserve observed step counts.
 
-            double walkingMet =
-                    DEFAULT_WALKING_MET;
+            dailySteps += newSteps;
 
-            // Only use timestamps from consecutive
-            // observations in this tracking session.
+            if (walkingIntervalAllowed) {
 
-            boolean timingAvailable =
-                    previousSensorTimestamp > 0L &&
-                            previousTimedReading ==
-                                    previousReading &&
-                            today.equals(previousTimedDay) &&
-                            currentTimestamp >
-                                    previousSensorTimestamp;
+                // Only eligible steps contribute
+                // to walking calories.
 
-            if (timingAvailable) {
+                eligibleSteps += newSteps;
 
-                double elapsedSeconds =
-                        (currentTimestamp -
-                                previousSensorTimestamp)
-                                / 1_000_000_000.0;
+                double cadence =
+                        DEFAULT_CADENCE;
 
-                // Avoid treating long idle intervals
-                // as continuous walking.
+                double walkingMet =
+                        DEFAULT_WALKING_MET;
 
-                if (elapsedSeconds > 0.0 &&
-                        elapsedSeconds <=
-                                MAX_SAMPLE_SECONDS) {
+                // =====================================
+                // ESTIMATE CADENCE
+                // =====================================
 
-                    double observedCadence =
-                            newSteps * 60.0
-                                    / elapsedSeconds;
+                boolean timingAvailable =
+                        previousSensorTimestamp > 0L
 
-                    if (observedCadence >= MIN_CADENCE &&
-                            observedCadence <= MAX_CADENCE) {
+                                && previousTimedReading ==
+                                previousReading
 
-                        cadence = observedCadence;
+                                && today.equals(
+                                previousTimedDay
+                        )
 
-                        walkingMet =
-                                getWalkingMet(cadence);
+                                && currentTimestamp >
+                                previousSensorTimestamp;
+
+                if (timingAvailable) {
+
+                    double elapsedSeconds =
+                            (currentTimestamp
+                                    - previousSensorTimestamp)
+                                    / 1_000_000_000.0;
+
+                    if (elapsedSeconds > 0.0 &&
+                            elapsedSeconds <=
+                                    MAX_SAMPLE_SECONDS) {
+
+                        double observedCadence =
+                                newSteps * 60.0
+                                        / elapsedSeconds;
+
+                        if (observedCadence >= MIN_CADENCE
+                                && observedCadence <=
+                                MAX_CADENCE) {
+
+                            cadence =
+                                    observedCadence;
+
+                            walkingMet =
+                                    getWalkingMet(
+                                            cadence
+                                    );
+                        }
                     }
                 }
+
+                // =====================================
+                // CALCULATE WALKING MET CALORIES
+                // =====================================
+
+                double walkingMinutes =
+                        newSteps / cadence;
+
+                double activeCalories =
+                        ActivityCaloriesManager
+                                .calculateActiveCalories(
+                                        walkingMet,
+                                        REFERENCE_WEIGHT_KG,
+                                        walkingMinutes
+                                );
+
+                dailyCalories += activeCalories;
+
+                dailyDuration += walkingMinutes;
+
+            } else {
+
+                // These steps may overlap a camera
+                // workout or an unknown interval.
+                //
+                // Preserve the steps without adding
+                // walking duration or calories.
+
+                excludedSteps += newSteps;
             }
-
-            // Estimate walking duration from
-            // step count and selected cadence.
-
-            double walkingMinutes =
-                    newSteps / cadence;
-
-            double activeCalories =
-                    calculateActiveCalories(
-                            walkingMet,
-                            REFERENCE_WEIGHT_KG,
-                            walkingMinutes
-                    );
-
-            currentDailySteps += newSteps;
-
-            dailyCalories += activeCalories;
-
-            dailyDuration += walkingMinutes;
         }
 
         // =====================================
-        // SAVE DAILY STEP AND MET DATA
+        // SAVE ALL TRACKING DATA
         // =====================================
 
         preferences.edit()
 
                 .putLong(
                         stepsKey,
-                        currentDailySteps
+                        dailySteps
                 )
 
                 .putLong(
-                        KEY_LAST_READING,
-                        currentReading
+                        eligibleKey,
+                        eligibleSteps
                 )
 
-                .putString(
-                        KEY_LAST_DAY,
-                        today
+                .putLong(
+                        excludedKey,
+                        excludedSteps
                 )
 
                 .putFloat(
@@ -401,18 +664,65 @@ public class ActivityStepTracker
                         (float) dailyDuration
                 )
 
+                // Mark ALL steps as processed.
+                //
+                // Excluded steps must never be
+                // estimated again by legacy fallback.
+
                 .putLong(
                         processedKey,
-                        currentDailySteps
+                        dailySteps
+                )
+
+                // Sensor baseline.
+
+                .putLong(
+                        KEY_LAST_READING,
+                        currentReading
+                )
+
+                .putString(
+                        KEY_LAST_DAY,
+                        today
+                )
+
+                // Tracking boundary.
+
+                .putString(
+                        KEY_LAST_PROCESS,
+                        currentBoundary.processId
+                )
+
+                .putLong(
+                        KEY_LAST_GENERATION,
+                        currentBoundary.generation
+                )
+
+                .putBoolean(
+                        KEY_LAST_ELIGIBLE,
+                        currentBoundary.walkingEligible
+                )
+
+                .putLong(
+                        KEY_LAST_TIMESTAMP,
+                        currentTimestamp
                 )
 
                 .apply();
 
-        // Update the in-memory timing baseline
-        // only when the counter changes.
+        // =====================================
+        // UPDATE CADENCE BASELINE
+        // =====================================
+
+        if (!walkingIntervalAllowed &&
+                newSteps > 0L) {
+
+            resetTimingBaseline();
+        }
 
         if (previousTimedReading != currentReading ||
-                !today.equals(previousTimedDay)) {
+                !today.equals(previousTimedDay) ||
+                previousSensorTimestamp < 0L) {
 
             previousSensorTimestamp =
                     currentTimestamp;
@@ -422,11 +732,6 @@ public class ActivityStepTracker
 
             previousTimedDay =
                     today;
-        }
-
-        if (onStepsChanged != null) {
-
-            onStepsChanged.run();
         }
     }
 
@@ -445,14 +750,11 @@ public class ActivityStepTracker
     private static double getWalkingMet(
             double cadence) {
 
-        // Approximate speed using our
-        // temporary reference step length.
-
         double speedKmh =
-                cadence * METRES_PER_STEP
-                        * 60.0 / 1000.0;
-
-        // Approximate level-ground MET bands.
+                cadence
+                        * METRES_PER_STEP
+                        * 60.0
+                        / 1000.0;
 
         if (speedKmh < 3.2) {
 
@@ -477,7 +779,7 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // ACTIVE CALORIE FORMULA
+    // SHARED CALORIE FORMULA
     // =====================================
 
     public static double calculateActiveCalories(
@@ -485,25 +787,16 @@ public class ActivityStepTracker
             double weightKg,
             double durationMinutes) {
 
-        if (!Double.isFinite(met) ||
-                !Double.isFinite(weightKg) ||
-                !Double.isFinite(durationMinutes) ||
-                met <= 1.0 ||
-                weightKg <= 0.0 ||
-                durationMinutes <= 0.0) {
-
-            return 0.0;
-        }
-
-        return (met - 1.0)
-                * 3.5
-                * weightKg
-                * durationMinutes
-                / 200.0;
+        return ActivityCaloriesManager
+                .calculateActiveCalories(
+                        met,
+                        weightKg,
+                        durationMinutes
+                );
     }
 
     // =====================================
-    // FALLBACK MET ESTIMATION
+    // FALLBACK WALKING DURATION
     // =====================================
 
     public static double estimateWalkingMinutes(
@@ -514,6 +807,10 @@ public class ActivityStepTracker
                 steps
         ) / DEFAULT_CADENCE;
     }
+
+    // =====================================
+    // FALLBACK WALKING CALORIES
+    // =====================================
 
     public static double estimateWalkingCalories(
             long steps) {
@@ -526,8 +823,14 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // BACKWARD COMPATIBILITY
+    // LEGACY METHOD COMPATIBILITY
     // =====================================
+
+    // This estimates calories from a raw step count.
+    // It cannot identify workout overlap.
+    //
+    // Use the stored daily calorie methods instead
+    // when displaying the actual dashboard.
 
     public static int estimateCalories(long steps) {
 
@@ -537,21 +840,108 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // DAILY STEP DATA
+    // STEP DATA AVAILABILITY
     // =====================================
 
     public boolean hasTodaySample() {
 
-        return preferences.contains(
-                STEP_PREFIX + todayKey()
+        return hasSampleForDay(
+                todayKey()
+        );
+    }
+
+    public boolean hasSampleForDay(String date) {
+
+        return date != null
+                && preferences.contains(
+                STEP_PREFIX + date
+        );
+    }
+
+    // =====================================
+    // DAILY OBSERVED STEPS
+    // =====================================
+
+    public long getStepsForDay(String date) {
+
+        if (date == null) {
+
+            return 0L;
+        }
+
+        return Math.max(
+                0L,
+                preferences.getLong(
+                        STEP_PREFIX + date,
+                        0L
+                )
         );
     }
 
     public long getTodaySteps() {
 
-        return preferences.getLong(
-                STEP_PREFIX + todayKey(),
-                0L
+        return getStepsForDay(
+                todayKey()
+        );
+    }
+
+    // =====================================
+    // CALORIE-ELIGIBLE STEPS
+    // =====================================
+
+    public long getEligibleStepsForDay(
+            String date) {
+
+        if (date == null) {
+
+            return 0L;
+        }
+
+        return Math.max(
+                0L,
+                preferences.getLong(
+                        ELIGIBLE_STEP_PREFIX + date,
+
+                        // Older days have no separate
+                        // eligible-step classification.
+
+                        getStepsForDay(date)
+                )
+        );
+    }
+
+    public long getTodayEligibleSteps() {
+
+        return getEligibleStepsForDay(
+                todayKey()
+        );
+    }
+
+    // =====================================
+    // EXCLUDED STEPS
+    // =====================================
+
+    public long getExcludedStepsForDay(
+            String date) {
+
+        if (date == null) {
+
+            return 0L;
+        }
+
+        return Math.max(
+                0L,
+                preferences.getLong(
+                        EXCLUDED_STEP_PREFIX + date,
+                        0L
+                )
+        );
+    }
+
+    public long getTodayExcludedSteps() {
+
+        return getExcludedStepsForDay(
+                todayKey()
         );
     }
 
@@ -562,37 +952,51 @@ public class ActivityStepTracker
     public double getWalkingCaloriesForDay(
             String date) {
 
-        long steps =
-                preferences.getLong(
-                        STEP_PREFIX + date,
-                        0L
-                );
+        if (date == null) {
 
-        long processedSteps =
-                preferences.getLong(
-                        PROCESSED_STEP_PREFIX + date,
-                        0L
-                );
+            return 0.0;
+        }
 
-        double savedCalories =
-                preferences.getFloat(
-                        CALORIE_PREFIX + date,
-                        0f
-                );
+        synchronized (STORAGE_LOCK) {
 
-        // Estimate previously recorded steps
-        // from older versions of FitX.
+            long steps =
+                    getStepsForDay(date);
 
-        long unprocessedSteps =
-                Math.max(
-                        0L,
-                        steps - processedSteps
-                );
+            long processedSteps =
+                    Math.max(
+                            0L,
+                            preferences.getLong(
+                                    PROCESSED_STEP_PREFIX
+                                            + date,
+                                    0L
+                            )
+                    );
 
-        return savedCalories +
-                estimateWalkingCalories(
-                        unprocessedSteps
-                );
+            double savedCalories =
+                    sanitizeValue(
+                            preferences.getFloat(
+                                    CALORIE_PREFIX + date,
+                                    0f
+                            )
+                    );
+
+            // Fallback only for unprocessed
+            // historical step data.
+            //
+            // Excluded steps are already marked
+            // as processed and will not be added.
+
+            long unprocessedSteps =
+                    Math.max(
+                            0L,
+                            steps - processedSteps
+                    );
+
+            return savedCalories
+                    + estimateWalkingCalories(
+                    unprocessedSteps
+            );
+        }
     }
 
     public double getTodayWalkingCalories() {
@@ -609,34 +1013,45 @@ public class ActivityStepTracker
     public double getWalkingDurationForDay(
             String date) {
 
-        long steps =
-                preferences.getLong(
-                        STEP_PREFIX + date,
-                        0L
-                );
+        if (date == null) {
 
-        long processedSteps =
-                preferences.getLong(
-                        PROCESSED_STEP_PREFIX + date,
-                        0L
-                );
+            return 0.0;
+        }
 
-        double savedDuration =
-                preferences.getFloat(
-                        DURATION_PREFIX + date,
-                        0f
-                );
+        synchronized (STORAGE_LOCK) {
 
-        long unprocessedSteps =
-                Math.max(
-                        0L,
-                        steps - processedSteps
-                );
+            long steps =
+                    getStepsForDay(date);
 
-        return savedDuration +
-                estimateWalkingMinutes(
-                        unprocessedSteps
-                );
+            long processedSteps =
+                    Math.max(
+                            0L,
+                            preferences.getLong(
+                                    PROCESSED_STEP_PREFIX
+                                            + date,
+                                    0L
+                            )
+                    );
+
+            double savedDuration =
+                    sanitizeValue(
+                            preferences.getFloat(
+                                    DURATION_PREFIX + date,
+                                    0f
+                            )
+                    );
+
+            long unprocessedSteps =
+                    Math.max(
+                            0L,
+                            steps - processedSteps
+                    );
+
+            return savedDuration
+                    + estimateWalkingMinutes(
+                    unprocessedSteps
+            );
+        }
     }
 
     public double getTodayWalkingMinutes() {
@@ -670,12 +1085,13 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // WEEKLY STEPS
+    // WEEKLY OBSERVED STEPS
     // =====================================
 
     public int[] getWeeklySteps() {
 
-        int[] weeklySteps = new int[7];
+        int[] weeklySteps =
+                new int[7];
 
         Calendar calendar =
                 getCurrentWeekStart();
@@ -683,18 +1099,14 @@ public class ActivityStepTracker
         for (int i = 0; i < 7; i++) {
 
             String date =
-                    formatDate(calendar.getTime());
-
-            long steps =
-                    preferences.getLong(
-                            STEP_PREFIX + date,
-                            0L
+                    formatDate(
+                            calendar.getTime()
                     );
 
             weeklySteps[i] =
                     (int) Math.min(
                             Integer.MAX_VALUE,
-                            Math.max(0L, steps)
+                            getStepsForDay(date)
                     );
 
             calendar.add(
@@ -712,7 +1124,8 @@ public class ActivityStepTracker
 
     public int[] getWeeklyCalories() {
 
-        int[] calories = new int[7];
+        int[] calories =
+                new int[7];
 
         Calendar calendar =
                 getCurrentWeekStart();
@@ -720,7 +1133,9 @@ public class ActivityStepTracker
         for (int i = 0; i < 7; i++) {
 
             String date =
-                    formatDate(calendar.getTime());
+                    formatDate(
+                            calendar.getTime()
+                    );
 
             calories[i] =
                     roundCalories(
@@ -755,6 +1170,62 @@ public class ActivityStepTracker
     }
 
     // =====================================
+    // WEEKLY ELIGIBLE STEPS
+    // =====================================
+
+    public long getWeeklyEligibleSteps() {
+
+        long total = 0L;
+
+        Calendar calendar =
+                getCurrentWeekStart();
+
+        for (int i = 0; i < 7; i++) {
+
+            total += getEligibleStepsForDay(
+                    formatDate(
+                            calendar.getTime()
+                    )
+            );
+
+            calendar.add(
+                    Calendar.DAY_OF_YEAR,
+                    1
+            );
+        }
+
+        return total;
+    }
+
+    // =====================================
+    // WEEKLY EXCLUDED STEPS
+    // =====================================
+
+    public long getWeeklyExcludedSteps() {
+
+        long total = 0L;
+
+        Calendar calendar =
+                getCurrentWeekStart();
+
+        for (int i = 0; i < 7; i++) {
+
+            total += getExcludedStepsForDay(
+                    formatDate(
+                            calendar.getTime()
+                    )
+            );
+
+            calendar.add(
+                    Calendar.DAY_OF_YEAR,
+                    1
+            );
+        }
+
+        return total;
+    }
+
+    // =====================================
     // WEEKLY TOTAL WALKING CALORIES
     // =====================================
 
@@ -768,7 +1239,9 @@ public class ActivityStepTracker
         for (int i = 0; i < 7; i++) {
 
             String date =
-                    formatDate(calendar.getTime());
+                    formatDate(
+                            calendar.getTime()
+                    );
 
             total +=
                     getWalkingCaloriesForDay(date);
@@ -796,7 +1269,9 @@ public class ActivityStepTracker
         for (int i = 0; i < 7; i++) {
 
             String date =
-                    formatDate(calendar.getTime());
+                    formatDate(
+                            calendar.getTime()
+                    );
 
             total +=
                     getWalkingDurationForDay(date);
@@ -811,7 +1286,7 @@ public class ActivityStepTracker
     }
 
     // =====================================
-    // WALKING DISTANCE
+    // WEEKLY DISTANCE
     // =====================================
 
     public double getWeeklyDistanceKm() {
@@ -824,9 +1299,26 @@ public class ActivityStepTracker
     public static double estimateDistanceKm(
             long steps) {
 
-        return Math.max(0L, steps)
-                * METRES_PER_STEP
-                / 1000.0;
+        return Math.max(
+                0L,
+                steps
+        ) * METRES_PER_STEP / 1000.0;
+    }
+
+    // =====================================
+    // SANITIZE VALUES
+    // =====================================
+
+    private static double sanitizeValue(
+            double value) {
+
+        if (!Double.isFinite(value) ||
+                value < 0.0) {
+
+            return 0.0;
+        }
+
+        return value;
     }
 
     // =====================================
@@ -839,7 +1331,7 @@ public class ActivityStepTracker
         return (int) Math.min(
                 Integer.MAX_VALUE,
                 Math.round(
-                        Math.max(0.0, calories)
+                        sanitizeValue(calories)
                 )
         );
     }
@@ -850,10 +1342,13 @@ public class ActivityStepTracker
 
     private static String todayKey() {
 
-        return formatDate(new Date());
+        return formatDate(
+                new Date()
+        );
     }
 
-    private static String formatDate(Date date) {
+    private static String formatDate(
+            Date date) {
 
         return new SimpleDateFormat(
                 "yyyy-MM-dd",
