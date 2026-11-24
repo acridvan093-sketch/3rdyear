@@ -28,6 +28,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.Calendar;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.GradientDrawable;
+
+import java.io.File;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -278,6 +284,7 @@ public class MainActivity extends AppCompatActivity {
     // =====================================
 
     private void showSettings() {
+        refreshSettingsProfilePhoto();
 
         homeScrollView.setVisibility(View.GONE);
 
@@ -942,12 +949,15 @@ public class MainActivity extends AppCompatActivity {
         DailyReminderScheduler.refresh(this);
 
         refreshHomeUsername();
+        refreshSettingsProfilePhoto();
 
         refreshDailyQuest();
         refreshWeeklyStreak();
         updateLevelUI();
         refreshDailyWindowStatus();
         refreshNotificationBadge();
+
+
 
         if (dashboardAdapter != null) {
 
@@ -1013,4 +1023,122 @@ public class MainActivity extends AppCompatActivity {
             );
         }
     }
+
+    private void refreshSettingsProfilePhoto() {
+
+        ImageView avatar =
+                findViewById(R.id.settingsProfileImage);
+
+        if (avatar == null) {
+            return;
+        }
+
+        File photoFile = new File(
+                getFilesDir(),
+                "fitx_profile_photo.jpg"
+        );
+
+        if (photoFile.isFile()) {
+
+            BitmapFactory.Options bounds =
+                    new BitmapFactory.Options();
+
+            bounds.inJustDecodeBounds = true;
+
+            BitmapFactory.decodeFile(
+                    photoFile.getAbsolutePath(),
+                    bounds
+            );
+
+            if (bounds.outWidth > 0 &&
+                    bounds.outHeight > 0) {
+
+                // Load a small bitmap for the 58dp avatar,
+                // rather than decoding a full-resolution photo.
+
+                int sampleSize = 1;
+
+                while (Math.max(
+                        bounds.outWidth,
+                        bounds.outHeight
+                ) / sampleSize > 256) {
+
+                    sampleSize *= 2;
+                }
+
+                BitmapFactory.Options options =
+                        new BitmapFactory.Options();
+
+                options.inSampleSize = sampleSize;
+
+                Bitmap bitmap =
+                        BitmapFactory.decodeFile(
+                                photoFile.getAbsolutePath(),
+                                options
+                        );
+
+                if (bitmap != null) {
+
+                    GradientDrawable circle =
+                            new GradientDrawable();
+
+                    circle.setShape(
+                            GradientDrawable.OVAL
+                    );
+
+                    circle.setColor(
+                            Color.rgb(43, 54, 49)
+                    );
+
+                    avatar.setBackground(circle);
+                    avatar.setClipToOutline(true);
+                    avatar.setPadding(0, 0, 0, 0);
+
+                    avatar.setImageTintList(null);
+
+                    avatar.setScaleType(
+                            ImageView.ScaleType.CENTER_CROP
+                    );
+
+                    avatar.setImageBitmap(bitmap);
+
+                    return;
+                }
+            }
+        }
+
+        // No saved photo: restore the original
+        // FitX mint-green profile icon.
+
+        avatar.setClipToOutline(false);
+
+        avatar.setBackgroundResource(
+                R.drawable.bg_fitx_settings_icon
+        );
+
+        int padding = Math.round(
+                13 * getResources()
+                        .getDisplayMetrics().density
+        );
+
+        avatar.setPadding(
+                padding,
+                padding,
+                padding,
+                padding
+        );
+
+        avatar.setScaleType(
+                ImageView.ScaleType.CENTER_INSIDE
+        );
+
+        avatar.setImageResource(
+                android.R.drawable.ic_menu_myplaces
+        );
+
+        avatar.setImageTintList(
+                ColorStateList.valueOf(COLOR_GREEN)
+        );
+    }
+
 }

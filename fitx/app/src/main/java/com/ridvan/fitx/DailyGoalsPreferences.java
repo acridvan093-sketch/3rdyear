@@ -22,22 +22,28 @@ public final class DailyGoalsPreferences {
             "reminders_enabled";
 
     // Default workout schedule: 6 AM - 9 AM.
+
     public static final int DEFAULT_START = 6 * 60;
+
     public static final int DEFAULT_END = 9 * 60;
 
     public static final int MAX_WINDOW_MINUTES = 300;
 
     public static final int PRE_START_MINUTES = 15;
+
     public static final int DEADLINE_REMINDER_MINUTES = 60;
 
     // Daily Quest XP
+
     public static final int ON_TIME_XP = 25;
+
     public static final int OUTSIDE_WINDOW_XP = 20;
 
     private DailyGoalsPreferences() {
     }
 
     private static SharedPreferences prefs(Context context) {
+
         return context.getSharedPreferences(
                 PREF_NAME,
                 Context.MODE_PRIVATE
@@ -45,14 +51,42 @@ public final class DailyGoalsPreferences {
     }
 
     // =====================================
+    // WORKOUT WINDOW EDIT RESTRICTION
+    // =====================================
+
+    public static boolean canEditWorkoutWindow(
+            Context context) {
+
+        return DailyQuestProgress.isCompletedToday(
+                context
+        );
+    }
+
+    public static String getWorkoutWindowEditHint(
+            Context context) {
+
+        if (canEditWorkoutWindow(context)) {
+
+            return "You can now change your workout window. "
+                    + "Your new schedule will be used "
+                    + "for tomorrow's Daily Quest.";
+        }
+
+        return "Complete today's Daily Quest "
+                + "to change your workout window.";
+    }
+
+    // =====================================
     // WORKOUT TIME
     // =====================================
 
     public static int getStartTime(Context context) {
+
         return getValidWindow(context)[0];
     }
 
     public static int getEndTime(Context context) {
+
         return getValidWindow(context)[1];
     }
 
@@ -69,7 +103,11 @@ public final class DailyGoalsPreferences {
         );
 
         if (!isValidWindow(start, end)) {
-            return new int[]{DEFAULT_START, DEFAULT_END};
+
+            return new int[]{
+                    DEFAULT_START,
+                    DEFAULT_END
+            };
         }
 
         return new int[]{start, end};
@@ -79,11 +117,15 @@ public final class DailyGoalsPreferences {
             int startMinutes,
             int endMinutes) {
 
-        if (startMinutes < 0 || startMinutes >= 1440) {
+        if (startMinutes < 0 ||
+                startMinutes >= 1440) {
+
             return false;
         }
 
-        if (endMinutes < 0 || endMinutes >= 1440) {
+        if (endMinutes < 0 ||
+                endMinutes >= 1440) {
+
             return false;
         }
 
@@ -93,12 +135,30 @@ public final class DailyGoalsPreferences {
                 && duration <= MAX_WINDOW_MINUTES;
     }
 
+    // =====================================
+    // SAVE WORKOUT WINDOW
+    // =====================================
+
     public static boolean saveWorkoutWindow(
             Context context,
             int startMinutes,
             int endMinutes) {
 
-        if (!isValidWindow(startMinutes, endMinutes)) {
+        // Prevent users from changing today's
+        // workout window before completing the quest.
+
+        if (!canEditWorkoutWindow(context)) {
+
+            return false;
+        }
+
+        // Validate the selected workout window.
+
+        if (!isValidWindow(
+                startMinutes,
+                endMinutes
+        )) {
+
             return false;
         }
 
@@ -111,7 +171,9 @@ public final class DailyGoalsPreferences {
         return true;
     }
 
-    public static int getMaximumEndTime(int startMinutes) {
+    public static int getMaximumEndTime(
+            int startMinutes) {
+
         return Math.min(
                 startMinutes + MAX_WINDOW_MINUTES,
                 1439
@@ -159,7 +221,10 @@ public final class DailyGoalsPreferences {
             long completionTimeMillis) {
 
         Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(completionTimeMillis);
+
+        calendar.setTimeInMillis(
+                completionTimeMillis
+        );
 
         int minutes =
                 calendar.get(Calendar.HOUR_OF_DAY) * 60
@@ -169,7 +234,8 @@ public final class DailyGoalsPreferences {
                 && minutes <= getEndTime(context);
     }
 
-    public static int getCompletionXp(Context context) {
+    public static int getCompletionXp(
+            Context context) {
 
         return isWithinWorkoutWindow(context)
                 ? ON_TIME_XP
@@ -180,18 +246,23 @@ public final class DailyGoalsPreferences {
     // TIME DISPLAY
     // =====================================
 
-    public static String formatTime(int totalMinutes) {
+    public static String formatTime(
+            int totalMinutes) {
 
         int hour = totalMinutes / 60;
+
         int minute = totalMinutes % 60;
 
         int displayHour = hour % 12;
 
         if (displayHour == 0) {
+
             displayHour = 12;
         }
 
-        String period = hour < 12 ? "AM" : "PM";
+        String period = hour < 12
+                ? "AM"
+                : "PM";
 
         return String.format(
                 Locale.getDefault(),
@@ -202,27 +273,33 @@ public final class DailyGoalsPreferences {
         );
     }
 
-    public static String formatDuration(int minutes) {
+    public static String formatDuration(
+            int minutes) {
 
         int hours = minutes / 60;
+
         int remainingMinutes = minutes % 60;
 
         if (hours == 0) {
+
             return remainingMinutes + "m";
         }
 
         if (remainingMinutes == 0) {
+
             return hours + "h";
         }
 
-        return hours + "h " + remainingMinutes + "m";
+        return hours + "h "
+                + remainingMinutes + "m";
     }
 
     // =====================================
     // HOME SCREEN STATUS
     // =====================================
 
-    public static String getHomeStatus(Context context) {
+    public static String getHomeStatus(
+            Context context) {
 
         Calendar now = Calendar.getInstance();
 
@@ -231,6 +308,7 @@ public final class DailyGoalsPreferences {
                         + now.get(Calendar.MINUTE);
 
         int start = getStartTime(context);
+
         int end = getEndTime(context);
 
         if (currentMinutes < start) {
@@ -238,7 +316,9 @@ public final class DailyGoalsPreferences {
             return "Daily Quest starts at "
                     + formatTime(start)
                     + " (in "
-                    + formatDuration(start - currentMinutes)
+                    + formatDuration(
+                    start - currentMinutes
+            )
                     + ")";
         }
 
@@ -246,7 +326,10 @@ public final class DailyGoalsPreferences {
 
             return "Full XP window: "
                     + formatDuration(
-                    Math.max(0, end - currentMinutes)
+                    Math.max(
+                            0,
+                            end - currentMinutes
+                    )
             )
                     + " remaining";
         }

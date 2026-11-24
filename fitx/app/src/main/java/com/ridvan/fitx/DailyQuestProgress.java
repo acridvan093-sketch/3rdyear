@@ -17,13 +17,13 @@ public final class DailyQuestProgress {
             "fitx_daily_quest";
 
     // Existing keys: do not rename.
+
     private static final String KEY_COMPLETION_DATE =
             "completion_date";
 
     private static final String KEY_TOTAL_XP =
             "total_xp";
 
-    // New keys.
     private static final String KEY_COMPLETION_TIME =
             "completion_time";
 
@@ -32,6 +32,11 @@ public final class DailyQuestProgress {
 
     private static final String COMPLETED_PREFIX =
             "completed_";
+
+    // Daily XP history.
+
+    private static final String DAILY_XP_PREFIX =
+            "daily_xp_";
 
     private DailyQuestProgress() {
     }
@@ -46,11 +51,6 @@ public final class DailyQuestProgress {
                 "yyyy-MM-dd",
                 Locale.US
         ).format(date);
-    }
-
-    private static String today() {
-
-        return dateKey(new Date());
     }
 
     private static SharedPreferences prefs(
@@ -75,7 +75,6 @@ public final class DailyQuestProgress {
         SharedPreferences preferences =
                 prefs(context);
 
-        // New historical completion records.
         if (preferences.getBoolean(
                 COMPLETED_PREFIX + key,
                 false
@@ -84,8 +83,8 @@ public final class DailyQuestProgress {
             return true;
         }
 
-        // Backward compatibility with your
-        // original DailyQuestProgress.java.
+        // Backward compatibility.
+
         return key.equals(
                 preferences.getString(
                         KEY_COMPLETION_DATE,
@@ -110,18 +109,46 @@ public final class DailyQuestProgress {
     public static synchronized int completeQuest(
             Context context) {
 
-        // No duplicate XP on the same day.
-        if (isCompletedToday(context)) {
+        long completionTime =
+                System.currentTimeMillis();
+
+        Calendar completionDay =
+                Calendar.getInstance();
+
+        completionDay.setTimeInMillis(
+                completionTime
+        );
+
+        // Prevent duplicate XP rewards.
+
+        if (isCompletedOn(
+                context,
+                completionDay
+        )) {
+
             return 0;
         }
 
         SharedPreferences preferences =
                 prefs(context);
 
-        String completionDate = today();
+        String completionDate =
+                dateKey(completionDay.getTime());
 
-        long completionTime =
-                System.currentTimeMillis();
+        // =====================================
+        // DYNAMIC XP REWARD
+        // =====================================
+
+        boolean completedWithinWindow =
+                DailyGoalsPreferences
+                        .isWithinWorkoutWindow(
+                                context,
+                                completionTime
+                        );
+
+        int earnedXp = completedWithinWindow
+                ? DailyGoalsPreferences.ON_TIME_XP
+                : DailyGoalsPreferences.OUTSIDE_WINDOW_XP;
 
         int currentTotal =
                 preferences.getInt(
@@ -130,12 +157,14 @@ public final class DailyQuestProgress {
                 );
 
         int newTotal =
-                currentTotal + QUEST_REWARD_XP;
+                currentTotal + earnedXp;
 
-        // Calculate current streak.
-        // Today's completion counts as day 1.
+        // =====================================
+        // CALCULATE CURRENT STREAK
+        // =====================================
+
         Calendar previousDay =
-                Calendar.getInstance();
+                (Calendar) completionDay.clone();
 
         previousDay.add(
                 Calendar.DAY_OF_YEAR,
@@ -165,33 +194,55 @@ public final class DailyQuestProgress {
                 );
 
         int newMax =
-                Math.max(previousMax, newStreak);
+                Math.max(
+                        previousMax,
+                        newStreak
+                );
+
+        // =====================================
+        // SAVE QUEST PROGRESS
+        // =====================================
 
         preferences.edit()
+
                 .putString(
                         KEY_COMPLETION_DATE,
                         completionDate
                 )
+
                 .putLong(
                         KEY_COMPLETION_TIME,
                         completionTime
                 )
+
                 .putBoolean(
                         COMPLETED_PREFIX +
                                 completionDate,
                         true
                 )
+
                 .putInt(
                         KEY_TOTAL_XP,
                         newTotal
                 )
+
                 .putInt(
                         KEY_MAX_STREAK,
                         newMax
                 )
+
+                .putInt(
+                        DAILY_XP_PREFIX +
+                                completionDate,
+                        earnedXp
+                )
+
                 .apply();
 
-        return QUEST_REWARD_XP;
+        // Today's quest is now completed.
+        // Workout window editing becomes available.
+
+        return earnedXp;
     }
 
     // =====================================
@@ -208,6 +259,89 @@ public final class DailyQuestProgress {
     }
 
     // =====================================
+    // DAILY XP HISTORY
+    // =====================================
+
+    public static int getXpEarnedOn(
+            Context context,
+            Calendar date) {
+
+        String key =
+                dateKey(date.getTime());
+
+        SharedPreferences preferences =
+                prefs(context);
+
+        String xpKey =
+                DAILY_XP_PREFIX + key;
+
+        if (preferences.contains(xpKey)) {
+
+            return preferences.getInt(
+                    xpKey,
+                    0
+            );
+        }
+
+        // Previous app versions awarded
+        // a fixed 25 XP for completed quests.
+
+        return isCompletedOn(context, date)
+                ? QUEST_REWARD_XP
+                : 0;
+    }
+
+    public static int getTodayXp(
+            Context context) {
+
+        return getXpEarnedOn(
+                context,
+                Calendar.getInstance()
+        );
+    }
+
+    // =====================================
+    // WEEKLY XP
+    // =====================================
+
+    public static int getWeeklyXp(
+            Context context) {
+
+        Calendar day =
+                Calendar.getInstance();
+
+        int dayOfWeek =
+                day.get(Calendar.DAY_OF_WEEK);
+
+        int daysSinceMonday =
+                (dayOfWeek + 5) % 7;
+
+        day.add(
+                Calendar.DAY_OF_YEAR,
+                -daysSinceMonday
+        );
+
+        int weeklyXp = 0;
+
+        for (int i = 0;
+             i <= daysSinceMonday;
+             i++) {
+
+            weeklyXp += getXpEarnedOn(
+                    context,
+                    day
+            );
+
+            day.add(
+                    Calendar.DAY_OF_YEAR,
+                    1
+            );
+        }
+
+        return weeklyXp;
+    }
+
+    // =====================================
     // CURRENT STREAK
     // =====================================
 
@@ -217,9 +351,9 @@ public final class DailyQuestProgress {
         Calendar day =
                 Calendar.getInstance();
 
-        // If today is incomplete, keep
-        // yesterday's streak active until
-        // the current day is over.
+        // Keep yesterday's streak active
+        // until the current day is over.
+
         if (!isCompletedOn(context, day)) {
 
             day.add(
@@ -278,10 +412,6 @@ public final class DailyQuestProgress {
 
     // =====================================
     // RESET COUNTDOWN
-    //
-    // Temporary calendar-day reset.
-    // Scheduled workout windows will
-    // be connected in Settings later.
     // =====================================
 
     public static long getMillisUntilNextDay() {
@@ -290,7 +420,7 @@ public final class DailyQuestProgress {
                 Calendar.getInstance();
 
         Calendar nextDay =
-                Calendar.getInstance();
+                (Calendar) now.clone();
 
         nextDay.add(
                 Calendar.DAY_OF_YEAR,

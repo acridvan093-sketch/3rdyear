@@ -1,48 +1,143 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
-import android.widget.TextView;
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
+
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.RecyclerView;
 
-public class DashboardAdapter
-        extends RecyclerView.Adapter<
+import java.text.NumberFormat;
+import androidx.lifecycle.LifecycleEventObserver;
+
+public class DashboardAdapter extends RecyclerView.Adapter<
         DashboardAdapter.DashboardViewHolder> {
 
     private final Context context;
+    private final ActivityStepTracker stepTracker;
+
+    private RecyclerView attachedRecyclerView;
 
     private static final int CARD_MARGIN_DP = 10;
     private static final int CARD_COUNT = 2;
 
+
     public DashboardAdapter(Context context) {
 
         this.context = context;
+
+        this.stepTracker = new ActivityStepTracker(context);
+
+        if (context instanceof LifecycleOwner) {
+
+            LifecycleOwner owner = (LifecycleOwner) context;
+
+            owner.getLifecycle().addObserver(
+                    new LifecycleEventObserver() {
+
+                        @Override
+                        public void onStateChanged(
+                                @NonNull LifecycleOwner source,
+                                @NonNull Lifecycle.Event event
+                        ) {
+
+                            if (event == Lifecycle.Event.ON_RESUME) {
+
+                                stepTracker.start(
+                                        DashboardAdapter.this::refreshActivityCard
+                                );
+
+                                refreshActivityCard();
+
+                            } else if (
+                                    event == Lifecycle.Event.ON_PAUSE
+                                            || event == Lifecycle.Event.ON_DESTROY
+                            ) {
+
+                                stepTracker.stop();
+                            }
+                        }
+                    }
+            );
+        }
     }
+
 
     private int dpToPx(int dp) {
 
-        float density =
-                context.getResources()
-                        .getDisplayMetrics().density;
+        float density = context.getResources()
+                .getDisplayMetrics()
+                .density;
 
         return Math.round(dp * density);
     }
 
+    @Override
+    public void onAttachedToRecyclerView(
+            @NonNull RecyclerView recyclerView
+    ) {
+
+        super.onAttachedToRecyclerView(recyclerView);
+
+        attachedRecyclerView = recyclerView;
+
+        if (context instanceof LifecycleOwner) {
+
+            LifecycleOwner owner = (LifecycleOwner) context;
+
+            if (owner.getLifecycle().getCurrentState()
+                    .isAtLeast(Lifecycle.State.RESUMED)) {
+
+                stepTracker.start(
+                        this::refreshActivityCard
+                );
+            }
+        }
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(
+            @NonNull RecyclerView recyclerView
+    ) {
+
+        stepTracker.stop();
+        attachedRecyclerView = null;
+
+        super.onDetachedFromRecyclerView(recyclerView);
+    }
+
+    private void refreshActivityCard() {
+
+        RecyclerView recyclerView = attachedRecyclerView;
+
+        if (recyclerView != null) {
+
+            recyclerView.post(() -> {
+
+                if (attachedRecyclerView != null) {
+                    notifyItemChanged(0);
+                }
+            });
+        }
+    }
+
     // =====================================
-    // CREATE DASHBOARD CARDS
+    // CREATE CARDS
     // =====================================
 
     @NonNull
     @Override
     public DashboardViewHolder onCreateViewHolder(
             @NonNull ViewGroup parent,
-            int viewType) {
+            int viewType
+    ) {
 
         int layoutId;
 
@@ -57,11 +152,7 @@ public class DashboardAdapter
 
         View card = LayoutInflater
                 .from(parent.getContext())
-                .inflate(
-                        layoutId,
-                        parent,
-                        false
-                );
+                .inflate(layoutId, parent, false);
 
         int availableWidth =
                 parent.getMeasuredWidth()
@@ -79,12 +170,13 @@ public class DashboardAdapter
 
         int margin = dpToPx(CARD_MARGIN_DP);
 
-        float density =
-                context.getResources()
-                        .getDisplayMetrics().density;
+        float density = context.getResources()
+                .getDisplayMetrics()
+                .density;
 
-        int availableDp =
-                Math.round(availableWidth / density);
+        int availableDp = Math.round(
+                availableWidth / density
+        );
 
         int cardWidth;
 
@@ -125,13 +217,14 @@ public class DashboardAdapter
     }
 
     // =====================================
-    // BIND CARD VALUES
+    // BIND CARDS
     // =====================================
 
     @Override
     public void onBindViewHolder(
             @NonNull DashboardViewHolder holder,
-            int position) {
+            int position
+    ) {
 
         if (position == 0) {
 
@@ -167,23 +260,56 @@ public class DashboardAdapter
                 maxStreak + " days"
         );
 
-        // Step tracking and calorie estimation
-        // are not implemented yet.
-        setText(
-                card,
-                R.id.dailyStepsStat,
-                "0"
-        );
+        if (stepTracker.hasSensor()
+                && stepTracker.hasPermission()
+                && stepTracker.hasTodaySample()) {
 
-        setText(
-                card,
-                R.id.caloriesStat,
-                "0"
-        );
+            long steps = stepTracker.getTodaySteps();
+
+            setText(
+                    card,
+                    R.id.dailyStepsStat,
+                    NumberFormat.getIntegerInstance()
+                            .format(steps)
+            );
+
+            setText(
+                    card,
+                    R.id.caloriesStat,
+                    String.valueOf(
+                            ActivityStepTracker.estimateCalories(
+                                    steps
+                            )
+                    )
+            );
+
+        } else {
+
+            setText(card, R.id.dailyStepsStat, "—");
+            setText(card, R.id.caloriesStat, "—");
+        }
+
+        View showMore =
+                card.findViewById(
+                        R.id.activityShowMoreButton
+                );
+
+        if (showMore != null) {
+
+            showMore.setOnClickListener(view -> {
+
+                Intent intent = new Intent(
+                        context,
+                        ActivityDetailsActivity.class
+                );
+
+                context.startActivity(intent);
+            });
+        }
     }
 
     // =====================================
-    // FREESTYLE PERSONAL RECORDS
+    // FREESTYLE RECORDS
     // =====================================
 
     private void bindFreestyle(View card) {
@@ -221,7 +347,6 @@ public class DashboardAdapter
                 )
         );
 
-        // Open Freestyle exercise selection.
         View startButton =
                 card.findViewById(
                         R.id.startFreestyleButton
@@ -236,8 +361,7 @@ public class DashboardAdapter
                     AppCompatActivity activity =
                             (AppCompatActivity) context;
 
-                    if (activity
-                            .getSupportFragmentManager()
+                    if (activity.getSupportFragmentManager()
                             .findFragmentByTag(
                                     "fitx_freestyle"
                             ) == null) {
@@ -252,14 +376,11 @@ public class DashboardAdapter
         }
     }
 
-    // =====================================
-    // TEXT HELPER
-    // =====================================
-
     private void setText(
             View card,
             int viewId,
-            String value) {
+            String value
+    ) {
 
         TextView textView =
                 card.findViewById(viewId);
@@ -268,10 +389,6 @@ public class DashboardAdapter
             textView.setText(value);
         }
     }
-
-    // =====================================
-    // RECYCLERVIEW SETTINGS
-    // =====================================
 
     @Override
     public int getItemViewType(int position) {
@@ -287,7 +404,8 @@ public class DashboardAdapter
             extends RecyclerView.ViewHolder {
 
         DashboardViewHolder(
-                @NonNull View itemView) {
+                @NonNull View itemView
+        ) {
 
             super(itemView);
         }

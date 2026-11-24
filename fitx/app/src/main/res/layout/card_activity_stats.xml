@@ -34,7 +34,7 @@
             android:textColor="@color/fitx_text_secondary"
             android:textSize="11sp" />
 
-        <!-- THREE HORIZONTAL GLASS TILES -->
+        <!-- THREE GLASS TILES -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:gravity="center"
-                    android:text="0"
+                    android:text="—"
                     android:textColor="@color/fitx_green"
                     android:textSize="23sp"
                     android:textStyle="bold" />
@@ -101,7 +101,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:gravity="center"
-                    android:text="0"
+                    android:text="—"
                     android:textColor="@color/fitx_green"
                     android:textSize="23sp"
                     android:textStyle="bold" />
@@ -144,8 +144,26 @@
 
         </LinearLayout>
 
-        <!-- HIDDEN FOR EXISTING ADAPTER COMPATIBILITY -->
-        <!-- XP IS NOW DISPLAYED IN THE PROFILE HEADER -->
+
+        <!-- SHOW MORE BUTTON -->
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/activityShowMoreButton"
+            android:layout_width="match_parent"
+            android:layout_height="43dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_fitx_green_button"
+            android:backgroundTint="@null"
+            app:backgroundTint="@null"
+            android:text="Show More  ›"
+            android:textAllCaps="false"
+            android:textColor="#0C0F0E"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:contentDescription="Show more activity details" />
+
+
+        <!-- HIDDEN FOR ADAPTER COMPATIBILITY -->
 
         <TextView
             android:id="@+id/xpEarnedStat"

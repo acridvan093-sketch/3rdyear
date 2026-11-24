@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- PERMISSIONS -->
+
     <uses-permission
         android:name="android.permission.CAMERA" />
 
@@ -10,6 +12,10 @@
     <uses-permission
         android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <uses-permission
+        android:name="android.permission.ACTIVITY_RECOGNITION" />
+
+    <!-- HARDWARE REQUIREMENTS -->
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -25,6 +31,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fitx">
 
+        <!-- MAIN ACTIVITY -->
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -32,31 +40,74 @@
             android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+
+                <action
+                    android:name="android.intent.action.MAIN" />
+
+                <category
+                    android:name="android.intent.category.LAUNCHER" />
+
             </intent-filter>
 
         </activity>
+
+        <!-- DAILY QUEST CAMERA -->
 
         <activity
             android:name=".cameraActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="portrait"
-            android:configChanges="orientation|screenSize" />
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- FREESTYLE CAMERA -->
+
         <activity
             android:name=".FreestyleCameraActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- PROFILE -->
+
         <activity
             android:name=".ProfileActivity"
             android:exported="false" />
+
+        <!-- WORKOUT PREFERENCES -->
 
         <activity
             android:name=".WorkoutPreferencesActivity"
             android:exported="false" />
 
+        <!-- DAILY GOALS AND REMINDERS -->
+
+        <activity
+            android:name=".DailyGoalsActivity"
+            android:exported="false" />
+
+        <!-- PRIVACY AND DATA -->
+
+        <activity
+            android:name=".PrivacyDataActivity"
+            android:exported="false" />
+
+        <!-- NOTIFICATION CENTER -->
+
+        <activity
+            android:name=".NotificationCenterActivity"
+            android:exported="false" />
+
+        <!-- ABOUT FITX -->
+
+        <activity
+            android:name=".AboutFitXActivity"
+            android:exported="false" />
+
+        <!-- ACTIVITY STATISTICS -->
+
+        <activity
+            android:name=".ActivityDetailsActivity"
+            android:exported="false" />
 
         <!-- FILE PROVIDER FOR PROFILE CAMERA -->
 
@@ -72,12 +123,6 @@
 
         </provider>
 
-        <!-- DAILY GOALS SETTINGS SCREEN -->
-
-        <activity
-            android:name=".DailyGoalsActivity"
-            android:exported="false" />
-
         <!-- DAILY QUEST REMINDERS -->
 
         <receiver
@@ -86,6 +131,7 @@
             android:exported="false">
 
             <intent-filter>
+
                 <action
                     android:name="android.intent.action.BOOT_COMPLETED" />
 
@@ -97,25 +143,10 @@
 
                 <action
                     android:name="android.intent.action.TIMEZONE_CHANGED" />
+
             </intent-filter>
 
         </receiver>
-        <activity
-            android:name=".PrivacyDataActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".NotificationCenterActivity"
-            android:exported="false" />
-
-        <!-- ABOUT FITX SCREEN -->
-        <activity
-            android:name=".AboutFitXActivity"
-            android:exported="false" />
-
-
-
-
 
     </application>
 
