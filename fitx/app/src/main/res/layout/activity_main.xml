@@ -26,7 +26,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- HOME SCREEN -->
+    <!-- ======================================= -->
+    <!-- HOME SCREEN                             -->
+    <!-- ======================================= -->
 
     <ScrollView
         android:id="@+id/homeScrollView"
@@ -108,9 +110,7 @@
 
                 </LinearLayout>
 
-                <!-- NOTIFICATIONS -->
-
-                <!-- Home bell with unread indicator -->
+                <!-- NOTIFICATION CENTER -->
 
                 <FrameLayout
                     android:id="@+id/notificationBellButton"
@@ -129,8 +129,6 @@
                         android:padding="8dp"
                         android:src="@drawable/ic_fitx_bell_green"
                         android:importantForAccessibility="no" />
-
-                    <!-- MINT-GREEN UNREAD DOT -->
 
                     <TextView
                         android:id="@+id/notificationUnreadDot"
@@ -313,7 +311,7 @@
                 android:layout_marginEnd="18dp"
                 android:layout_marginTop="12dp" />
 
-            <!-- ACTIVITY STATS + FREESTYLE CAROUSEL -->
+            <!-- ACTIVITY STATS AND FREESTYLE CAROUSEL -->
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/dashboardRecyclerView"
@@ -332,7 +330,7 @@
     </ScrollView>
 
     <!-- ======================================= -->
-    <!-- SETTINGS SCREEN - DESIGN 3              -->
+    <!-- SETTINGS SCREEN                         -->
     <!-- ======================================= -->
 
     <LinearLayout
@@ -396,8 +394,6 @@
                     android:padding="16dp"
                     android:clickable="true"
                     android:focusable="true">
-
-                    <!-- DEFAULT PROFILE ICON -->
 
                     <ImageView
                         android:id="@+id/settingsProfileImage"
@@ -707,107 +703,19 @@
     </LinearLayout>
 
     <!-- ======================================= -->
-    <!-- GLASS BOTTOM NAVIGATION                 -->
+    <!-- SHARED THREE-ITEM BOTTOM NAVIGATION     -->
     <!-- ======================================= -->
 
-    <LinearLayout
+    <include
         android:id="@+id/bottomNavigationBar"
+        layout="@layout/layout_fitx_navigation"
         android:layout_width="0dp"
         android:layout_height="72dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="18dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_bottom_navigation"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:padding="7dp"
-        android:elevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <!-- HOME TAB -->
-
-        <LinearLayout
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:clickable="true"
-            android:focusable="true">
-
-            <LinearLayout
-                android:id="@+id/homeSelection"
-                android:layout_width="120dp"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_nav_selected"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:id="@+id/homeIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/baseline_home_24"
-                    android:contentDescription="Home"
-                    app:tint="@color/fitx_background" />
-
-                <TextView
-                    android:id="@+id/homeText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Home"
-                    android:textColor="@color/fitx_background"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <!-- SETTINGS TAB -->
-
-        <LinearLayout
-            android:id="@+id/navSettings"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:clickable="true"
-            android:focusable="true">
-
-            <LinearLayout
-                android:id="@+id/settingsSelection"
-                android:layout_width="120dp"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:id="@+id/settingsIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_nav_settings"
-                    android:contentDescription="Settings"
-                    app:tint="@color/fitx_text_secondary" />
-
-                <TextView
-                    android:id="@+id/settingsText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Settings"
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="12sp" />
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-    </LinearLayout>
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

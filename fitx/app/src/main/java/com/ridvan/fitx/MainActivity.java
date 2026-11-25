@@ -3,7 +3,11 @@ package com.ridvan.fitx;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,6 +23,8 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
@@ -27,13 +33,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.Calendar;
-import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.drawable.GradientDrawable;
-
 import java.io.File;
+import java.util.Calendar;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -58,8 +59,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView questResetTimer;
     private TextView headerStreakCount;
     private TextView dailyWindowStatus;
-
-    // Notification Center unread indicator.
     private TextView notificationUnreadDot;
 
     // =====================================
@@ -94,6 +93,39 @@ public class MainActivity extends AppCompatActivity {
     private OnBackPressedCallback settingsBackCallback;
 
     // =====================================
+    // LEADERBOARD ACTIVITY RESULT
+    // =====================================
+
+    private final ActivityResultLauncher<Intent>
+            leaderboardLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+
+                if (result.getResultCode() != RESULT_OK
+                        || result.getData() == null) {
+                    return;
+                }
+
+                String destination =
+                        result.getData().getStringExtra(
+                                LeaderboardActivity.EXTRA_DESTINATION
+                        );
+
+                if (LeaderboardActivity.DESTINATION_HOME
+                        .equals(destination)) {
+
+                    showHome();
+
+                } else if (
+                        LeaderboardActivity.DESTINATION_SETTINGS
+                                .equals(destination)) {
+
+                    showSettings();
+                }
+            }
+    );
+
+    // =====================================
     // COUNTDOWN AND NOTIFICATION REFRESH
     // =====================================
 
@@ -110,10 +142,7 @@ public class MainActivity extends AppCompatActivity {
             refreshDailyWindowStatus();
             refreshNotificationBadge();
 
-            uiHandler.postDelayed(
-                    this,
-                    1000L
-            );
+            uiHandler.postDelayed(this, 1000L);
         }
     };
 
@@ -123,8 +152,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
-        // Permanent FitX Design 3 Dark Mode.
 
         AppCompatDelegate.setDefaultNightMode(
                 AppCompatDelegate.MODE_NIGHT_YES
@@ -160,7 +187,7 @@ public class MainActivity extends AppCompatActivity {
 
         setupWindowInsets();
 
-        // Restore Settings tab after recreation.
+        // Restore Settings after activity recreation.
 
         if (savedInstanceState != null
                 && savedInstanceState.getBoolean(
@@ -200,7 +227,6 @@ public class MainActivity extends AppCompatActivity {
 
                     @Override
                     public void handleOnBackPressed() {
-
                         showHome();
                     }
                 };
@@ -212,7 +238,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // BOTTOM NAVIGATION
+    // THREE-ITEM BOTTOM NAVIGATION
     // =====================================
 
     private void setupNavigation() {
@@ -241,6 +267,9 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout navSettings =
                 findViewById(R.id.navSettings);
 
+        LinearLayout navLeaderboard =
+                findViewById(R.id.navLeaderboard);
+
         navHome.setOnClickListener(
                 view -> showHome()
         );
@@ -248,6 +277,24 @@ public class MainActivity extends AppCompatActivity {
         navSettings.setOnClickListener(
                 view -> showSettings()
         );
+
+        // Open Leaderboard as a separate activity.
+        // Internet availability is checked inside
+        // LeaderboardActivity.
+
+        navLeaderboard.setOnClickListener(view -> {
+
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    LeaderboardActivity.class
+            );
+
+            leaderboardLauncher.launch(intent);
+
+            if (android.os.Build.VERSION.SDK_INT < 34) {
+                overridePendingTransition(0, 0);
+            }
+        });
 
         updateNavigationSelection(true);
     }
@@ -274,7 +321,6 @@ public class MainActivity extends AppCompatActivity {
         updateLevelUI();
 
         if (dashboardAdapter != null) {
-
             dashboardAdapter.notifyDataSetChanged();
         }
     }
@@ -284,6 +330,7 @@ public class MainActivity extends AppCompatActivity {
     // =====================================
 
     private void showSettings() {
+
         refreshSettingsProfilePhoto();
 
         homeScrollView.setVisibility(View.GONE);
@@ -310,21 +357,11 @@ public class MainActivity extends AppCompatActivity {
 
             settingsSelection.setBackground(null);
 
-            homeIcon.setColorFilter(
-                    COLOR_SELECTED
-            );
+            homeIcon.setColorFilter(COLOR_SELECTED);
+            homeText.setTextColor(COLOR_SELECTED);
 
-            homeText.setTextColor(
-                    COLOR_SELECTED
-            );
-
-            settingsIcon.setColorFilter(
-                    COLOR_UNSELECTED
-            );
-
-            settingsText.setTextColor(
-                    COLOR_UNSELECTED
-            );
+            settingsIcon.setColorFilter(COLOR_UNSELECTED);
+            settingsText.setTextColor(COLOR_UNSELECTED);
 
         } else {
 
@@ -334,26 +371,16 @@ public class MainActivity extends AppCompatActivity {
 
             homeSelection.setBackground(null);
 
-            settingsIcon.setColorFilter(
-                    COLOR_SELECTED
-            );
+            settingsIcon.setColorFilter(COLOR_SELECTED);
+            settingsText.setTextColor(COLOR_SELECTED);
 
-            settingsText.setTextColor(
-                    COLOR_SELECTED
-            );
-
-            homeIcon.setColorFilter(
-                    COLOR_UNSELECTED
-            );
-
-            homeText.setTextColor(
-                    COLOR_UNSELECTED
-            );
+            homeIcon.setColorFilter(COLOR_UNSELECTED);
+            homeText.setTextColor(COLOR_UNSELECTED);
         }
     }
 
     // =====================================
-    // HOME PROFILE HEADER AND NOTIFICATIONS
+    // HOME PROFILE AND NOTIFICATIONS
     // =====================================
 
     private void setupProfile() {
@@ -362,25 +389,17 @@ public class MainActivity extends AppCompatActivity {
                 findViewById(R.id.profileCard);
 
         View notificationBellButton =
-                findViewById(
-                        R.id.notificationBellButton
-                );
+                findViewById(R.id.notificationBellButton);
 
         notificationUnreadDot =
-                findViewById(
-                        R.id.notificationUnreadDot
-                );
+                findViewById(R.id.notificationUnreadDot);
 
         headerStreakCount =
                 findViewById(R.id.headerStreakCount);
 
-        // Existing Home -> Settings navigation.
-
         profileCard.setOnClickListener(
                 view -> showSettings()
         );
-
-        // Open the Notification Center.
 
         notificationBellButton.setOnClickListener(view -> {
 
@@ -416,9 +435,7 @@ public class MainActivity extends AppCompatActivity {
         View aboutRow =
                 findViewById(R.id.settingsAboutRow);
 
-        // =================================
         // PROFILE
-        // =================================
 
         profileRow.setOnClickListener(view -> {
 
@@ -430,9 +447,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // =================================
         // WORKOUT PREFERENCES
-        // =================================
 
         workoutRow.setOnClickListener(view -> {
 
@@ -444,9 +459,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // =================================
         // DAILY GOALS AND REMINDERS
-        // =================================
 
         goalsRow.setOnClickListener(view -> {
 
@@ -458,9 +471,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // =================================
         // PRIVACY AND DATA
-        // =================================
 
         privacyRow.setOnClickListener(view -> {
 
@@ -472,10 +483,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // =================================
         // ABOUT FITX
-        // =================================
-
 
         aboutRow.setOnClickListener(view -> {
 
@@ -486,7 +494,6 @@ public class MainActivity extends AppCompatActivity {
 
             startActivity(intent);
         });
-
     }
 
     // =====================================
@@ -530,21 +537,17 @@ public class MainActivity extends AppCompatActivity {
         TextView greeting =
                 findViewById(R.id.profileGreeting);
 
-        greeting.setText(
-                "Hey, " + username + "!"
-        );
+        greeting.setText("Hey, " + username + "!");
     }
 
     // =====================================
-    // LOWER DASHBOARD CAROUSEL
+    // DASHBOARD CAROUSEL
     // =====================================
 
     private void setupDashboard() {
 
         dashboardRecyclerView =
-                findViewById(
-                        R.id.dashboardRecyclerView
-                );
+                findViewById(R.id.dashboardRecyclerView);
 
         LinearLayoutManager layoutManager =
                 new LinearLayoutManager(
@@ -601,8 +604,6 @@ public class MainActivity extends AppCompatActivity {
 
         startWorkoutButton.setOnClickListener(view -> {
 
-            // Prevent reopening a completed quest.
-
             if (DailyQuestProgress.isCompletedToday(this)) {
 
                 refreshDailyQuest();
@@ -654,12 +655,8 @@ public class MainActivity extends AppCompatActivity {
                 completed
         );
 
-        // Show lock after completion.
-
         questLockedOverlay.setVisibility(
-                completed
-                        ? View.VISIBLE
-                        : View.GONE
+                completed ? View.VISIBLE : View.GONE
         );
 
         startWorkoutButton.setEnabled(!completed);
@@ -687,8 +684,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (indicator instanceof CheckBox) {
 
-            CheckBox checkBox =
-                    (CheckBox) indicator;
+            CheckBox checkBox = (CheckBox) indicator;
 
             checkBox.setChecked(completed);
             checkBox.setClickable(false);
@@ -696,38 +692,29 @@ public class MainActivity extends AppCompatActivity {
 
         } else if (indicator instanceof TextView) {
 
-            TextView textView =
-                    (TextView) indicator;
+            TextView textView = (TextView) indicator;
 
             textView.setText(
                     completed ? "✓" : "○"
             );
 
             textView.setTextColor(
-                    completed
-                            ? COLOR_GREEN
-                            : COLOR_MUTED
+                    completed ? COLOR_GREEN : COLOR_MUTED
             );
 
-            textView.setGravity(
-                    Gravity.CENTER
-            );
+            textView.setGravity(Gravity.CENTER);
 
         } else if (indicator instanceof ImageView) {
 
-            ImageView imageView =
-                    (ImageView) indicator;
+            ImageView imageView = (ImageView) indicator;
 
             if (completed) {
 
                 imageView.setImageResource(
-                        android.R.drawable
-                                .checkbox_on_background
+                        android.R.drawable.checkbox_on_background
                 );
 
-                imageView.setColorFilter(
-                        COLOR_GREEN
-                );
+                imageView.setColorFilter(COLOR_GREEN);
 
             } else {
 
@@ -738,7 +725,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // UPDATE WEEKLY STREAK
+    // WEEKLY STREAK
     // =====================================
 
     private void refreshWeeklyStreak() {
@@ -746,9 +733,7 @@ public class MainActivity extends AppCompatActivity {
         if (headerStreakCount != null) {
 
             int streak =
-                    DailyQuestProgress.getCurrentStreak(
-                            this
-                    );
+                    DailyQuestProgress.getCurrentStreak(this);
 
             headerStreakCount.setText(
                     String.valueOf(streak)
@@ -769,10 +754,7 @@ public class MainActivity extends AppCompatActivity {
                 "M", "T", "W", "T", "F", "S", "S"
         };
 
-        Calendar firstDay =
-                Calendar.getInstance();
-
-        // Move to Monday of the current week.
+        Calendar firstDay = Calendar.getInstance();
 
         int dayOfWeek =
                 firstDay.get(Calendar.DAY_OF_WEEK);
@@ -788,9 +770,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < 7; i++) {
 
             TextView indicator =
-                    findViewById(
-                            weekdayIds[i]
-                    );
+                    findViewById(weekdayIds[i]);
 
             if (indicator == null) {
                 continue;
@@ -799,10 +779,7 @@ public class MainActivity extends AppCompatActivity {
             Calendar day =
                     (Calendar) firstDay.clone();
 
-            day.add(
-                    Calendar.DAY_OF_YEAR,
-                    i
-            );
+            day.add(Calendar.DAY_OF_YEAR, i);
 
             boolean completed =
                     DailyQuestProgress.isCompletedOn(
@@ -811,15 +788,12 @@ public class MainActivity extends AppCompatActivity {
                     );
 
             indicator.setText(
-                    dayLabels[i]
-                            + "\n"
+                    dayLabels[i] + "\n"
                             + (completed ? "✓" : "○")
             );
 
             indicator.setTextColor(
-                    completed
-                            ? COLOR_GREEN
-                            : COLOR_MUTED
+                    completed ? COLOR_GREEN : COLOR_MUTED
             );
         }
     }
@@ -848,8 +822,6 @@ public class MainActivity extends AppCompatActivity {
         int level = 1;
         int remainingXp = totalXp;
         int xpCap = 100;
-
-        // Preserve the existing level calculation.
 
         while (remainingXp >= xpCap
                 && level < 10) {
@@ -883,26 +855,19 @@ public class MainActivity extends AppCompatActivity {
             title = "Expert";
         }
 
-        levelText.setText(
-                "Level " + level
-        );
+        levelText.setText("Level " + level);
 
         titleText.setText(title);
 
         progressBar.setMax(xpCap);
 
         progressBar.setProgress(
-                Math.min(
-                        remainingXp,
-                        xpCap
-                )
+                Math.min(remainingXp, xpCap)
         );
 
         xpText.setText(
                 Math.min(remainingXp, xpCap)
-                        + " / "
-                        + xpCap
-                        + " XP"
+                        + " / " + xpCap + " XP"
         );
     }
 
@@ -914,7 +879,6 @@ public class MainActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.homelayout),
-
                 (view, insets) -> {
 
                     Insets systemBars =
@@ -944,8 +908,6 @@ public class MainActivity extends AppCompatActivity {
 
         super.onResume();
 
-        // Maintain scheduled reminders.
-
         DailyReminderScheduler.refresh(this);
 
         refreshHomeUsername();
@@ -957,8 +919,6 @@ public class MainActivity extends AppCompatActivity {
         refreshDailyWindowStatus();
         refreshNotificationBadge();
 
-
-
         if (dashboardAdapter != null) {
 
             dashboardAdapter.notifyDataSetChanged();
@@ -969,7 +929,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // PAUSE COUNTDOWN REFRESH
+    // PAUSE COUNTDOWN
     // =====================================
 
     @Override
@@ -981,7 +941,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // HOME NOTIFICATION UNREAD INDICATOR
+    // NOTIFICATION UNREAD INDICATOR
     // =====================================
 
     private void refreshNotificationBadge() {
@@ -1024,6 +984,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // =====================================
+    // PRIVATE SETTINGS PROFILE PHOTO
+    // =====================================
+
     private void refreshSettingsProfilePhoto() {
 
         ImageView avatar =
@@ -1050,11 +1014,8 @@ public class MainActivity extends AppCompatActivity {
                     bounds
             );
 
-            if (bounds.outWidth > 0 &&
-                    bounds.outHeight > 0) {
-
-                // Load a small bitmap for the 58dp avatar,
-                // rather than decoding a full-resolution photo.
+            if (bounds.outWidth > 0
+                    && bounds.outHeight > 0) {
 
                 int sampleSize = 1;
 
@@ -1082,9 +1043,7 @@ public class MainActivity extends AppCompatActivity {
                     GradientDrawable circle =
                             new GradientDrawable();
 
-                    circle.setShape(
-                            GradientDrawable.OVAL
-                    );
+                    circle.setShape(GradientDrawable.OVAL);
 
                     circle.setColor(
                             Color.rgb(43, 54, 49)
@@ -1107,8 +1066,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // No saved photo: restore the original
-        // FitX mint-green profile icon.
+        // Restore the default private profile icon.
 
         avatar.setClipToOutline(false);
 
@@ -1140,5 +1098,4 @@ public class MainActivity extends AppCompatActivity {
                 ColorStateList.valueOf(COLOR_GREEN)
         );
     }
-
 }

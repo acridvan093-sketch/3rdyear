@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="180dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+
+    <!-- Outer circle -->
+
+    <path
+        android:fillColor="#16231B"
+        android:strokeColor="#304A39"
+        android:strokeWidth="1.5"
+        android:pathData="M90,8 A82,82 0,1 1,90,172 A82,82 0,1 1,90,8 Z" />
+
+    <!-- Inner circle -->
+
+    <path
+        android:fillColor="#202623"
+        android:pathData="M90,22 A68,68 0,1 1,90,158 A68,68 0,1 1,90,22 Z" />
+
+    <!-- Wi-Fi waves -->
+
+    <path
+        android:strokeColor="#39744F"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M39,69 Q90,24 141,69" />
+
+    <path
+        android:strokeColor="#53ED8D"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M55,88 Q90,57 125,88 M72,108 Q90,91 108,108" />
+
+    <!-- Wi-Fi dot -->
+
+    <path
+        android:fillColor="#53ED8D"
+        android:pathData="M90,120 A6,6 0,1 1,90,132 A6,6 0,1 1,90,120 Z" />
+
+    <!-- Disconnected slash -->
+
+    <path
+        android:strokeColor="#202623"
+        android:strokeWidth="18"
+        android:strokeLineCap="round"
+        android:pathData="M37,37 L143,143" />
+
+    <path
+        android:strokeColor="#53ED8D"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:pathData="M37,37 L143,143" />
+
+</vector>
