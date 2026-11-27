@@ -14,8 +14,6 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_fitx_glass_card">
 
-        <!-- MAIN QUEST CONTENT -->
-
         <LinearLayout
             android:id="@+id/questContent"
             android:layout_width="match_parent"
@@ -41,6 +39,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/questXpReward"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_fitx_glass_tile"
@@ -55,7 +54,21 @@
 
             </LinearLayout>
 
+            <!-- MAINTENANCE LABEL -->
+
             <TextView
+                android:id="@+id/maintenanceModeLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Maintenance Mode"
+                android:textColor="@color/fitx_green"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/questDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -63,7 +76,7 @@
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp" />
 
-            <!-- SQUATS GLASS ROW -->
+            <!-- SQUATS -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -73,10 +86,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp">
+                android:padding="10dp">
 
                 <TextView
                     android:layout_width="40dp"
@@ -93,6 +103,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/questSquatName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Squats"
@@ -101,12 +112,26 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/questSquatTarget"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="5 reps"
+                        android:text="Loading..."
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
+
+                    <ProgressBar
+                        android:id="@+id/questSquatProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="7dp"
+                        android:indeterminate="false"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressTint="@color/fitx_green"
+                        android:progressBackgroundTint="#46504A"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
@@ -121,7 +146,7 @@
 
             </LinearLayout>
 
-            <!-- PUSH-UPS GLASS ROW -->
+            <!-- PUSH-UPS -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -131,10 +156,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp">
+                android:padding="10dp">
 
                 <TextView
                     android:layout_width="40dp"
@@ -151,6 +173,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/questPushupName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Push-ups"
@@ -159,12 +182,26 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/questPushupTarget"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="5 reps"
+                        android:text="Loading..."
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
+
+                    <ProgressBar
+                        android:id="@+id/questPushupProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="7dp"
+                        android:indeterminate="false"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressTint="@color/fitx_green"
+                        android:progressBackgroundTint="#46504A"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
@@ -179,7 +216,7 @@
 
             </LinearLayout>
 
-            <!-- PLANK GLASS ROW -->
+            <!-- PLANK -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -189,10 +226,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="62dp"
                 android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp">
+                android:padding="10dp">
 
                 <TextView
                     android:layout_width="40dp"
@@ -209,6 +243,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/questPlankName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Plank"
@@ -217,12 +252,26 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/questPlankTarget"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="10 seconds"
+                        android:text="Loading..."
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
+
+                    <ProgressBar
+                        android:id="@+id/questPlankProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="5dp"
+                        android:layout_marginTop="7dp"
+                        android:indeterminate="false"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressTint="@color/fitx_green"
+                        android:progressBackgroundTint="#46504A"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
@@ -237,7 +286,20 @@
 
             </LinearLayout>
 
-            <!-- START DAILY QUEST BUTTON -->
+            <!-- MAINTENANCE INFORMATION -->
+
+            <TextView
+                android:id="@+id/maintenanceQuestHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="Progress saved throughout the day"
+                android:textColor="@color/fitx_text_secondary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- START WORKOUT -->
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/startbutton"

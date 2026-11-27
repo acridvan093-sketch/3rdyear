@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -47,6 +46,7 @@ public class LeaderboardAdapter
     }
 
     private int getPodiumCount() {
+
         return Math.min(3, entries.size());
     }
 
@@ -220,10 +220,13 @@ public class LeaderboardAdapter
         );
 
         if (entry.currentUser) {
+
             card.setTag(OWN_PODIUM_TAG);
         }
 
-        // Larger avatar for first place.
+        // =====================================
+        // AVATAR
+        // =====================================
 
         int avatarSize = dp(
                 context,
@@ -251,13 +254,18 @@ public class LeaderboardAdapter
 
         card.addView(avatar);
 
-        // Gold, silver or bronze rank badge.
+        // =====================================
+        // RANK BADGE
+        // =====================================
 
         TextView badge = new TextView(context);
 
         badge.setText(String.valueOf(entry.rank));
+
         badge.setTextSize(13);
+
         badge.setTypeface(null, Typeface.BOLD);
+
         badge.setTextColor(
                 Color.parseColor("#0C0F0E")
         );
@@ -285,16 +293,24 @@ public class LeaderboardAdapter
 
         card.addView(badge, badgeParams);
 
-        // Username.
+        // =====================================
+        // USERNAME
+        // =====================================
 
         TextView username = new TextView(context);
 
         username.setText(entry.username);
 
         username.setSingleLine(true);
-        username.setEllipsize(TextUtils.TruncateAt.END);
+
+        username.setEllipsize(
+                TextUtils.TruncateAt.END
+        );
+
         username.setTextSize(12);
+
         username.setTypeface(null, Typeface.BOLD);
+
         username.setGravity(Gravity.CENTER);
 
         username.setTextColor(
@@ -314,39 +330,129 @@ public class LeaderboardAdapter
 
         card.addView(username, nameParams);
 
-        // Weekly XP.
+        // =====================================
+        // LIFETIME LEVEL
+        // =====================================
 
-        TextView xp = new TextView(context);
+        TextView level = new TextView(context);
 
-        xp.setText(entry.weeklyXp + " XP");
+        level.setText("Level " + entry.level);
 
-        xp.setTextColor(
+        level.setTextSize(11);
+
+        level.setGravity(Gravity.CENTER);
+
+        level.setSingleLine(true);
+
+        level.setEllipsize(
+                TextUtils.TruncateAt.END
+        );
+
+        level.setTextColor(
+                ContextCompat.getColor(
+                        context,
+                        R.color.fitx_text_secondary
+                )
+        );
+
+        LinearLayout.LayoutParams levelParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+
+        levelParams.topMargin = dp(context, 4);
+
+        card.addView(level, levelParams);
+
+        // =====================================
+        // WEEKLY TROPHIES
+        // =====================================
+
+        LinearLayout trophyRow =
+                new LinearLayout(context);
+
+        trophyRow.setOrientation(
+                LinearLayout.HORIZONTAL
+        );
+
+        trophyRow.setGravity(Gravity.CENTER);
+
+        ImageView trophyIcon =
+                new ImageView(context);
+
+        trophyIcon.setImageResource(
+                R.drawable.ic_fitx_leaderboard
+        );
+
+        trophyIcon.setColorFilter(
                 ContextCompat.getColor(
                         context,
                         R.color.fitx_green
                 )
         );
 
-        xp.setTypeface(null, Typeface.BOLD);
-        xp.setTextSize(13);
-        xp.setGravity(Gravity.CENTER);
+        trophyIcon.setContentDescription(null);
 
-        LinearLayout.LayoutParams xpParams =
+        LinearLayout.LayoutParams iconParams =
+                new LinearLayout.LayoutParams(
+                        dp(context, 17),
+                        dp(context, 17)
+                );
+
+        iconParams.setMarginEnd(dp(context, 4));
+
+        trophyRow.addView(
+                trophyIcon,
+                iconParams
+        );
+
+        TextView trophies = new TextView(context);
+
+        trophies.setText(
+                TrophyManager.formatTrophies(
+                        entry.weeklyTrophyPoints
+                )
+        );
+
+        trophies.setTextColor(
+                ContextCompat.getColor(
+                        context,
+                        R.color.fitx_green
+                )
+        );
+
+        trophies.setTypeface(
+                null,
+                Typeface.BOLD
+        );
+
+        trophies.setTextSize(14);
+
+        trophyRow.addView(trophies);
+
+        LinearLayout.LayoutParams trophyParams =
                 new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
                 );
 
-        xpParams.topMargin = dp(context, 5);
+        trophyParams.topMargin = dp(context, 5);
 
-        card.addView(xp, xpParams);
+        card.addView(trophyRow, trophyParams);
+
+        // =====================================
+        // CURRENT USER INDICATOR
+        // =====================================
 
         if (entry.currentUser) {
 
             TextView you = new TextView(context);
 
             you.setText("You");
+
             you.setTextSize(11);
+
             you.setGravity(Gravity.CENTER);
 
             you.setTextColor(
@@ -362,7 +468,8 @@ public class LeaderboardAdapter
         card.setContentDescription(
                 "Rank " + entry.rank
                         + ", " + entry.username
-                        + ", " + entry.weeklyXp + " XP"
+                        + ", Level " + entry.level
+                        + ", " + entry.getTrophyLabel()
                         + (entry.currentUser ? ", You" : "")
         );
 
@@ -388,15 +495,19 @@ public class LeaderboardAdapter
         TextView username =
                 row.findViewById(R.id.rankingUsername);
 
-        TextView xp =
-                row.findViewById(R.id.rankingXp);
+        TextView level =
+                row.findViewById(R.id.rankingLevel);
 
-        TextView you =
-                row.findViewById(R.id.rankingYouLabel);
+        TextView trophies =
+                row.findViewById(R.id.rankingTrophies);
+
+        // Rank.
 
         rank.setText(
                 String.valueOf(entry.rank)
         );
+
+        // Avatar.
 
         avatar.setImageTintList(null);
 
@@ -406,15 +517,41 @@ public class LeaderboardAdapter
                 )
         );
 
+        // Username.
+
         username.setText(entry.username);
 
-        xp.setText(entry.weeklyXp + " XP");
+        // Lifetime level.
 
-        you.setVisibility(
-                entry.currentUser
-                        ? View.VISIBLE
-                        : View.GONE
+        level.setText(
+                "Level " + entry.level
+                        + (entry.currentUser
+                        ? " • You"
+                        : "")
         );
+
+        level.setTextColor(
+                ContextCompat.getColor(
+                        context,
+                        entry.currentUser
+                                ? R.color.fitx_green
+                                : R.color.fitx_text_secondary
+                )
+        );
+
+        // Weekly trophies.
+
+        trophies.setText(
+                TrophyManager.formatTrophies(
+                        entry.weeklyTrophyPoints
+                )
+        );
+
+        trophies.setContentDescription(
+                entry.getTrophyLabel()
+        );
+
+        // Rank color.
 
         rank.setTextColor(
                 entry.rank <= 3
@@ -424,6 +561,8 @@ public class LeaderboardAdapter
                         R.color.fitx_text_secondary
                 )
         );
+
+        // Highlight current user.
 
         if (entry.currentUser) {
 
@@ -577,6 +716,7 @@ public class LeaderboardAdapter
             extends RecyclerView.ViewHolder {
 
         RankingHolder(View itemView) {
+
             super(itemView);
         }
     }

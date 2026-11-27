@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.app.Dialog;
@@ -43,6 +42,15 @@ public class FreestyleDialog extends DialogFragment {
         );
 
         dialog.setCanceledOnTouchOutside(false);
+
+        // =====================================
+        // GET ASSIGNED PUSH-UP VARIATION
+        // =====================================
+
+        String assignedPushupId =
+                FreestyleRecords.getAssignedPushupId(
+                        requireContext()
+                );
 
         // =====================================
         // DIM HOME BACKGROUND
@@ -110,7 +118,9 @@ public class FreestyleDialog extends DialogFragment {
 
         int cardSpace =
                 showThree
+
                         ? contentWidth / 3
+
                         : contentWidth;
 
         int cardWidth =
@@ -126,23 +136,48 @@ public class FreestyleDialog extends DialogFragment {
         recycler.setLayoutManager(layoutManager);
 
         // =====================================
-        // CONNECT EXERCISE START BUTTONS
+        // DYNAMIC EXERCISE ADAPTER
         // =====================================
 
         FreestyleExerciseAdapter adapter =
                 new FreestyleExerciseAdapter(
+
                         cardWidth,
+
+                        assignedPushupId,
+
                         exerciseId -> {
 
                             if (!isAdded()) {
                                 return;
                             }
 
+                            // Recheck the assigned variation
+                            // before opening the camera.
+
+                            String selectedExerciseId =
+                                    exerciseId;
+
+                            if (FreestyleRecords.PUSHUPS
+                                    .equals(exerciseId) ||
+
+                                    FreestyleRecords.KNEE_PUSHUPS
+                                            .equals(exerciseId)) {
+
+                                selectedExerciseId =
+                                        FreestyleRecords
+                                                .getAssignedPushupId(
+                                                        requireContext()
+                                                );
+                            }
+
                             Intent intent =
                                     FreestyleCameraActivity
                                             .createIntent(
+
                                                     requireContext(),
-                                                    exerciseId
+
+                                                    selectedExerciseId
                                             );
 
                             dismiss();
@@ -152,6 +187,10 @@ public class FreestyleDialog extends DialogFragment {
                 );
 
         recycler.setAdapter(adapter);
+
+        // =====================================
+        // SWIPEABLE CARD BEHAVIOR
+        // =====================================
 
         if (!showThree) {
 
@@ -169,8 +208,11 @@ public class FreestyleDialog extends DialogFragment {
                 );
 
         swipeHint.setVisibility(
+
                 showThree
+
                         ? View.GONE
+
                         : View.VISIBLE
         );
 
@@ -210,7 +252,9 @@ public class FreestyleDialog extends DialogFragment {
                 );
 
         window.setLayout(
+
                 dialogWidth,
+
                 WindowManager.LayoutParams.WRAP_CONTENT
         );
     }

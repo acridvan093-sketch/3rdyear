@@ -129,6 +129,13 @@
             android:name=".LeaderboardActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <!-- FIRST-LAUNCH ONBOARDING -->
+
+        <activity
+            android:name=".OnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- FILE PROVIDER FOR PROFILE CAMERA -->
 

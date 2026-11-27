@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.Manifest;
@@ -58,17 +57,20 @@ public class ProfileActivity extends AppCompatActivity {
     private static final String STATE_CAMERA_PATH =
             "pending_camera_path";
 
-    // PRIVATE PROFILE VIEWS
+    // PROFILE VIEWS
 
     private EditText usernameInput;
     private TextView displayName;
     private TextView avatarInitial;
     private ImageView profilePhotoImage;
 
-    // PUBLIC LEADERBOARD AVATAR
-
     private ImageView leaderboardAvatarImage;
     private TextView leaderboardAvatarName;
+
+    // BODY INFORMATION
+
+    private TextView profileHeightValue;
+    private TextView profileWeightValue;
 
     private String pendingCameraPath;
     private boolean savingPhoto = false;
@@ -91,6 +93,7 @@ public class ProfileActivity extends AppCompatActivity {
             cameraPermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
             granted -> {
+
                 if (granted) {
                     openCamera();
                 } else {
@@ -133,8 +136,7 @@ public class ProfileActivity extends AppCompatActivity {
                         capturedFile.delete();
                     }
 
-                    if (result.getResultCode()
-                            == Activity.RESULT_OK) {
+                    if (result.getResultCode() == Activity.RESULT_OK) {
 
                         Toast.makeText(
                                 this,
@@ -146,9 +148,7 @@ public class ProfileActivity extends AppCompatActivity {
             }
     );
 
-    // =====================================
     // INITIALIZATION
-    // =====================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -159,10 +159,10 @@ public class ProfileActivity extends AppCompatActivity {
         setContentView(R.layout.activity_profile);
 
         if (savedInstanceState != null) {
-            pendingCameraPath =
-                    savedInstanceState.getString(
-                            STATE_CAMERA_PATH
-                    );
+
+            pendingCameraPath = savedInstanceState.getString(
+                    STATE_CAMERA_PATH
+            );
         }
 
         usernameInput =
@@ -183,6 +183,32 @@ public class ProfileActivity extends AppCompatActivity {
         leaderboardAvatarName =
                 findViewById(R.id.profileLeaderboardAvatarName);
 
+        // BODY INFORMATION VIEWS
+
+        profileHeightValue =
+                findViewById(R.id.profileHeightValue);
+
+        profileWeightValue =
+                findViewById(R.id.profileWeightValue);
+
+        findViewById(R.id.profileHeightRow)
+                .setOnClickListener(view ->
+                        FitnessSettingsDialogs.showHeightDialog(
+                                this,
+                                this::refreshBodyInformation
+                        )
+                );
+
+        findViewById(R.id.profileWeightRow)
+                .setOnClickListener(view ->
+                        FitnessSettingsDialogs.showWeightDialog(
+                                this,
+                                this::refreshBodyInformation
+                        )
+                );
+
+        // EXISTING PROFILE NAVIGATION
+
         findViewById(R.id.profileBackButton)
                 .setOnClickListener(view -> finish());
 
@@ -195,18 +221,15 @@ public class ProfileActivity extends AppCompatActivity {
         findViewById(R.id.avatarCircle)
                 .setOnClickListener(view -> showPhotoOptions());
 
-        // OPEN PUBLIC AVATAR SELECTION
-
         findViewById(R.id.profileLeaderboardAvatarRow)
-                .setOnClickListener(
-                        view -> openAvatarSelection()
-                );
+                .setOnClickListener(view -> openAvatarSelection());
 
         findViewById(R.id.profileLogoutRow)
                 .setOnClickListener(view -> showLogoutNotice());
 
         loadProfile();
         updateLeaderboardAvatar();
+        refreshBodyInformation();
         updateProgress();
         setupWindowInsets();
     }
@@ -216,17 +239,43 @@ public class ProfileActivity extends AppCompatActivity {
 
         super.onResume();
 
-        // Refresh after returning from Avatar Selection.
-        // Do not reload the username input because the
-        // user may have unsaved text.
+        // Do not reload unsaved username text.
 
         updateLeaderboardAvatar();
+        refreshBodyInformation();
         updateProgress();
     }
 
-    // =====================================
+    // BODY INFORMATION
+
+    private void refreshBodyInformation() {
+
+        if (profileHeightValue == null
+                || profileWeightValue == null) {
+
+            return;
+        }
+
+        float height = FitnessPreferences.getHeightCm(this);
+
+        if (height > 0) {
+
+            profileHeightValue.setText(
+                    FitnessSettingsDialogs.formatHeight(height)
+                            + " cm"
+            );
+
+        } else {
+
+            profileHeightValue.setText("Not set");
+        }
+
+        profileWeightValue.setText(
+                FitnessPreferences.getWeightRangeLabel(this)
+        );
+    }
+
     // PUBLIC LEADERBOARD AVATAR
-    // =====================================
 
     private void openAvatarSelection() {
 
@@ -240,8 +289,9 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void updateLeaderboardAvatar() {
 
-        if (leaderboardAvatarImage == null ||
-                leaderboardAvatarName == null) {
+        if (leaderboardAvatarImage == null
+                || leaderboardAvatarName == null) {
+
             return;
         }
 
@@ -255,9 +305,7 @@ public class ProfileActivity extends AppCompatActivity {
                 AvatarPreferences.getDrawableResId(avatarId);
 
         leaderboardAvatarImage.setImageTintList(null);
-
         leaderboardAvatarImage.setImageResource(drawableId);
-
         leaderboardAvatarName.setText(avatarName);
 
         leaderboardAvatarImage.setContentDescription(
@@ -265,9 +313,7 @@ public class ProfileActivity extends AppCompatActivity {
         );
     }
 
-    // =====================================
     // SAVE CAMERA STATE
-    // =====================================
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
@@ -280,9 +326,7 @@ public class ProfileActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
     }
 
-    // =====================================
     // PROFILE PREFERENCES
-    // =====================================
 
     private SharedPreferences getProfilePreferences() {
 
@@ -294,15 +338,12 @@ public class ProfileActivity extends AppCompatActivity {
 
     private String getSavedUsername() {
 
-        String username =
-                getProfilePreferences().getString(
-                        KEY_USERNAME,
-                        DEFAULT_USERNAME
-                );
+        String username = getProfilePreferences().getString(
+                KEY_USERNAME,
+                DEFAULT_USERNAME
+        );
 
-        if (username == null ||
-                username.trim().isEmpty()) {
-
+        if (username == null || username.trim().isEmpty()) {
             return DEFAULT_USERNAME;
         }
 
@@ -317,9 +358,7 @@ public class ProfileActivity extends AppCompatActivity {
         );
     }
 
-    // =====================================
     // LOAD PROFILE
-    // =====================================
 
     private void loadProfile() {
 
@@ -342,9 +381,7 @@ public class ProfileActivity extends AppCompatActivity {
         updateAvatar();
     }
 
-    // =====================================
-    // VALIDATE AND SAVE USERNAME
-    // =====================================
+    // SAVE USERNAME
 
     private void saveProfile() {
 
@@ -382,9 +419,7 @@ public class ProfileActivity extends AppCompatActivity {
         finish();
     }
 
-    // =====================================
     // PRIVATE PROFILE PHOTO
-    // =====================================
 
     private void updateAvatar() {
 
@@ -397,13 +432,11 @@ public class ProfileActivity extends AppCompatActivity {
 
         File photoFile = getProfilePhotoFile();
 
-        if (photoFile.exists() &&
-                photoFile.length() > 0) {
+        if (photoFile.exists() && photoFile.length() > 0) {
 
-            Bitmap bitmap =
-                    BitmapFactory.decodeFile(
-                            photoFile.getAbsolutePath()
-                    );
+            Bitmap bitmap = BitmapFactory.decodeFile(
+                    photoFile.getAbsolutePath()
+            );
 
             if (bitmap != null) {
 
@@ -420,9 +453,7 @@ public class ProfileActivity extends AppCompatActivity {
         avatarInitial.setVisibility(View.VISIBLE);
     }
 
-    // =====================================
     // PRIVATE PHOTO OPTIONS
-    // =====================================
 
     private void showPhotoOptions() {
 
@@ -437,8 +468,7 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        boolean hasPhoto =
-                getProfilePhotoFile().isFile();
+        boolean hasPhoto = getProfilePhotoFile().isFile();
 
         String[] options = hasPhoto
                 ? new String[]{
@@ -471,9 +501,7 @@ public class ProfileActivity extends AppCompatActivity {
                         );
 
                         TextView optionText =
-                                item.findViewById(
-                                        android.R.id.text1
-                                );
+                                item.findViewById(android.R.id.text1);
 
                         optionText.setTextColor(
                                 ContextCompat.getColor(
@@ -491,24 +519,18 @@ public class ProfileActivity extends AppCompatActivity {
                         this,
                         R.style.FitXPhotoDialogTheme
                 )
-                        .setTitle(
-                                "Change Private Profile Picture"
-                        )
+                        .setTitle("Change Private Profile Picture")
                         .setAdapter(
                                 greenOptions,
                                 (choiceDialog, which) -> {
 
                                     if (which == 0) {
-
                                         checkCameraPermission();
 
                                     } else if (which == 1) {
-
                                         openGallery();
 
-                                    } else if (which == 2 &&
-                                            hasPhoto) {
-
+                                    } else if (which == 2 && hasPhoto) {
                                         confirmRemovePhoto();
                                     }
                                 }
@@ -531,9 +553,7 @@ public class ProfileActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    // =====================================
     // OPEN GALLERY
-    // =====================================
 
     private void openGallery() {
 
@@ -550,9 +570,7 @@ public class ProfileActivity extends AppCompatActivity {
         galleryLauncher.launch(request);
     }
 
-    // =====================================
     // CAMERA PERMISSION
-    // =====================================
 
     private void checkCameraPermission() {
 
@@ -571,9 +589,7 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    // =====================================
     // OPEN DEVICE CAMERA
-    // =====================================
 
     private void openCamera() {
 
@@ -602,21 +618,17 @@ public class ProfileActivity extends AppCompatActivity {
                     cameraDirectory
             );
 
-            Uri photoUri =
-                    FileProvider.getUriForFile(
-                            this,
-                            getPackageName()
-                                    + ".profileprovider",
-                            cameraFile
-                    );
+            Uri photoUri = FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".profileprovider",
+                    cameraFile
+            );
 
-            pendingCameraPath =
-                    cameraFile.getAbsolutePath();
+            pendingCameraPath = cameraFile.getAbsolutePath();
 
-            Intent cameraIntent =
-                    new Intent(
-                            MediaStore.ACTION_IMAGE_CAPTURE
-                    );
+            Intent cameraIntent = new Intent(
+                    MediaStore.ACTION_IMAGE_CAPTURE
+            );
 
             cameraIntent.putExtra(
                     MediaStore.EXTRA_OUTPUT,
@@ -638,10 +650,10 @@ public class ProfileActivity extends AppCompatActivity {
 
             cameraLauncher.launch(cameraIntent);
 
-        } catch (ActivityNotFoundException |
-                 SecurityException |
-                 IllegalArgumentException |
-                 IOException exception) {
+        } catch (ActivityNotFoundException
+                 | SecurityException
+                 | IllegalArgumentException
+                 | IOException exception) {
 
             if (cameraFile != null) {
                 cameraFile.delete();
@@ -657,9 +669,7 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    // =====================================
     // IMPORT AND SAVE PRIVATE PHOTO
-    // =====================================
 
     private void importProfilePhoto(
             Uri sourceUri,
@@ -687,16 +697,13 @@ public class ProfileActivity extends AppCompatActivity {
                 try {
 
                     try (FileOutputStream output =
-                                 new FileOutputStream(
-                                         temporaryPhoto
-                                 )) {
+                                 new FileOutputStream(temporaryPhoto)) {
 
-                        boolean compressed =
-                                bitmap.compress(
-                                        Bitmap.CompressFormat.JPEG,
-                                        88,
-                                        output
-                                );
+                        boolean compressed = bitmap.compress(
+                                Bitmap.CompressFormat.JPEG,
+                                88,
+                                output
+                        );
 
                         if (!compressed) {
 
@@ -717,22 +724,16 @@ public class ProfileActivity extends AppCompatActivity {
 
                     try (
                             InputStream input =
-                                    new FileInputStream(
-                                            temporaryPhoto
-                                    );
+                                    new FileInputStream(temporaryPhoto);
 
                             OutputStream output =
-                                    new FileOutputStream(
-                                            destination
-                                    )
+                                    new FileOutputStream(destination)
                     ) {
 
                         byte[] buffer = new byte[8192];
                         int count;
 
-                        while ((count = input.read(buffer))
-                                != -1) {
-
+                        while ((count = input.read(buffer)) != -1) {
                             output.write(buffer, 0, count);
                         }
                     }
@@ -782,12 +783,9 @@ public class ProfileActivity extends AppCompatActivity {
         }).start();
     }
 
-    // =====================================
     // DECODE AND RESIZE PRIVATE PHOTO
-    // =====================================
 
-    private Bitmap decodePhoto(Uri uri)
-            throws IOException {
+    private Bitmap decodePhoto(Uri uri) throws IOException {
 
         BitmapFactory.Options bounds =
                 new BitmapFactory.Options();
@@ -795,8 +793,7 @@ public class ProfileActivity extends AppCompatActivity {
         bounds.inJustDecodeBounds = true;
 
         try (InputStream input =
-                     getContentResolver()
-                             .openInputStream(uri)) {
+                     getContentResolver().openInputStream(uri)) {
 
             if (input == null) {
                 throw new IOException("Cannot open image");
@@ -805,16 +802,16 @@ public class ProfileActivity extends AppCompatActivity {
             BitmapFactory.decodeStream(input, null, bounds);
         }
 
-        if (bounds.outWidth <= 0 ||
-                bounds.outHeight <= 0) {
-
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw new IOException("Unsupported image format");
         }
 
         int sampleSize = 1;
 
-        int largestDimension =
-                Math.max(bounds.outWidth, bounds.outHeight);
+        int largestDimension = Math.max(
+                bounds.outWidth,
+                bounds.outHeight
+        );
 
         while (largestDimension / sampleSize > 1400) {
             sampleSize *= 2;
@@ -829,8 +826,7 @@ public class ProfileActivity extends AppCompatActivity {
         Bitmap bitmap;
 
         try (InputStream input =
-                     getContentResolver()
-                             .openInputStream(uri)) {
+                     getContentResolver().openInputStream(uri)) {
 
             if (input == null) {
                 throw new IOException("Cannot reopen image");
@@ -849,23 +845,19 @@ public class ProfileActivity extends AppCompatActivity {
 
         // CORRECT EXIF ORIENTATION
 
-        int orientation =
-                ExifInterface.ORIENTATION_NORMAL;
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
 
         try (InputStream input =
-                     getContentResolver()
-                             .openInputStream(uri)) {
+                     getContentResolver().openInputStream(uri)) {
 
             if (input != null) {
 
-                ExifInterface exif =
-                        new ExifInterface(input);
+                ExifInterface exif = new ExifInterface(input);
 
-                orientation =
-                        exif.getAttributeInt(
-                                ExifInterface.TAG_ORIENTATION,
-                                ExifInterface.ORIENTATION_NORMAL
-                        );
+                orientation = exif.getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL
+                );
             }
 
         } catch (IOException ignored) {
@@ -909,16 +901,15 @@ public class ProfileActivity extends AppCompatActivity {
 
         if (!matrix.isIdentity()) {
 
-            Bitmap corrected =
-                    Bitmap.createBitmap(
-                            bitmap,
-                            0,
-                            0,
-                            bitmap.getWidth(),
-                            bitmap.getHeight(),
-                            matrix,
-                            true
-                    );
+            Bitmap corrected = Bitmap.createBitmap(
+                    bitmap,
+                    0,
+                    0,
+                    bitmap.getWidth(),
+                    bitmap.getHeight(),
+                    matrix,
+                    true
+            );
 
             if (corrected != bitmap) {
                 bitmap.recycle();
@@ -929,11 +920,10 @@ public class ProfileActivity extends AppCompatActivity {
 
         // RESIZE PROFILE PHOTO
 
-        int maxDimension =
-                Math.max(
-                        bitmap.getWidth(),
-                        bitmap.getHeight()
-                );
+        int maxDimension = Math.max(
+                bitmap.getWidth(),
+                bitmap.getHeight()
+        );
 
         if (maxDimension > 720) {
 
@@ -949,13 +939,12 @@ public class ProfileActivity extends AppCompatActivity {
                     Math.round(bitmap.getHeight() * ratio)
             );
 
-            Bitmap scaled =
-                    Bitmap.createScaledBitmap(
-                            bitmap,
-                            width,
-                            height,
-                            true
-                    );
+            Bitmap scaled = Bitmap.createScaledBitmap(
+                    bitmap,
+                    width,
+                    height,
+                    true
+            );
 
             if (scaled != bitmap) {
                 bitmap.recycle();
@@ -967,9 +956,7 @@ public class ProfileActivity extends AppCompatActivity {
         return bitmap;
     }
 
-    // =====================================
     // REMOVE PRIVATE PROFILE PHOTO
-    // =====================================
 
     private void confirmRemovePhoto() {
 
@@ -980,15 +967,14 @@ public class ProfileActivity extends AppCompatActivity {
                 )
                         .setTitle("Remove Profile Picture?")
                         .setMessage(
-                                "Your profile will return to " +
-                                        "showing the first letter " +
-                                        "of your username."
+                                "Your profile will return to "
+                                        + "showing the first letter "
+                                        + "of your username."
                         )
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton(
                                 "Remove",
-                                (confirmation, which) ->
-                                        removePhoto()
+                                (confirmation, which) -> removePhoto()
                         )
                         .create();
 
@@ -1015,8 +1001,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         File photoFile = getProfilePhotoFile();
 
-        if (!photoFile.exists() ||
-                photoFile.delete()) {
+        if (!photoFile.exists() || photoFile.delete()) {
 
             updateAvatar();
 
@@ -1036,28 +1021,17 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    // =====================================
     // FITNESS PROGRESS
-    // =====================================
 
     private void updateProgress() {
 
-        int totalXp = Math.max(
-                0,
+        long totalXp = Math.max(
+                0L,
                 DailyQuestProgress.getTotalXp(this)
         );
 
-        int level = 1;
-        int remainingXp = totalXp;
-        int xpCap = 100;
-
-        while (remainingXp >= xpCap &&
-                level < 10) {
-
-            remainingXp -= xpCap;
-            level++;
-            xpCap += xpCap / 3;
-        }
+        LevelManager.LevelProgress progress =
+                LevelManager.calculate(totalXp);
 
         TextView levelText =
                 findViewById(R.id.profileLevelText);
@@ -1065,24 +1039,39 @@ public class ProfileActivity extends AppCompatActivity {
         TextView xpText =
                 findViewById(R.id.profileXpText);
 
-        levelText.setText("Level " + level);
-        xpText.setText(totalXp + " XP");
-    }
+        TextView titleText =
+                findViewById(R.id.profileTitleText);
 
-    // =====================================
+        // Display current level.
+
+        levelText.setText(
+                "Level " + progress.level
+        );
+
+        // Display total lifetime XP.
+
+        xpText.setText(
+                totalXp + " XP"
+        );
+
+        // Display unlocked title.
+
+        titleText.setText(
+                progress.title
+        );
+    }
     // LOGOUT PLACEHOLDER
-    // =====================================
 
     private void showLogoutNotice() {
 
         new AlertDialog.Builder(this)
                 .setTitle("Log Out")
                 .setMessage(
-                        "Account login has not been " +
-                                "implemented yet. Your profile " +
-                                "and workout progress are " +
-                                "stored locally and will not " +
-                                "be deleted."
+                        "Account login has not been "
+                                + "implemented yet. Your profile "
+                                + "and workout progress are "
+                                + "stored locally and will not "
+                                + "be deleted."
                 )
                 .setPositiveButton(
                         "OK",
@@ -1091,9 +1080,7 @@ public class ProfileActivity extends AppCompatActivity {
                 .show();
     }
 
-    // =====================================
     // WINDOW INSETS
-    // =====================================
 
     private void setupWindowInsets() {
 

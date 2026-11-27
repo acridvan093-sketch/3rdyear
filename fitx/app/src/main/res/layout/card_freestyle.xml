@@ -66,7 +66,7 @@
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <!-- PUSH-UPS -->
+            <!-- DYNAMIC PUSH-UP VARIATION -->
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -78,6 +78,7 @@
                 android:padding="5dp">
 
                 <TextView
+                    android:id="@+id/freestylePushupLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"

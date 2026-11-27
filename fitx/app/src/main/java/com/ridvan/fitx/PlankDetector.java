@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.util.Log;
@@ -12,59 +11,63 @@ public class PlankDetector {
 
     private static final String TAG = "FitXPlank";
 
-    // Testing target.
     public static final int TARGET_SECONDS = 10;
-    private boolean unlimitedMode = false;
-
-    public void setUnlimitedMode(boolean enabled) {
-        unlimitedMode = enabled;
-    }
 
     private static final long TARGET_MS =
             TARGET_SECONDS * 1000L;
 
-    // Body alignment:
-    // Left shoulder -> left hip -> left knee.
-    private static final double MIN_BODY_ANGLE = 155;
+    private boolean unlimitedMode = false;
+// Body alignment.
 
-    // Forearm support:
-    // Left shoulder -> left elbow -> left wrist.
-    private static final double MIN_ELBOW_ANGLE = 60;
-    private static final double MAX_ELBOW_ANGLE = 135;
+    private static final double MIN_BODY_ANGLE = 145.0;
 
-    // Helps distinguish plank from standing.
-    private static final double MIN_SHOULDER_ANGLE = 50;
-    private static final double MAX_SHOULDER_ANGLE = 145;
+    private static final double MIN_KNEE_ANGLE = 155.0;
 
-    // Require a stable position to start.
-    private static final long START_HOLD_MS = 1200;
+// Forearm support.
 
-    // Require stability before resuming.
-    private static final long RESUME_HOLD_MS = 600;
+    private static final double MIN_ELBOW_ANGLE = 55.0;
+    private static final double MAX_ELBOW_ANGLE = 145.0;
 
-    // Prevent counting large gaps between frames.
-    private static final long MAX_FRAME_DELTA_MS = 250;
+// Shoulder position.
 
-    private static final long DEBUG_INTERVAL_MS = 500;
+    private static final double MIN_SHOULDER_ANGLE = 45.0;
+    private static final double MAX_SHOULDER_ANGLE = 150.0;
 
-    // Required five anatomical left-side landmarks.
+// Sideways body position.
+
+    private static final double MIN_HORIZONTAL_RATIO = 0.80;
+
+// Readiness and timing.
+
+    private static final long START_HOLD_MS = 700L;
+    private static final long RESUME_HOLD_MS = 400L;
+    private static final long MAX_FRAME_DELTA_MS = 500L;
+
+    private static final long DEBUG_INTERVAL_MS = 500L;
+
+    // Six anatomical left-side landmarks.
+
     private static final int[] REQUIRED_LANDMARKS = {
-            11, 13, 15, 23, 25
+            11, 13, 15, 23, 25, 27
     };
 
-    private long elapsedValidMs = 0;
+    private long elapsedValidMs = 0L;
 
-    private long validSince = 0;
-    private long lastFrameAt = 0;
-    private long lastDebugAt = 0;
+    private long validSince = 0L;
+    private long lastFrameAt = 0L;
+    private long lastDebugAt = 0L;
 
     private boolean running = false;
     private boolean everStarted = false;
     private boolean completed = false;
 
-    // -----------------------------------------
-    // RESULT CLASS
-    // -----------------------------------------
+    public void setUnlimitedMode(boolean enabled) {
+        unlimitedMode = enabled;
+    }
+
+    // =====================================
+    // RESULT
+    // =====================================
 
     public static class Result {
 
@@ -92,34 +95,33 @@ public class PlankDetector {
         }
     }
 
-    // -----------------------------------------
+    // =====================================
     // MAIN PLANK DETECTION
-    // -----------------------------------------
+    // =====================================
 
     public Result update(
             List<NormalizedLandmark> landmarks,
             long now) {
 
+        boolean bodyVisible =
+                hasRequiredLandmarks(landmarks);
+
         if (completed) {
+
             return makeResult(
-                    landmarks != null &&
-                            !landmarks.isEmpty(),
-                    true,
+                    bodyVisible,
+                    bodyVisible,
                     false
             );
         }
 
-        boolean bodyVisible =
-                landmarks != null &&
-                        !landmarks.isEmpty();
-
         boolean goodForm = false;
 
-        // -------------------------------------
-        // VALIDATE FIVE LANDMARKS
-        // -------------------------------------
+        // =================================
+        // SIX-LANDMARK POSTURE VALIDATION
+        // =================================
 
-        if (hasRequiredLandmarks(landmarks)) {
+        if (bodyVisible) {
 
             NormalizedLandmark shoulder =
                     landmarks.get(11);
@@ -136,10 +138,10 @@ public class PlankDetector {
             NormalizedLandmark knee =
                     landmarks.get(25);
 
-            // ---------------------------------
-            // BODY ALIGNMENT
-            // Shoulder - Hip - Knee
-            // ---------------------------------
+            NormalizedLandmark ankle =
+                    landmarks.get(27);
+
+            // Shoulder - Hip - Knee.
 
             double bodyAngle =
                     PoseMath.calculateAngle(
@@ -148,10 +150,16 @@ public class PlankDetector {
                             knee
                     );
 
-            // ---------------------------------
-            // FOREARM POSITION
-            // Shoulder - Elbow - Wrist
-            // ---------------------------------
+            // Hip - Knee - Ankle.
+
+            double kneeAngle =
+                    PoseMath.calculateAngle(
+                            hip,
+                            knee,
+                            ankle
+                    );
+
+            // Shoulder - Elbow - Wrist.
 
             double elbowAngle =
                     PoseMath.calculateAngle(
@@ -160,10 +168,7 @@ public class PlankDetector {
                             wrist
                     );
 
-            // ---------------------------------
-            // SHOULDER POSITION
-            // Elbow - Shoulder - Hip
-            // ---------------------------------
+            // Elbow - Shoulder - Hip.
 
             double shoulderAngle =
                     PoseMath.calculateAngle(
@@ -172,28 +177,69 @@ public class PlankDetector {
                             hip
                     );
 
-            // ---------------------------------
-            // CORRECT PLANK POSITION
-            // ---------------------------------
+            // The complete body must extend
+            // approximately sideways.
+
+            double horizontalDistance =
+                    Math.abs(
+                            ankle.x() - shoulder.x()
+                    );
+
+            double verticalDistance =
+                    Math.abs(
+                            ankle.y() - shoulder.y()
+                    );
+
+            boolean horizontalBody =
+                    horizontalDistance >=
+                            verticalDistance *
+                                    MIN_HORIZONTAL_RATIO;
+
+            double torsoLength = Math.hypot(
+                    shoulder.x() - hip.x(),
+                    shoulder.y() - hip.y()
+            );
+
+            double thighLength = Math.hypot(
+                    hip.x() - knee.x(),
+                    hip.y() - knee.y()
+            );
+
+            double lowerLegLength = Math.hypot(
+                    knee.x() - ankle.x(),
+                    knee.y() - ankle.y()
+            );
+
+            boolean validBodyLength =
+                    torsoLength >= 0.04 &&
+                            thighLength >= 0.015 &&
+                            lowerLegLength >= 0.015;
+
+            // =================================
+            // COMPLETE PLANK FORM
+            // =================================
 
             goodForm =
                     Double.isFinite(bodyAngle) &&
+                            Double.isFinite(kneeAngle) &&
                             Double.isFinite(elbowAngle) &&
                             Double.isFinite(shoulderAngle) &&
 
                             bodyAngle >= MIN_BODY_ANGLE &&
 
+                            kneeAngle >= MIN_KNEE_ANGLE &&
+
                             elbowAngle >= MIN_ELBOW_ANGLE &&
                             elbowAngle <= MAX_ELBOW_ANGLE &&
 
-                            shoulderAngle >=
-                                    MIN_SHOULDER_ANGLE &&
-                            shoulderAngle <=
-                                    MAX_SHOULDER_ANGLE;
+                            shoulderAngle >= MIN_SHOULDER_ANGLE &&
+                            shoulderAngle <= MAX_SHOULDER_ANGLE &&
 
-            // ---------------------------------
-            // DEBUG LOGGING
-            // ---------------------------------
+                            horizontalBody &&
+
+                            validBodyLength;
+
+            // Debug information for calibration.
 
             if (now - lastDebugAt >=
                     DEBUG_INTERVAL_MS) {
@@ -204,39 +250,44 @@ public class PlankDetector {
                         TAG,
                         String.format(
                                 Locale.US,
-                                "body=%.1f elbow=%.1f " +
-                                        "shoulder=%.1f good=%b " +
-                                        "running=%b time=%d/%d",
+
+                                "hip=%.1f knee=%.1f " +
+                                        "elbow=%.1f shoulder=%.1f " +
+                                        "horizontal=%b good=%b " +
+                                        "running=%b time=%ds",
+
                                 bodyAngle,
+                                kneeAngle,
                                 elbowAngle,
                                 shoulderAngle,
+                                horizontalBody,
                                 goodForm,
                                 running,
-                                elapsedValidMs / 1000L,
-                                TARGET_SECONDS
+                                elapsedValidMs / 1000L
                         )
                 );
             }
         }
 
-        // -----------------------------------------
-        // INVALID POSITION OR TRACKING LOST
-        // -----------------------------------------
+        // =================================
+        // INCORRECT FORM OR TRACKING LOSS
+        // =================================
 
         if (!goodForm) {
 
             if (running) {
+
                 Log.i(TAG, "PLANK_PAUSED");
             }
 
-            // Stop immediately.
             running = false;
 
-            // Reset only the stability timer.
-            validSince = 0;
-            lastFrameAt = 0;
+            validSince = 0L;
 
-            // Keep elapsedValidMs unchanged.
+            lastFrameAt = 0L;
+
+            // Preserve previously verified time.
+
             return makeResult(
                     bodyVisible,
                     false,
@@ -244,19 +295,22 @@ public class PlankDetector {
             );
         }
 
-        // -----------------------------------------
-        // INITIAL START / RESUME
-        // -----------------------------------------
+        // =================================
+        // INITIAL READINESS / RECOVERY
+        // =================================
 
         if (!running) {
 
-            if (validSince == 0) {
+            if (validSince == 0L) {
+
                 validSince = now;
             }
 
             long requiredHold =
                     everStarted
+
                             ? RESUME_HOLD_MS
+
                             : START_HOLD_MS;
 
             boolean startedNow = false;
@@ -268,6 +322,7 @@ public class PlankDetector {
                 if (!everStarted) {
 
                     everStarted = true;
+
                     startedNow = true;
 
                     Log.i(TAG, "PLANK_STARTED");
@@ -277,11 +332,11 @@ public class PlankDetector {
                     Log.i(TAG, "PLANK_RESUMED");
                 }
 
-                validSince = 0;
+                validSince = 0L;
             }
 
-            // The initial confirmation period
-            // does not earn plank time.
+            // Preparation does not earn time.
+
             lastFrameAt = now;
 
             return makeResult(
@@ -291,33 +346,50 @@ public class PlankDetector {
             );
         }
 
-        // -----------------------------------------
-        // COUNT VALID HOLDING TIME
-        // -----------------------------------------
+        // =================================
+        // COUNT VERIFIED HOLD TIME
+        // =================================
 
-        long delta = now - lastFrameAt;
+        long delta =
+                now - lastFrameAt;
 
-        if (delta > 0) {
+        if (delta > MAX_FRAME_DELTA_MS) {
 
-            // Never count an unexpectedly large
-            // gap between camera frames.
-            elapsedValidMs += Math.min(
-                    delta,
-                    MAX_FRAME_DELTA_MS
+            // A long interruption requires
+            // readiness confirmation again.
+
+            running = false;
+
+            validSince = now;
+
+            lastFrameAt = now;
+
+            return makeResult(
+                    true,
+                    true,
+                    false
             );
+        }
+
+        if (delta > 0L) {
+
+            elapsedValidMs += delta;
         }
 
         lastFrameAt = now;
 
-        // -----------------------------------------
-        // CHECK COMPLETION
-        // -----------------------------------------
+        // =================================
+        // TARGET COMPLETION
+        // =================================
 
-        if (!unlimitedMode && elapsedValidMs >= TARGET_MS) {
+        if (!unlimitedMode &&
+
+                elapsedValidMs >= TARGET_MS) {
 
             elapsedValidMs = TARGET_MS;
 
             completed = true;
+
             running = false;
 
             Log.i(TAG, "PLANK_COMPLETED");
@@ -330,15 +402,16 @@ public class PlankDetector {
         );
     }
 
-    // -----------------------------------------
+    // =====================================
     // LANDMARK VALIDATION
-    // -----------------------------------------
+    // =====================================
 
     private boolean hasRequiredLandmarks(
             List<NormalizedLandmark> landmarks) {
 
         if (landmarks == null ||
-                landmarks.size() <= 25) {
+
+                landmarks.size() <= 27) {
 
             return false;
         }
@@ -349,16 +422,26 @@ public class PlankDetector {
                     landmarks.get(index);
 
             if (!Float.isFinite(point.x()) ||
+
                     !Float.isFinite(point.y())) {
 
                 return false;
             }
 
-            // Allow a little edge tolerance.
-            if (point.x() < -0.05f ||
-                    point.x() > 1.05f ||
-                    point.y() < -0.05f ||
-                    point.y() > 1.05f) {
+            if (point.x() < 0.02f ||
+
+                    point.x() > 0.98f ||
+
+                    point.y() < 0.02f ||
+
+                    point.y() > 0.98f) {
+
+                return false;
+            }
+
+            if (point.visibility().isPresent() &&
+
+                    point.visibility().get() < 0.50f) {
 
                 return false;
             }
@@ -367,9 +450,9 @@ public class PlankDetector {
         return true;
     }
 
-    // -----------------------------------------
-    // RETURN CURRENT RESULT
-    // -----------------------------------------
+    // =====================================
+    // RESULT
+    // =====================================
 
     private Result makeResult(
             boolean bodyVisible,
@@ -377,29 +460,39 @@ public class PlankDetector {
             boolean startedNow) {
 
         return new Result(
+
                 (int) (elapsedValidMs / 1000L),
+
                 bodyVisible,
+
                 goodForm,
+
                 running,
+
                 startedNow,
+
                 completed
         );
     }
 
-    // -----------------------------------------
-    // RESET PLANK
-    // -----------------------------------------
+    // =====================================
+    // RESET
+    // =====================================
 
     public void reset() {
 
-        elapsedValidMs = 0;
+        elapsedValidMs = 0L;
 
-        validSince = 0;
-        lastFrameAt = 0;
-        lastDebugAt = 0;
+        validSince = 0L;
+
+        lastFrameAt = 0L;
+
+        lastDebugAt = 0L;
 
         running = false;
+
         everStarted = false;
+
         completed = false;
 
         Log.i(TAG, "PLANK_RESET");

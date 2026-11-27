@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -24,16 +23,20 @@ public class SkeletonOverlayView extends View {
     private List<NormalizedLandmark> landmarks;
 
     private boolean correctForm = false;
+
     private boolean leftSideOnly = false;
+
     private boolean plankMode = false;
 
-    private int displayRotation = Surface.ROTATION_0;
+    private int displayRotation =
+            Surface.ROTATION_0;
 
-    // -----------------------------------------
+    // =====================================
     // SQUAT LANDMARKS
-    // -----------------------------------------
+    // =====================================
 
     private static final int[] SQUAT_POINTS = {
+
             11, 12,
             23, 24,
             25, 26,
@@ -41,6 +44,7 @@ public class SkeletonOverlayView extends View {
     };
 
     private static final int[][] SQUAT_LINKS = {
+
             {11, 12},
             {11, 23},
             {12, 24},
@@ -51,28 +55,32 @@ public class SkeletonOverlayView extends View {
             {26, 28}
     };
 
-    // -----------------------------------------
+    // =====================================
     // PUSH-UP AND PLANK LANDMARKS
-    // Same five anatomical left-side joints.
-    // -----------------------------------------
+    // =====================================
 
     private static final int[] LEFT_POINTS = {
-            11, 13, 15, 23, 25
+
+            11, 13, 15, 23, 25, 27
     };
 
     private static final int[][] LEFT_LINKS = {
+
             {11, 13},
             {13, 15},
             {11, 23},
-            {23, 25}
+            {23, 25},
+            {25, 27}
     };
 
-    // -----------------------------------------
+    // =====================================
     // CONSTRUCTORS
-    // -----------------------------------------
+    // =====================================
 
     public SkeletonOverlayView(Context context) {
+
         super(context);
+
         init();
     }
 
@@ -81,6 +89,7 @@ public class SkeletonOverlayView extends View {
             AttributeSet attrs) {
 
         super(context, attrs);
+
         init();
     }
 
@@ -90,81 +99,76 @@ public class SkeletonOverlayView extends View {
             int defStyleAttr) {
 
         super(context, attrs, defStyleAttr);
+
         init();
     }
-
-    // -----------------------------------------
-    // INITIALIZATION
-    // -----------------------------------------
 
     private void init() {
 
         dot.setStyle(Paint.Style.FILL);
 
         line.setStyle(Paint.Style.STROKE);
+
         line.setStrokeWidth(8f);
+
         line.setStrokeCap(Paint.Cap.ROUND);
     }
 
-    // -----------------------------------------
+    // =====================================
     // SET LANDMARKS
-    // -----------------------------------------
+    // =====================================
 
     public void setLandmarks(
             List<NormalizedLandmark> newLandmarks) {
 
         landmarks = newLandmarks;
+
         postInvalidate();
     }
 
-    // -----------------------------------------
-    // COLOR CONTROL
-    // -----------------------------------------
+    // =====================================
+    // COLOR
+    // =====================================
 
     public void setCorrectForm(boolean correct) {
 
         correctForm = correct;
+
         postInvalidate();
     }
 
-    // -----------------------------------------
-    // PUSH-UP DISPLAY MODE
-    // -----------------------------------------
+    // =====================================
+    // EXERCISE DISPLAY MODES
+    // =====================================
 
     public void setLeftSideOnly(boolean enabled) {
 
         leftSideOnly = enabled;
+
         postInvalidate();
     }
-
-    // -----------------------------------------
-    // PLANK DISPLAY MODE
-    // -----------------------------------------
 
     public void setPlankMode(boolean enabled) {
 
         plankMode = enabled;
+
         postInvalidate();
     }
 
-    // -----------------------------------------
-    // EXISTING COMPATIBILITY METHOD
-    // -----------------------------------------
-
-
-    // -----------------------------------------
-    // DISPLAY ROTATION
-    // -----------------------------------------
+    // =====================================
+    // ROTATION
+    // =====================================
 
     public void setDisplayRotation(int rotation) {
 
         displayRotation = rotation;
+
         postInvalidate();
     }
 
-    // -----------------------------------------
+    // =====================================
     // DRAW SKELETON
-    // -----------------------------------------
+    // =====================================
 
     @Override
     protected void onDraw(Canvas canvas) {
@@ -172,53 +176,50 @@ public class SkeletonOverlayView extends View {
         super.onDraw(canvas);
 
         if (landmarks == null ||
+
                 landmarks.isEmpty()) {
+
             return;
         }
 
-        int color = correctForm
-                ? Color.GREEN
-                : Color.RED;
+        int color =
+                correctForm
+
+                        ? Color.GREEN
+
+                        : Color.RED;
 
         dot.setColor(color);
+
         line.setColor(color);
 
-        if (plankMode) {
-
-            // Plank uses the same five landmarks
-            // as push-ups.
+        if (plankMode || leftSideOnly) {
 
             drawSkeleton(
+
                     canvas,
+
                     LEFT_LINKS,
-                    LEFT_POINTS
-            );
 
-        } else if (leftSideOnly) {
-
-            // Push-up skeleton.
-
-            drawSkeleton(
-                    canvas,
-                    LEFT_LINKS,
                     LEFT_POINTS
             );
 
         } else {
 
-            // Squat skeleton.
-
             drawSkeleton(
+
                     canvas,
+
                     SQUAT_LINKS,
+
                     SQUAT_POINTS
             );
         }
     }
 
-    // -----------------------------------------
+    // =====================================
     // SHARED DRAWING FUNCTION
-    // -----------------------------------------
+    // =====================================
 
     private void drawSkeleton(
             Canvas canvas,
@@ -228,8 +229,11 @@ public class SkeletonOverlayView extends View {
         for (int[] link : links) {
 
             drawSegment(
+
                     canvas,
+
                     link[0],
+
                     link[1]
             );
         }
@@ -237,96 +241,104 @@ public class SkeletonOverlayView extends View {
         for (int index : points) {
 
             if (!valid(index)) {
+
                 continue;
             }
 
-            NormalizedLandmark p =
+            NormalizedLandmark point =
                     landmarks.get(index);
 
             canvas.drawCircle(
-                    mapX(p),
-                    mapY(p),
+
+                    mapX(point),
+
+                    mapY(point),
+
                     12f,
+
                     dot
             );
         }
     }
 
-    // -----------------------------------------
-    // X COORDINATE MAPPING
-    // Existing working camera mapping.
-    // -----------------------------------------
+    // =====================================
+    // EXISTING X COORDINATE MAPPING
+    // =====================================
 
-    private float mapX(NormalizedLandmark p) {
-
-        switch (displayRotation) {
-
-            case Surface.ROTATION_90:
-
-                return (1f - p.x()) * getWidth();
-
-            case Surface.ROTATION_270:
-
-                return p.x() * getWidth();
-
-            case Surface.ROTATION_180:
-
-                return p.y() * getWidth();
-
-            default:
-
-                return (1f - p.y()) * getWidth();
-        }
-    }
-
-    // -----------------------------------------
-    // Y COORDINATE MAPPING
-    // -----------------------------------------
-
-    private float mapY(NormalizedLandmark p) {
+    private float mapX(NormalizedLandmark point) {
 
         switch (displayRotation) {
 
             case Surface.ROTATION_90:
 
-                return p.y() * getHeight();
+                return (1f - point.x()) * getWidth();
 
             case Surface.ROTATION_270:
 
-                return (1f - p.y()) * getHeight();
+                return point.x() * getWidth();
 
             case Surface.ROTATION_180:
 
-                return p.x() * getHeight();
+                return point.y() * getWidth();
 
             default:
 
-                return (1f - p.x()) * getHeight();
+                return (1f - point.y()) * getWidth();
         }
     }
 
-    // -----------------------------------------
-    // LANDMARK VALIDATION
-    // -----------------------------------------
+    // =====================================
+    // EXISTING Y COORDINATE MAPPING
+    // =====================================
+
+    private float mapY(NormalizedLandmark point) {
+
+        switch (displayRotation) {
+
+            case Surface.ROTATION_90:
+
+                return point.y() * getHeight();
+
+            case Surface.ROTATION_270:
+
+                return (1f - point.y()) * getHeight();
+
+            case Surface.ROTATION_180:
+
+                return point.x() * getHeight();
+
+            default:
+
+                return (1f - point.x()) * getHeight();
+        }
+    }
+
+    // =====================================
+    // VALIDATE LANDMARK
+    // =====================================
 
     private boolean valid(int index) {
 
         if (landmarks == null ||
+
                 index < 0 ||
+
                 index >= landmarks.size()) {
+
             return false;
         }
 
-        NormalizedLandmark p =
+        NormalizedLandmark point =
                 landmarks.get(index);
 
-        return Float.isFinite(p.x()) &&
-                Float.isFinite(p.y());
+        return Float.isFinite(point.x()) &&
+
+                Float.isFinite(point.y());
     }
 
-    // -----------------------------------------
-    // DRAW CONNECTIONS
-    // -----------------------------------------
+    // =====================================
+    // DRAW CONNECTION
+    // =====================================
 
     private void drawSegment(
             Canvas canvas,
@@ -334,7 +346,9 @@ public class SkeletonOverlayView extends View {
             int endIndex) {
 
         if (!valid(startIndex) ||
+
                 !valid(endIndex)) {
+
             return;
         }
 
@@ -345,10 +359,15 @@ public class SkeletonOverlayView extends View {
                 landmarks.get(endIndex);
 
         canvas.drawLine(
+
                 mapX(start),
+
                 mapY(start),
+
                 mapX(end),
+
                 mapY(end),
+
                 line
         );
     }

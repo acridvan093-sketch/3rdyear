@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -37,9 +38,9 @@
                     android:text="‹"
                     android:textSize="36sp"
                     android:textColor="@color/fitx_text_primary"
-                    android:contentDescription="Back to Settings"
                     android:clickable="true"
-                    android:focusable="true" />
+                    android:focusable="true"
+                    android:contentDescription="Back to Settings" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -52,7 +53,7 @@
 
             </LinearLayout>
 
-            <!-- WORKOUT SECTION -->
+            <!-- WORKOUT SETTINGS -->
 
             <TextView
                 android:layout_width="match_parent"
@@ -64,7 +65,7 @@
                 android:textStyle="bold"
                 android:letterSpacing="0.12" />
 
-            <!-- REST DURATION CARD -->
+            <!-- REST DURATION -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -86,7 +87,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Rest time between exercises"
+                    android:text="Rest time between sets and exercises"
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="13sp" />
 
@@ -101,7 +102,6 @@
                         android:id="@+id/radioRest15"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:gravity="center_vertical"
                         android:text="15 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
@@ -111,7 +111,6 @@
                         android:id="@+id/radioRest20"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:gravity="center_vertical"
                         android:text="20 seconds (Default)"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
@@ -121,7 +120,6 @@
                         android:id="@+id/radioRest30"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:gravity="center_vertical"
                         android:text="30 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
@@ -131,7 +129,6 @@
                         android:id="@+id/radioRest45"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:gravity="center_vertical"
                         android:text="45 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
@@ -141,15 +138,12 @@
                         android:id="@+id/radioRest60"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:gravity="center_vertical"
                         android:text="60 seconds"
                         android:textSize="16sp"
                         android:textColor="@color/fitx_text_primary"
                         app:buttonTint="@color/fitx_rest_radio_tint" />
 
                 </RadioGroup>
-
-                <!-- SELECTED REST DURATION -->
 
                 <TextView
                     android:id="@+id/restSelectionSummary"
@@ -163,7 +157,7 @@
 
             </LinearLayout>
 
-            <!-- FIXED REST RULE -->
+            <!-- MANDATORY REST INFORMATION -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -194,11 +188,516 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="Changes are saved automatically"
+                android:text="Rest duration changes are saved automatically"
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp" />
+
+            <!-- FITNESS EXPERIENCE -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:text="FITNESS EXPERIENCE"
+                android:textColor="@color/fitx_green"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <!-- SQUATS -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Squats"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:id="@+id/squatExperienceText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not set"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_green" />
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#405348" />
+
+                <!-- PUSH-UPS -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Push-ups"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:id="@+id/pushupExperienceText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not set"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_green" />
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#405348" />
+
+                <!-- PLANK -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Plank"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:id="@+id/plankExperienceText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not set"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_green" />
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#405348" />
+
+                <!-- REASSESS FITNESS -->
+
+                <LinearLayout
+                    android:id="@+id/reassessFitnessRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Reassess fitness ability"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_green" />
+
+                    <TextView
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="›"
+                        android:textSize="28sp"
+                        android:textColor="@color/fitx_green" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Update your assessment as your fitness improves."
+                android:textColor="@color/fitx_text_secondary"
+                android:textSize="12sp" />
+
+            <!-- PROGRESSION READINESS -->
+
+            <LinearLayout
+                android:id="@+id/readinessSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="EXERCISE PROGRESSION"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.12" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <!-- LEVEL 10 PUSH-UP TRANSITION -->
+
+                    <LinearLayout
+                        android:id="@+id/standardPushupReadinessRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Standard Push-ups"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Unlocked at Level 10"
+                            android:textColor="@color/fitx_green"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/standardPushupReady"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:minHeight="48dp"
+                            android:text="I can perform standard push-ups with correct form"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="14sp"
+                            android:buttonTint="@color/fitx_green" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Remain with your current variation if you are not ready."
+                            android:textColor="@color/fitx_text_secondary"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
+                    <!-- LEVEL 26 PLANK TRANSITION -->
+
+                    <LinearLayout
+                        android:id="@+id/advancedPlankReadinessRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Advanced Plank"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Unlocked at Level 26"
+                            android:textColor="@color/fitx_green"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/advancedPlankReady"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:minHeight="48dp"
+                            android:text="I can comfortably hold a plank for 60 seconds"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="14sp"
+                            android:buttonTint="@color/fitx_green" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Only enable this when you can maintain correct form throughout the hold."
+                            android:textColor="@color/fitx_text_secondary"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Readiness changes apply to your next unlocked workout."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <!-- MAINTENANCE TARGETS -->
+
+            <LinearLayout
+                android:id="@+id/maintenanceTargetsSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="MAINTENANCE MODE"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.12" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Daily Exercise Targets"
+                        android:textColor="@color/fitx_text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:text="Maintain your fitness at a sustainable pace."
+                        android:textColor="@color/fitx_text_secondary"
+                        android:textSize="13sp" />
+
+                    <!-- SQUAT TARGET -->
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="72dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Squats"
+                                android:textColor="@color/fitx_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Maximum 100 reps"
+                                android:textColor="@color/fitx_text_secondary"
+                                android:textSize="12sp" />
+
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/maintenanceSquatInput"
+                            android:layout_width="88dp"
+                            android:layout_height="48dp"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:textColor="@color/fitx_green"
+                            android:textSize="18sp"
+                            android:backgroundTint="@color/fitx_green"
+                            android:contentDescription="Daily squat target" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#405348" />
+
+                    <!-- PUSH-UP TARGET -->
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="72dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Push-ups"
+                                android:textColor="@color/fitx_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Maximum 100 reps"
+                                android:textColor="@color/fitx_text_secondary"
+                                android:textSize="12sp" />
+
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/maintenancePushupInput"
+                            android:layout_width="88dp"
+                            android:layout_height="48dp"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:textColor="@color/fitx_green"
+                            android:textSize="18sp"
+                            android:backgroundTint="@color/fitx_green"
+                            android:contentDescription="Daily push-up target" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#405348" />
+
+                    <!-- PLANK TARGET -->
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="72dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Plank"
+                                android:textColor="@color/fitx_text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Maximum 180 seconds"
+                                android:textColor="@color/fitx_text_secondary"
+                                android:textSize="12sp" />
+
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/maintenancePlankInput"
+                            android:layout_width="88dp"
+                            android:layout_height="48dp"
+                            android:gravity="center"
+                            android:inputType="number"
+                            android:maxLength="3"
+                            android:textColor="@color/fitx_green"
+                            android:textSize="18sp"
+                            android:backgroundTint="@color/fitx_green"
+                            android:contentDescription="Daily plank target in seconds" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/maintenanceTargetsHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textColor="@color/fitx_text_secondary"
+                        android:textSize="12sp"
+                        android:lineSpacingExtra="2dp" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/saveMaintenanceTargets"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_fitx_green_button"
+                        android:backgroundTint="@null"
+                        app:backgroundTint="@null"
+                        android:text="Save Daily Targets"
+                        android:textAllCaps="false"
+                        android:textColor="@color/fitx_background"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+            </LinearLayout>
 
         </LinearLayout>
 

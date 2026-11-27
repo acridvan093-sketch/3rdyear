@@ -29,7 +29,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Choose Your Challenge"
-                android:textColor="@color/fitx_text_primary"
+                android:textColor="#FFFFFF"
+                android:alpha="1.0"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 

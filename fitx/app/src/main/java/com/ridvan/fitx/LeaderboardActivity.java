@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Intent;
@@ -129,14 +128,21 @@ public class LeaderboardActivity
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+
+        // Preserve seamless navigation transitions.
+
         if (Build.VERSION.SDK_INT >= 34) {
 
             overrideActivityTransition(
-                    OVERRIDE_TRANSITION_OPEN, 0, 0
+                    OVERRIDE_TRANSITION_OPEN,
+                    0,
+                    0
             );
 
             overrideActivityTransition(
-                    OVERRIDE_TRANSITION_CLOSE, 0, 0
+                    OVERRIDE_TRANSITION_CLOSE,
+                    0,
+                    0
             );
         }
 
@@ -203,17 +209,24 @@ public class LeaderboardActivity
     }
 
     // =====================================
-    // RECYCLER VIEW
+    // NAVIGATION TRANSITION
     // =====================================
+
     @Override
     public void finish() {
 
         super.finish();
 
         if (Build.VERSION.SDK_INT < 34) {
+
             overridePendingTransition(0, 0);
         }
     }
+
+    // =====================================
+    // RECYCLER VIEW
+    // =====================================
+
     private void setupRecyclerView() {
 
         recyclerView.setLayoutManager(
@@ -274,10 +287,12 @@ public class LeaderboardActivity
 
         if (Build.VERSION.SDK_INT
                 < Build.VERSION_CODES.N) {
+
             return;
         }
 
         if (registeredManager != null) {
+
             return;
         }
 
@@ -285,6 +300,7 @@ public class LeaderboardActivity
                 NetworkUtils.getManager(this);
 
         if (manager == null) {
+
             return;
         }
 
@@ -298,8 +314,8 @@ public class LeaderboardActivity
 
         } catch (RuntimeException ignored) {
 
-            // The periodic refresh still checks
-            // connectivity if registration fails.
+            // Periodic refresh remains active
+            // if network registration fails.
         }
     }
 
@@ -471,7 +487,7 @@ public class LeaderboardActivity
     }
 
     // =====================================
-    // REFRESH WEEKLY RANKINGS
+    // REFRESH WEEKLY TROPHY RANKINGS
     // =====================================
 
     private void refreshRankings() {
@@ -490,8 +506,20 @@ public class LeaderboardActivity
                         this
                 );
 
-        int weeklyXp =
-                DailyQuestProgress.getWeeklyXp(this);
+        // Retrieve the current week's trophy points.
+
+        int weeklyTrophyPoints =
+                TrophyManager.getWeeklyTrophyPoints(
+                        this,
+                        today
+                );
+
+        // Retrieve the current lifetime level.
+
+        long level =
+                LevelManager.calculate(
+                        DailyQuestProgress.getTotalXp(this)
+                ).level;
 
         String dateKey =
                 new SimpleDateFormat(
@@ -503,7 +531,8 @@ public class LeaderboardActivity
                 dateKey + "|"
                         + username + "|"
                         + avatarId + "|"
-                        + weeklyXp;
+                        + weeklyTrophyPoints + "|"
+                        + level;
 
         // Avoid rebuilding the list every two seconds
         // unless something has actually changed.
@@ -534,11 +563,12 @@ public class LeaderboardActivity
 
         // =====================================
         // DEMO DATA
-        // Replace this with backend results later.
         // =====================================
 
         List<LeaderboardEntry> entries =
                 createDemoEntries(daysThisWeek);
+
+        // Add the actual local user.
 
         if (validUsername) {
 
@@ -547,27 +577,33 @@ public class LeaderboardActivity
                             "local_user",
                             username,
                             avatarId,
-                            weeklyXp,
+                            weeklyTrophyPoints,
+                            level,
                             0,
                             true
                     )
             );
         }
 
-        // Highest weekly XP first.
-        // Stable user ID is the demo tie-breaker.
+        // =====================================
+        // SORT BY WEEKLY TROPHIES
+        // =====================================
 
         entries.sort((first, second) -> {
 
-            int xpComparison =
+            int trophyComparison =
                     Integer.compare(
-                            second.weeklyXp,
-                            first.weeklyXp
+                            second.weeklyTrophyPoints,
+                            first.weeklyTrophyPoints
                     );
 
-            if (xpComparison != 0) {
-                return xpComparison;
+            if (trophyComparison != 0) {
+
+                return trophyComparison;
             }
+
+            // Stable demo tie-breaker.
+            // Lifetime level does not influence rank.
 
             return first.userId.compareTo(
                     second.userId
@@ -592,6 +628,10 @@ public class LeaderboardActivity
             }
         }
 
+        // =====================================
+        // FLOATING PERSONAL RANKING
+        // =====================================
+
         pinnedRanking.setVisibility(View.INVISIBLE);
 
         if (currentUserEntry != null) {
@@ -601,8 +641,7 @@ public class LeaderboardActivity
                     currentUserEntry
             );
 
-            // Keep space for the floating row so
-            // it cannot cover another ranking.
+            // Reserve space for the floating row.
 
             recyclerView.setPadding(
                     0,
@@ -667,6 +706,8 @@ public class LeaderboardActivity
 
         for (int i = 0; i < names.length; i++) {
 
+            // Simulated Daily Quest completions.
+
             int completedDays =
                     Math.max(
                             0,
@@ -679,9 +720,42 @@ public class LeaderboardActivity
                             completedDays - (i % 3)
                     );
 
-            int xp =
-                    completedDays * 20
-                            + onTimeDays * 5;
+            int outsideDays =
+                    completedDays - onTimeDays;
+
+            // On-time quest = 2 points.
+            // Outside schedule = 1 point.
+
+            int questPoints =
+                    onTimeDays *
+                            TrophyManager.ON_TIME_QUEST_POINTS
+
+                            + outsideDays *
+                            TrophyManager.OUTSIDE_QUEST_POINTS;
+
+            // Simulated Freestyle trophy days.
+            // Maximum one trophy per day.
+
+            int freestyleDays =
+                    Math.max(
+                            0,
+                            daysThisWeek - (i % 5)
+                    );
+
+            int freestylePoints =
+                    freestyleDays *
+                            TrophyManager.FREESTYLE_POINTS;
+
+            // Total weekly trophy points.
+
+            int totalTrophyPoints =
+                    questPoints + freestylePoints;
+
+            // Fictional lifetime level.
+            // Independent of the weekly trophy count.
+
+            long demoLevel =
+                    3L + ((i * 7L) % 47L);
 
             entries.add(
                     new LeaderboardEntry(
@@ -692,7 +766,8 @@ public class LeaderboardActivity
                             ),
                             names[i],
                             avatars[i % avatars.length],
-                            xp,
+                            totalTrophyPoints,
+                            demoLevel,
                             0,
                             false
                     )
@@ -730,10 +805,8 @@ public class LeaderboardActivity
         boolean inlineVisible =
                 isInlineRankingVisible(inlineView);
 
-        // If the user's natural ranking is visible,
-        // hide the floating duplicate.
-        //
-        // Otherwise, display it at the bottom.
+        // Hide the floating row whenever the user's
+        // natural ranking is visible.
 
         pinnedRanking.setVisibility(
                 inlineVisible
@@ -746,6 +819,7 @@ public class LeaderboardActivity
             View inlineView) {
 
         if (inlineView == null) {
+
             return false;
         }
 
@@ -825,12 +899,15 @@ public class LeaderboardActivity
                 findViewById(R.id.leaderboardText);
 
         homeIcon.setColorFilter(unselected);
+
         settingsIcon.setColorFilter(unselected);
 
         leaderboardIcon.setImageTintList(null);
+
         leaderboardIcon.setColorFilter(selected);
 
         homeText.setTextColor(unselected);
+
         settingsText.setTextColor(unselected);
 
         leaderboardText.setTextColor(selected);

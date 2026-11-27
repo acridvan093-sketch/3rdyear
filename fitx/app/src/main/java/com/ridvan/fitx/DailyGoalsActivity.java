@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.Manifest;
@@ -33,19 +32,21 @@ public class DailyGoalsActivity extends AppCompatActivity {
     private Button endTimeButton;
     private Button saveGoalsButton;
 
+    private View regularSchedulePanel;
+    private View maintenanceSchedulePanel;
+
     private TextView windowSummary;
     private TextView windowError;
     private TextView permissionStatus;
+    private TextView reminderDescription;
+    private TextView rewardDescription;
 
     private CheckBox remindersCheckBox;
 
     private TimePickerDialog activeTimePicker;
 
     private boolean lastEditAllowed;
-
-    // =====================================
-    // SCHEDULE RESTRICTION REFRESH
-    // =====================================
+    private boolean maintenanceMode;
 
     private final Handler uiHandler =
             new Handler(Looper.getMainLooper());
@@ -65,10 +66,6 @@ public class DailyGoalsActivity extends AppCompatActivity {
                 }
             };
 
-    // =====================================
-    // ACTIVITY INITIALIZATION
-    // =====================================
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
@@ -78,75 +75,70 @@ public class DailyGoalsActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_daily_goals);
 
-        startTimeButton = findViewById(
-                R.id.startTimeButton
-        );
+        startTimeButton =
+                findViewById(R.id.startTimeButton);
 
-        endTimeButton = findViewById(
-                R.id.endTimeButton
-        );
+        endTimeButton =
+                findViewById(R.id.endTimeButton);
 
-        saveGoalsButton = findViewById(
-                R.id.saveGoalsButton
-        );
+        saveGoalsButton =
+                findViewById(R.id.saveGoalsButton);
 
-        windowSummary = findViewById(
-                R.id.windowSummary
-        );
+        regularSchedulePanel =
+                findViewById(R.id.regularSchedulePanel);
 
-        windowError = findViewById(
-                R.id.windowError
-        );
+        maintenanceSchedulePanel =
+                findViewById(R.id.maintenanceSchedulePanel);
 
-        permissionStatus = findViewById(
-                R.id.notificationPermissionStatus
-        );
+        windowSummary =
+                findViewById(R.id.windowSummary);
 
-        remindersCheckBox = findViewById(
-                R.id.remindersCheckBox
-        );
+        windowError =
+                findViewById(R.id.windowError);
+
+        permissionStatus =
+                findViewById(R.id.notificationPermissionStatus);
+
+        reminderDescription =
+                findViewById(R.id.reminderDescription);
+
+        rewardDescription =
+                findViewById(R.id.rewardDescription);
+
+        remindersCheckBox =
+                findViewById(R.id.remindersCheckBox);
 
         findViewById(R.id.goalsBackButton)
                 .setOnClickListener(view -> finish());
 
-        // Load saved workout schedule.
+        maintenanceMode =
+                DailyGoalsPreferences.isMaintenanceMode(this);
 
         loadSavedWorkoutWindow();
 
-        // Load saved reminder preference.
+        lastEditAllowed =
+                DailyGoalsPreferences
+                        .canEditWorkoutWindow(this);
 
         remindersCheckBox.setChecked(
                 DailyGoalsPreferences
                         .areRemindersEnabled(this)
         );
 
-        lastEditAllowed =
-                DailyGoalsPreferences
-                        .canEditWorkoutWindow(this);
-
-        // Start time selector.
-
         startTimeButton.setOnClickListener(
                 view -> openTimePicker(true)
         );
-
-        // End time selector.
 
         endTimeButton.setOnClickListener(
                 view -> openTimePicker(false)
         );
 
-        // Save selected settings.
-
         saveGoalsButton.setOnClickListener(
                 view -> saveDailyGoals()
         );
 
-        // Update save button when reminder
-        // preference changes.
-
         remindersCheckBox.setOnCheckedChangeListener(
-                (buttonView, isChecked) ->
+                (buttonView, checked) ->
                         updateTimeDisplay()
         );
 
@@ -156,18 +148,26 @@ public class DailyGoalsActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // LOAD SAVED WORKOUT WINDOW
+    // LOAD SETTINGS
     // =====================================
 
     private void loadSavedWorkoutWindow() {
 
-        selectedStart =
-                DailyGoalsPreferences
-                        .getStartTime(this);
+        if (DailyGoalsPreferences
+                .hasConfiguredWorkoutWindow(this)) {
 
-        selectedEnd =
-                DailyGoalsPreferences
-                        .getEndTime(this);
+            selectedStart =
+                    DailyGoalsPreferences.getStartTime(this);
+
+            selectedEnd =
+                    DailyGoalsPreferences.getEndTime(this);
+
+        } else {
+
+            selectedStart = -1;
+
+            selectedEnd = -1;
+        }
     }
 
     // =====================================
@@ -176,22 +176,28 @@ public class DailyGoalsActivity extends AppCompatActivity {
 
     private void refreshScheduleRestriction() {
 
+        boolean newMaintenance =
+                DailyGoalsPreferences
+                        .isMaintenanceMode(this);
+
         boolean canEdit =
                 DailyGoalsPreferences
                         .canEditWorkoutWindow(this);
 
-        if (canEdit != lastEditAllowed) {
+        if (canEdit != lastEditAllowed ||
+
+                newMaintenance != maintenanceMode) {
 
             lastEditAllowed = canEdit;
 
-            // Discard unsaved schedule changes
-            // if the next Daily Quest has started.
+            maintenanceMode = newMaintenance;
 
             if (!canEdit) {
 
                 loadSavedWorkoutWindow();
 
                 if (activeTimePicker != null &&
+
                         activeTimePicker.isShowing()) {
 
                     activeTimePicker.dismiss();
@@ -203,78 +209,117 @@ public class DailyGoalsActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // FITX DESIGN 3 TIME PICKER
+    // TIME PICKER
     // =====================================
 
     private void openTimePicker(boolean isStart) {
-
-        // Prevent opening a time picker
-        // before today's quest is completed.
 
         if (!DailyGoalsPreferences
                 .canEditWorkoutWindow(this)) {
 
             showScheduleLockedMessage();
 
-            updateTimeDisplay();
+            return;
+        }
+
+        if (!isStart && selectedStart < 0) {
+
+            Toast.makeText(
+                    this,
+                    "Select your start time first.",
+                    Toast.LENGTH_SHORT
+            ).show();
 
             return;
         }
 
-        int selected = isStart
-                ? selectedStart
-                : selectedEnd;
+        int selected =
+                isStart ? selectedStart : selectedEnd;
 
-        int hour = selected / 60;
+        if (selected < 0) {
 
-        int minute = selected % 60;
+            if (isStart) {
 
-        activeTimePicker =
-                new TimePickerDialog(
+                java.util.Calendar now =
+                        java.util.Calendar.getInstance();
 
-                        this,
+                selected = Math.min(
 
-                        R.style.FitXTimePickerTheme,
+                        now.get(java.util.Calendar.HOUR_OF_DAY)
+                                * 60
 
-                        (picker, pickedHour, pickedMinute) -> {
+                                + now.get(java.util.Calendar.MINUTE),
 
-                            // Check again in case midnight
-                            // passed while the picker was open.
-
-                            if (!DailyGoalsPreferences
-                                    .canEditWorkoutWindow(this)) {
-
-                                loadSavedWorkoutWindow();
-
-                                showScheduleLockedMessage();
-
-                                updateTimeDisplay();
-
-                                return;
-                            }
-
-                            int newTime =
-                                    pickedHour * 60
-                                            + pickedMinute;
-
-                            if (isStart) {
-
-                                selectedStart = newTime;
-
-                            } else {
-
-                                selectedEnd = newTime;
-                            }
-
-                            updateTimeDisplay();
-                        },
-
-                        hour,
-
-                        minute,
-
-                        false
+                        1438
                 );
+
+            } else {
+
+                selected = Math.min(
+                        selectedStart + 60,
+                        1439
+                );
+            }
+        }
+
+        activeTimePicker = new TimePickerDialog(
+
+                this,
+
+                R.style.FitXTimePickerTheme,
+
+                (picker, hour, minute) -> {
+
+                    if (!DailyGoalsPreferences
+                            .canEditWorkoutWindow(this)) {
+
+                        loadSavedWorkoutWindow();
+
+                        showScheduleLockedMessage();
+
+                        updateTimeDisplay();
+
+                        return;
+                    }
+
+                    int time = hour * 60 + minute;
+
+                    if (isStart) {
+
+                        if (time >= 1439) {
+
+                            Toast.makeText(
+                                    this,
+                                    "Choose a start time before 11:59 PM.",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                            return;
+                        }
+
+                        selectedStart = time;
+
+                        if (!DailyGoalsPreferences.isValidWindow(
+                                selectedStart,
+                                selectedEnd)) {
+
+                            selectedEnd = -1;
+                        }
+
+                    } else {
+
+                        selectedEnd = time;
+                    }
+
+                    updateTimeDisplay();
+                },
+
+                selected / 60,
+
+                selected % 60,
+
+                false
+        );
 
         activeTimePicker.setOnDismissListener(
                 dialog -> activeTimePicker = null
@@ -282,33 +327,100 @@ public class DailyGoalsActivity extends AppCompatActivity {
 
         activeTimePicker.show();
     }
-
-    // =====================================
-    // SCHEDULE LOCKED MESSAGE
-    // =====================================
-
     private void showScheduleLockedMessage() {
 
         Toast.makeText(
+
                 this,
-                "Complete today's Daily Quest "
-                        + "to change your workout window.",
+
+                DailyGoalsPreferences
+                        .getWorkoutWindowEditHint(this),
+
                 Toast.LENGTH_SHORT
+
         ).show();
     }
 
     // =====================================
-    // UPDATE SELECTED TIMES
+    // DISPLAY SETTINGS
     // =====================================
 
     private void updateTimeDisplay() {
 
+        maintenanceMode =
+                DailyGoalsPreferences.isMaintenanceMode(this);
+
+        regularSchedulePanel.setVisibility(
+                maintenanceMode
+                        ? View.GONE
+                        : View.VISIBLE
+        );
+
+        maintenanceSchedulePanel.setVisibility(
+                maintenanceMode
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        boolean reminderChanged =
+                remindersCheckBox.isChecked()
+
+                        != DailyGoalsPreferences
+                        .areRemindersEnabled(this);
+
+        // =====================================
+        // MAINTENANCE MODE
+        // =====================================
+
+        if (maintenanceMode) {
+
+            reminderDescription.setText(
+
+                    "One optional daily reminder at "
+
+                            + DailyGoalsPreferences.formatTime(
+                            DailyGoalsPreferences
+                                    .getStartTime(this)
+                    )
+
+                            + ". You can complete your workout "
+                            + "at any time before midnight."
+            );
+
+            rewardDescription.setText(
+
+                    "Complete all daily targets: +25 XP and 1 trophy."
+
+                            + "\n\nPartial workouts save your progress "
+                            + "but do not award XP or trophies."
+
+                            + "\n\nDaily progress resets at midnight."
+            );
+
+            saveGoalsButton.setText(
+                    "Save Reminder Settings"
+            );
+
+            saveGoalsButton.setEnabled(reminderChanged);
+
+            saveGoalsButton.setAlpha(
+                    reminderChanged ? 1f : 0.5f
+            );
+
+            return;
+        }
+
+        // =====================================
+        // REGULAR DAILY QUEST
+        // =====================================
+
+        boolean configured =
+                DailyGoalsPreferences
+                        .hasConfiguredWorkoutWindow(this);
+
         boolean canEdit =
                 DailyGoalsPreferences
                         .canEditWorkoutWindow(this);
-
-        // Always display the saved schedule
-        // when editing is locked.
 
         if (!canEdit) {
 
@@ -316,32 +428,44 @@ public class DailyGoalsActivity extends AppCompatActivity {
         }
 
         startTimeButton.setText(
-                DailyGoalsPreferences.formatTime(
+
+                selectedStart < 0
+
+                        ? "Select start time"
+
+                        : DailyGoalsPreferences.formatTime(
                         selectedStart
                 )
         );
 
         endTimeButton.setText(
-                DailyGoalsPreferences.formatTime(
+
+                selectedEnd < 0
+
+                        ? "Select end time"
+
+                        : DailyGoalsPreferences.formatTime(
                         selectedEnd
                 )
         );
 
-        // Enable or disable time selectors.
-
         startTimeButton.setEnabled(canEdit);
 
-        endTimeButton.setEnabled(canEdit);
+        endTimeButton.setEnabled(
+                canEdit && selectedStart >= 0
+        );
 
         startTimeButton.setAlpha(
                 canEdit ? 1f : 0.5f
         );
 
         endTimeButton.setAlpha(
-                canEdit ? 1f : 0.5f
+                endTimeButton.isEnabled() ? 1f : 0.5f
         );
 
-        // Validate the maximum 5-hour window.
+        // =====================================
+        // VALIDATION
+        // =====================================
 
         boolean valid =
                 DailyGoalsPreferences.isValidWindow(
@@ -349,20 +473,8 @@ public class DailyGoalsActivity extends AppCompatActivity {
                         selectedEnd
                 );
 
-        // Check whether reminder preference
-        // has been changed.
-
-        boolean reminderChanged =
-                remindersCheckBox.isChecked()
-                        != DailyGoalsPreferences
-                        .areRemindersEnabled(this);
-
-        // While locked, allow saving only
-        // notification preference changes.
-
-        boolean canSave = canEdit
-                ? valid
-                : reminderChanged;
+        boolean canSave =
+                canEdit ? valid : reminderChanged;
 
         saveGoalsButton.setEnabled(canSave);
 
@@ -370,25 +482,36 @@ public class DailyGoalsActivity extends AppCompatActivity {
                 canSave ? 1f : 0.5f
         );
 
-        saveGoalsButton.setText(
-                canEdit
-                        ? "Save Changes"
-                        : "Save Reminder Settings"
-        );
+        if (!configured) {
 
-        // =====================================
-        // DISPLAY WORKOUT WINDOW
-        // =====================================
+            saveGoalsButton.setText(
+                    "Save Workout Schedule"
+            );
+
+        } else {
+
+            saveGoalsButton.setText(
+                    canEdit
+                            ? "Save Changes"
+                            : "Save Reminder Settings"
+            );
+        }
 
         if (valid) {
 
-            int duration =
-                    selectedEnd - selectedStart;
+            windowSummary.setText(
+
+                    "Workout window: "
+
+                            + DailyGoalsPreferences.formatDuration(
+                            selectedEnd - selectedStart
+                    )
+            );
+
+        } else if (selectedStart < 0 || selectedEnd < 0) {
 
             windowSummary.setText(
-                    "Workout window: "
-                            + DailyGoalsPreferences
-                            .formatDuration(duration)
+                    "Select your preferred workout times"
             );
 
         } else {
@@ -399,7 +522,7 @@ public class DailyGoalsActivity extends AppCompatActivity {
         }
 
         // =====================================
-        // DISPLAY LOCK HINT
+        // SCHEDULE STATUS MESSAGE
         // =====================================
 
         if (!canEdit) {
@@ -416,52 +539,95 @@ public class DailyGoalsActivity extends AppCompatActivity {
                     )
             );
 
-            windowError.setVisibility(View.VISIBLE);
-
-            return;
-        }
-
-        // =====================================
-        // DISPLAY VALIDATION ERROR
-        // =====================================
-
-        if (!valid) {
+        } else if (selectedStart < 0 || selectedEnd < 0) {
 
             windowError.setText(
+                    "Select both a start time and an end time."
+            );
+
+            windowError.setTextColor(
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_text_secondary
+                    )
+            );
+
+        } else if (!valid) {
+
+            windowError.setText(
+
                     "End time must be later than start time "
                             + "and no more than 5 hours after it."
             );
 
-            windowError.setTextColor(
-                    0xFFFF6B6B
+            windowError.setTextColor(0xFFFF6B6B);
+
+        } else if (!configured) {
+
+            windowError.setText(
+
+                    "Your first workout schedule "
+                            + "will apply immediately."
             );
 
-            windowError.setVisibility(View.VISIBLE);
+            windowError.setTextColor(
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_green
+                    )
+            );
 
-            return;
+        } else {
+
+            windowError.setText(
+
+                    "Schedule unlocked. Changes apply "
+                            + "to your next Daily Quest."
+            );
+
+            windowError.setTextColor(
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_green
+                    )
+            );
         }
 
         // =====================================
-        // DISPLAY UNLOCKED HINT
+        // REMINDER INFORMATION
         // =====================================
 
-        windowError.setText(
-                "Schedule unlocked. Changes apply "
-                        + "to your next Daily Quest."
+        reminderDescription.setText(
+
+                "• 15 minutes before your workout begins"
+
+                        + "\n\n• When your workout window starts"
+
+                        + "\n\n• 1 hour before your deadline "
+
+                        + "(for windows longer than 1 hour)"
         );
 
-        windowError.setTextColor(
-                ContextCompat.getColor(
-                        this,
-                        R.color.fitx_green
-                )
-        );
+        // =====================================
+        // REWARD INFORMATION
+        // =====================================
 
-        windowError.setVisibility(View.VISIBLE);
+        rewardDescription.setText(
+
+                "Within your time window: +25 XP and 1 trophy"
+
+                        + "\n\nOutside your time window: +20 XP "
+
+                        + "and 0.5 trophy"
+
+                        + "\n\nYou can still complete your quest "
+
+                        + "before midnight and maintain your streak."
+        );
     }
 
     // =====================================
-    // SAVE DAILY GOALS
+    // SAVE SETTINGS
     // =====================================
 
     private void saveDailyGoals() {
@@ -470,85 +636,73 @@ public class DailyGoalsActivity extends AppCompatActivity {
                 DailyGoalsPreferences
                         .canEditWorkoutWindow(this);
 
-        // Only save the workout window
-        // if today's quest is completed.
+        if (!maintenanceMode && canEdit) {
 
-        if (canEdit) {
+            if (!DailyGoalsPreferences.saveWorkoutWindow(
 
-            boolean saved =
-                    DailyGoalsPreferences
-                            .saveWorkoutWindow(
-                                    this,
-                                    selectedStart,
-                                    selectedEnd
-                            );
+                    this,
 
-            if (!saved) {
+                    selectedStart,
 
-                if (!DailyGoalsPreferences
-                        .canEditWorkoutWindow(this)) {
+                    selectedEnd)) {
 
-                    showScheduleLockedMessage();
+                Toast.makeText(
 
-                } else {
+                        this,
 
-                    Toast.makeText(
-                            this,
-                            "Please select a valid workout window",
-                            Toast.LENGTH_SHORT
-                    ).show();
-                }
+                        "Unable to save workout window",
+
+                        Toast.LENGTH_SHORT
+
+                ).show();
 
                 updateTimeDisplay();
 
                 return;
             }
-
-        } else {
-
-            // Restore the original schedule.
-            // No schedule changes are saved.
-
-            loadSavedWorkoutWindow();
         }
 
-        // Reminder preferences remain independent
-        // of the Daily Quest completion restriction.
-
         DailyGoalsPreferences.setRemindersEnabled(
+
                 this,
+
                 remindersCheckBox.isChecked()
         );
-
-        // Preserve existing notification scheduling.
 
         DailyReminderScheduler.refresh(this);
 
         Toast.makeText(
+
                 this,
-                canEdit
-                        ? "Daily Goals saved"
-                        : "Reminder settings saved",
+
+                "Daily Goals saved",
+
                 Toast.LENGTH_SHORT
+
         ).show();
 
         updateTimeDisplay();
 
-        // Request notification permission
-        // on Android 13 and newer.
-
         if (remindersCheckBox.isChecked() &&
+
                 Build.VERSION.SDK_INT >= 33 &&
+
                 ContextCompat.checkSelfPermission(
+
                         this,
+
                         Manifest.permission.POST_NOTIFICATIONS
+
                 ) != PackageManager.PERMISSION_GRANTED) {
 
             ActivityCompat.requestPermissions(
+
                     this,
+
                     new String[]{
                             Manifest.permission.POST_NOTIFICATIONS
                     },
+
                     NOTIFICATION_REQUEST
             );
 
@@ -559,7 +713,7 @@ public class DailyGoalsActivity extends AppCompatActivity {
     }
 
     // =====================================
-    // NOTIFICATION PERMISSION STATUS
+    // NOTIFICATION PERMISSION
     // =====================================
 
     private void updateNotificationStatus() {
@@ -567,6 +721,7 @@ public class DailyGoalsActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT < 33) {
 
             permissionStatus.setText(
+
                     "Notification permission is managed by Android."
             );
 
@@ -575,58 +730,67 @@ public class DailyGoalsActivity extends AppCompatActivity {
 
         boolean allowed =
                 ContextCompat.checkSelfPermission(
+
                         this,
+
                         Manifest.permission.POST_NOTIFICATIONS
+
                 ) == PackageManager.PERMISSION_GRANTED;
 
         permissionStatus.setText(
+
                 allowed
+
                         ? "Notification permission granted"
+
                         : "Notification permission is required "
+
                           + "to display workout reminders."
         );
     }
 
-    // =====================================
-    // NOTIFICATION PERMISSION RESULT
-    // =====================================
-
     @Override
     public void onRequestPermissionsResult(
+
             int requestCode,
+
             String[] permissions,
+
             int[] grantResults) {
 
         super.onRequestPermissionsResult(
+
                 requestCode,
+
                 permissions,
+
                 grantResults
         );
 
         if (requestCode == NOTIFICATION_REQUEST) {
 
             boolean granted =
-                    grantResults.length > 0
-                            && grantResults[0]
-                            == PackageManager.PERMISSION_GRANTED;
+                    grantResults.length > 0 &&
+
+                            grantResults[0] ==
+                                    PackageManager.PERMISSION_GRANTED;
 
             if (!granted) {
 
                 Toast.makeText(
+
                         this,
-                        "Enable FitX notifications in Android "
-                                + "Settings to receive reminders.",
+
+                        "Enable FitX notifications in Android Settings.",
+
                         Toast.LENGTH_LONG
+
                 ).show();
             }
 
             updateNotificationStatus();
         }
     }
-
-    // =====================================
-    // ACTIVITY RESUME
-    // =====================================
 
     @Override
     protected void onResume() {
@@ -639,9 +803,7 @@ public class DailyGoalsActivity extends AppCompatActivity {
 
         updateNotificationStatus();
 
-        uiHandler.removeCallbacks(
-                restrictionTicker
-        );
+        uiHandler.removeCallbacks(restrictionTicker);
 
         uiHandler.postDelayed(
                 restrictionTicker,
@@ -649,30 +811,18 @@ public class DailyGoalsActivity extends AppCompatActivity {
         );
     }
 
-    // =====================================
-    // ACTIVITY PAUSE
-    // =====================================
-
     @Override
     protected void onPause() {
 
-        uiHandler.removeCallbacks(
-                restrictionTicker
-        );
+        uiHandler.removeCallbacks(restrictionTicker);
 
         super.onPause();
     }
 
-    // =====================================
-    // ACTIVITY DESTROY
-    // =====================================
-
     @Override
     protected void onDestroy() {
 
-        uiHandler.removeCallbacks(
-                restrictionTicker
-        );
+        uiHandler.removeCallbacksAndMessages(null);
 
         if (activeTimePicker != null) {
 
@@ -682,24 +832,27 @@ public class DailyGoalsActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // =====================================
-    // WINDOW INSETS
-    // =====================================
-
     private void setupWindowInsets() {
 
         ViewCompat.setOnApplyWindowInsetsListener(
+
                 findViewById(R.id.goalsRoot),
+
                 (view, insets) -> {
 
-                    Insets bars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars()
-                    );
+                    Insets bars =
+                            insets.getInsets(
+                                    WindowInsetsCompat.Type.systemBars()
+                            );
 
                     view.setPadding(
+
                             bars.left,
+
                             bars.top,
+
                             bars.right,
+
                             bars.bottom
                     );
 

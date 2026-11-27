@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/goalsRoot"
@@ -15,10 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="32dp">
+            android:padding="20dp">
 
             <!-- HEADER -->
 
@@ -43,8 +41,8 @@
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
+                    android:layout_marginStart="8dp"
                     android:text="Daily Goals &amp; Reminders"
                     android:textColor="@color/fitx_text_primary"
                     android:textSize="22sp"
@@ -52,7 +50,7 @@
 
             </LinearLayout>
 
-            <!-- DAILY QUEST SCHEDULE -->
+            <!-- SECTION TITLE -->
 
             <TextView
                 android:layout_width="match_parent"
@@ -64,9 +62,10 @@
                 android:textStyle="bold"
                 android:letterSpacing="0.1" />
 
-            <!-- WORKOUT TIME CARD -->
+            <!-- REGULAR SCHEDULE -->
 
             <LinearLayout
+                android:id="@+id/regularSchedulePanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -90,8 +89,6 @@
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="14sp" />
 
-                <!-- START TIME -->
-
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -110,11 +107,7 @@
                     android:textSize="18sp"
                     android:textAllCaps="false"
                     android:textColor="@color/fitx_text_primary"
-                    android:backgroundTint="#38473E"
-                    android:enabled="false"
-                    android:alpha="0.5" />
-
-                <!-- END TIME -->
+                    android:backgroundTint="#38473E" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -134,11 +127,7 @@
                     android:textSize="18sp"
                     android:textAllCaps="false"
                     android:textColor="@color/fitx_text_primary"
-                    android:backgroundTint="#38473E"
-                    android:enabled="false"
-                    android:alpha="0.5" />
-
-                <!-- WORKOUT WINDOW SUMMARY -->
+                    android:backgroundTint="#38473E" />
 
                 <TextView
                     android:id="@+id/windowSummary"
@@ -150,8 +139,6 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <!-- SCHEDULE STATUS AND VALIDATION -->
-
                 <TextView
                     android:id="@+id/windowError"
                     android:layout_width="match_parent"
@@ -159,14 +146,9 @@
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_fitx_glass_tile"
                     android:padding="12dp"
-                    android:text="Complete today's Daily Quest to change your workout window."
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="13sp"
-                    android:lineSpacingExtra="3dp"
-                    android:accessibilityLiveRegion="polite"
-                    android:visibility="visible" />
-
-                <!-- WORKOUT WINDOW INFORMATION -->
+                    android:accessibilityLiveRegion="polite" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -174,12 +156,59 @@
                     android:layout_marginTop="12dp"
                     android:text="Your workout window can be up to 5 hours long. Schedule changes apply to your next Daily Quest."
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="13sp"
-                    android:lineSpacingExtra="2dp" />
+                    android:textSize="13sp" />
 
             </LinearLayout>
 
-            <!-- NOTIFICATIONS -->
+            <!-- MAINTENANCE SCHEDULE -->
+
+            <LinearLayout
+                android:id="@+id/maintenanceSchedulePanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Maintenance Mode"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="All-day workout access"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="12:00 AM – Midnight"
+                    android:textColor="@color/fitx_green"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Start and stop workouts whenever you want. Your verified exercise progress is saved throughout the day."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="3dp" />
+
+            </LinearLayout>
+
+            <!-- REMINDERS -->
 
             <TextView
                 android:layout_width="match_parent"
@@ -206,32 +235,16 @@
                     android:text="Enable Workout Reminders"
                     android:textColor="@color/fitx_text_primary"
                     android:textSize="16sp"
-                    android:buttonTint="@color/fitx_green"
-                    android:checked="true" />
+                    android:buttonTint="@color/fitx_green" />
 
                 <TextView
+                    android:id="@+id/reminderDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="15 minutes before your workout begins"
+                    android:layout_marginTop="14dp"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="When your workout window starts"
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="1 hour before your workout deadline"
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp" />
 
                 <TextView
                     android:id="@+id/notificationPermissionStatus"
@@ -243,7 +256,7 @@
 
             </LinearLayout>
 
-            <!-- XP REWARD CARD -->
+            <!-- XP AND TROPHIES -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -262,47 +275,30 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/rewardDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Within your time window: +25 XP"
-                    android:textColor="@color/fitx_green"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Outside your time window: +20 XP"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Missed your workout window? You can still complete today's quest and maintain your streak."
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:lineSpacingExtra="2dp" />
 
             </LinearLayout>
 
-            <!-- SAVE BUTTON -->
+            <!-- SAVE -->
 
             <Button
                 android:id="@+id/saveGoalsButton"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:layout_marginTop="26dp"
-                android:text="Save Reminder Settings"
+                android:layout_marginBottom="12dp"
+                android:text="Save Changes"
                 android:textAllCaps="false"
-                android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="#14231A"
-                android:backgroundTint="@color/fitx_green"
-                android:enabled="false"
-                android:alpha="0.5" />
+                android:textSize="16sp"
+                android:textColor="@color/fitx_background"
+                android:backgroundTint="@color/fitx_green" />
 
         </LinearLayout>
 

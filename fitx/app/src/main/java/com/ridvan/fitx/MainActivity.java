@@ -158,6 +158,21 @@ public class MainActivity extends AppCompatActivity {
         );
 
         super.onCreate(savedInstanceState);
+        // FIRST-LAUNCH ONBOARDING
+
+        if (!OnboardingPreferences.isCompleted(this)) {
+
+            Intent intent = new Intent(
+                    this,
+                    OnboardingActivity.class
+            );
+
+            startActivity(intent);
+
+            finish();
+
+            return;
+        }
 
         EdgeToEdge.enable(this);
 
@@ -397,9 +412,15 @@ public class MainActivity extends AppCompatActivity {
         headerStreakCount =
                 findViewById(R.id.headerStreakCount);
 
-        profileCard.setOnClickListener(
-                view -> showSettings()
-        );
+        profileCard.setOnClickListener(view -> {
+
+            Intent intent = new Intent(
+                    MainActivity.this,
+                    ProfileActivity.class
+            );
+
+            startActivity(intent);
+        });
 
         notificationBellButton.setOnClickListener(view -> {
 
@@ -607,11 +628,46 @@ public class MainActivity extends AppCompatActivity {
             if (DailyQuestProgress.isCompletedToday(this)) {
 
                 refreshDailyQuest();
+
+                return;
+            }
+
+            WorkoutPlanManager.DailyPlan plan;
+
+            try {
+
+                plan = WorkoutPlanManager.getDailyPlan(this);
+
+            } catch (RuntimeException exception) {
+
+                Toast.makeText(
+                        this,
+                        "Unable to load today's workout",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                return;
+            }
+
+            // A fitness reassessment is needed if
+            // an exercise cannot be safely assigned.
+
+            if (!plan.canStart()) {
+
+                FitnessSettingsDialogs.showFitnessDialog(
+
+                        this,
+
+                        this::refreshDailyQuest
+                );
+
                 return;
             }
 
             Intent intent = new Intent(
+
                     MainActivity.this,
+
                     cameraActivity.class
             );
 
@@ -628,46 +684,412 @@ public class MainActivity extends AppCompatActivity {
     private void refreshDailyQuest() {
 
         if (dailyQuestCard == null) {
+
+            return;
+        }
+
+        // Recover a completed maintenance quest
+        // if the app previously closed before
+        // saving the reward.
+
+        try {
+
+            int recoveredXp =
+                    DailyQuestProgress
+                            .recoverMaintenanceReward(this);
+
+            if (recoveredXp > 0) {
+
+                updateLevelUI();
+
+                refreshWeeklyStreak();
+
+                if (dashboardAdapter != null) {
+
+                    dashboardAdapter.notifyDataSetChanged();
+                }
+            }
+
+        } catch (RuntimeException exception) {
+
+            android.util.Log.e(
+
+                    "FitXHome",
+
+                    "Unable to recover quest reward",
+
+                    exception
+            );
+        }
+
+        WorkoutPlanManager.DailyPlan plan;
+
+        try {
+
+            plan = WorkoutPlanManager.getDailyPlan(this);
+
+        } catch (RuntimeException exception) {
+
+            android.util.Log.e(
+
+                    "FitXHome",
+
+                    "Unable to load workout plan",
+
+                    exception
+            );
+
             return;
         }
 
         boolean completed =
                 DailyQuestProgress.isCompletedToday(this);
 
-        updateIndicator(
+        boolean maintenance =
+                plan.maintenance;
+
+        // =====================================
+        // MAINTENANCE LABELS
+        // =====================================
+
+        View maintenanceLabel =
                 dailyQuestCard.findViewById(
-                        R.id.squatStatus
-                ),
+                        R.id.maintenanceModeLabel
+                );
+
+        TextView questDescription =
+                dailyQuestCard.findViewById(
+                        R.id.questDescription
+                );
+
+        TextView questReward =
+                dailyQuestCard.findViewById(
+                        R.id.questXpReward
+                );
+
+        TextView maintenanceHint =
+                dailyQuestCard.findViewById(
+                        R.id.maintenanceQuestHint
+                );
+
+        maintenanceLabel.setVisibility(
+
+                maintenance
+
+                        ? View.VISIBLE
+
+                        : View.GONE
+        );
+
+        maintenanceHint.setVisibility(
+
+                maintenance
+
+                        ? View.VISIBLE
+
+                        : View.GONE
+        );
+
+        if (maintenance) {
+
+            questDescription.setText(
+                    "Complete your daily targets at your own pace."
+            );
+
+            maintenanceHint.setText(
+                    "Progress saved throughout the day."
+            );
+
+        } else {
+
+            questDescription.setText(
+                    "Complete your mission. Build your streak."
+            );
+        }
+
+        // =====================================
+        // CURRENT XP REWARD
+        // =====================================
+
+        int rewardXp;
+
+        if (completed) {
+
+            rewardXp =
+                    DailyQuestProgress.getTodayXp(this);
+
+        } else if (maintenance) {
+
+            rewardXp = 25;
+
+        } else {
+
+            rewardXp =
+                    DailyGoalsPreferences
+                            .getCompletionXp(this);
+        }
+
+        questReward.setText(
+                "+" + rewardXp + " XP"
+        );
+
+        // =====================================
+        // SQUAT ROW
+        // =====================================
+
+        bindQuestExercise(
+
+                plan,
+
+                plan.squat,
+
+                R.id.questSquatName,
+
+                R.id.questSquatTarget,
+
+                R.id.questSquatProgress,
+
+                R.id.squatStatus,
+
                 completed
         );
 
-        updateIndicator(
-                dailyQuestCard.findViewById(
-                        R.id.pushupStatus
-                ),
+        // =====================================
+        // PUSH-UP ROW
+        // =====================================
+
+        bindQuestExercise(
+
+                plan,
+
+                plan.pushUp,
+
+                R.id.questPushupName,
+
+                R.id.questPushupTarget,
+
+                R.id.questPushupProgress,
+
+                R.id.pushupStatus,
+
                 completed
         );
 
-        updateIndicator(
-                dailyQuestCard.findViewById(
-                        R.id.plankStatus
-                ),
+        // =====================================
+        // PLANK ROW
+        // =====================================
+
+        bindQuestExercise(
+
+                plan,
+
+                plan.plank,
+
+                R.id.questPlankName,
+
+                R.id.questPlankTarget,
+
+                R.id.questPlankProgress,
+
+                R.id.plankStatus,
+
                 completed
         );
+
+        // =====================================
+        // COMPLETED QUEST OVERLAY
+        // =====================================
 
         questLockedOverlay.setVisibility(
-                completed ? View.VISIBLE : View.GONE
+
+                completed
+
+                        ? View.VISIBLE
+
+                        : View.GONE
         );
 
         startWorkoutButton.setEnabled(!completed);
+
         startWorkoutButton.setClickable(!completed);
 
+        TextView startButton =
+                (TextView) startWorkoutButton;
+
         if (completed) {
+
+            startButton.setText(
+                    "Quest Completed"
+            );
 
             questResetTimer.setText(
                     DailyQuestProgress.getResetCountdown()
             );
+
+        } else if (!plan.canStart()) {
+
+            startButton.setText(
+                    "Reassess Fitness"
+            );
+
+        } else if (maintenance &&
+
+                MaintenanceProgress.hasProgress(
+
+                        this,
+
+                        plan
+
+                )) {
+
+            startButton.setText(
+                    "Continue Daily Quest"
+            );
+
+        } else {
+
+            startButton.setText(
+                    "Start Daily Quest"
+            );
         }
+    }
+    private void bindQuestExercise(
+
+            WorkoutPlanManager.DailyPlan plan,
+
+            WorkoutPlanManager.ExercisePlan exercise,
+
+            int nameId,
+
+            int targetId,
+
+            int progressId,
+
+            int indicatorId,
+
+            boolean questCompleted) {
+
+        TextView name =
+                dailyQuestCard.findViewById(
+                        nameId
+                );
+
+        TextView target =
+                dailyQuestCard.findViewById(
+                        targetId
+                );
+
+        ProgressBar progressBar =
+                dailyQuestCard.findViewById(
+                        progressId
+                );
+
+        View indicator =
+                dailyQuestCard.findViewById(
+                        indicatorId
+                );
+
+        name.setText(
+                exercise.getDisplayName()
+        );
+
+        // =====================================
+        // REGULAR WORKOUT
+        // =====================================
+
+        if (!plan.maintenance) {
+
+            target.setText(
+                    exercise.getTargetLabel()
+            );
+
+            target.setTextColor(
+
+                    ContextCompatColor(
+                            R.color.fitx_text_secondary
+                    )
+            );
+
+            progressBar.setVisibility(
+                    View.GONE
+            );
+
+            updateIndicator(
+
+                    indicator,
+
+                    questCompleted
+            );
+
+            return;
+        }
+
+        // =====================================
+        // MAINTENANCE WORKOUT
+        // =====================================
+
+        int totalTarget =
+                exercise.getTotalTarget();
+
+        int completedAmount =
+                MaintenanceProgress.getProgress(
+
+                        this,
+
+                        plan,
+
+                        exercise.exerciseId
+                );
+
+        String unit =
+                exercise.timed
+
+                        ? " sec"
+
+                        : " reps";
+
+        target.setText(
+
+                completedAmount
+
+                        + " / "
+
+                        + totalTarget
+
+                        + unit
+        );
+
+        target.setTextColor(COLOR_GREEN);
+
+        progressBar.setVisibility(
+                View.VISIBLE
+        );
+
+        progressBar.setMax(
+                Math.max(1, totalTarget)
+        );
+
+        progressBar.setProgress(
+                completedAmount
+        );
+
+        boolean exerciseComplete =
+                totalTarget > 0 &&
+
+                        completedAmount >= totalTarget;
+
+        updateIndicator(
+
+                indicator,
+
+                exerciseComplete
+        );
+    }
+
+    private int ContextCompatColor(int colorId) {
+
+        return androidx.core.content.ContextCompat
+                .getColor(this, colorId);
     }
 
     // =====================================
@@ -816,58 +1238,45 @@ public class MainActivity extends AppCompatActivity {
         ProgressBar progressBar =
                 findViewById(R.id.xpprogressBar);
 
-        int totalXp =
+        // Retrieve lifetime XP.
+
+        long totalXp =
                 DailyQuestProgress.getTotalXp(this);
 
-        int level = 1;
-        int remainingXp = totalXp;
-        int xpCap = 100;
+        // Calculate centralized level information.
 
-        while (remainingXp >= xpCap
-                && level < 10) {
+        LevelManager.LevelProgress progress =
+                LevelManager.calculate(totalXp);
 
-            remainingXp -= xpCap;
-            level++;
+        // Display level.
 
-            xpCap += xpCap / 3;
-        }
-
-        String title;
-
-        if (level <= 2) {
-
-            title = "Fitness Rookie";
-
-        } else if (level <= 4) {
-
-            title = "Beginner";
-
-        } else if (level <= 6) {
-
-            title = "Intermediate";
-
-        } else if (level <= 8) {
-
-            title = "Pro";
-
-        } else {
-
-            title = "Expert";
-        }
-
-        levelText.setText("Level " + level);
-
-        titleText.setText(title);
-
-        progressBar.setMax(xpCap);
-
-        progressBar.setProgress(
-                Math.min(remainingXp, xpCap)
+        levelText.setText(
+                "Level " + progress.level
         );
 
+        // Display current title.
+
+        titleText.setText(
+                progress.title
+        );
+
+        // Update XP progress bar.
+
+        progressBar.setMax(
+                progress.xpRequired
+        );
+
+        progressBar.setProgress(
+                progress.xpIntoLevel
+        );
+
+        // Display XP required for next level.
+
         xpText.setText(
-                Math.min(remainingXp, xpCap)
-                        + " / " + xpCap + " XP"
+                progress.xpIntoLevel
+                        + " / "
+                        + progress.xpRequired
+                        + " XP"
         );
     }
 
@@ -967,6 +1376,7 @@ public class MainActivity extends AppCompatActivity {
     private void refreshDailyWindowStatus() {
 
         if (dailyWindowStatus == null) {
+
             return;
         }
 
@@ -976,12 +1386,29 @@ public class MainActivity extends AppCompatActivity {
                     "Daily Quest completed today ✓"
             );
 
-        } else {
+            return;
+        }
+
+        WorkoutPlanManager.DailyPlan plan =
+                WorkoutPlanManager.getDailyPlan(this);
+
+        if (plan.maintenance) {
 
             dailyWindowStatus.setText(
-                    DailyGoalsPreferences.getHomeStatus(this)
+
+                    "Maintenance Mode · Resets in "
+
+                            + DailyQuestProgress
+                            .getResetCountdown()
             );
+
+            return;
         }
+
+        dailyWindowStatus.setText(
+
+                DailyGoalsPreferences.getHomeStatus(this)
+        );
     }
 
     // =====================================

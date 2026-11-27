@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -16,8 +15,6 @@ public final class DailyQuestProgress {
     private static final String PREFS_NAME =
             "fitx_daily_quest";
 
-    // Existing keys: do not rename.
-
     private static final String KEY_COMPLETION_DATE =
             "completion_date";
 
@@ -33,25 +30,18 @@ public final class DailyQuestProgress {
     private static final String COMPLETED_PREFIX =
             "completed_";
 
-    // Daily XP history.
-
     private static final String DAILY_XP_PREFIX =
             "daily_xp_";
+
+    private static final String DAILY_TROPHY_PREFIX =
+            "daily_trophy_points_";
 
     private DailyQuestProgress() {
     }
 
     // =====================================
-    // DATE HELPERS
+    // STORAGE AND DATE HELPERS
     // =====================================
-
-    private static String dateKey(Date date) {
-
-        return new SimpleDateFormat(
-                "yyyy-MM-dd",
-                Locale.US
-        ).format(date);
-    }
 
     private static SharedPreferences prefs(
             Context context) {
@@ -60,6 +50,14 @@ public final class DailyQuestProgress {
                 PREFS_NAME,
                 Context.MODE_PRIVATE
         );
+    }
+
+    private static String dateKey(Date date) {
+
+        return new SimpleDateFormat(
+                "yyyy-MM-dd",
+                Locale.US
+        ).format(date);
     }
 
     // =====================================
@@ -77,13 +75,10 @@ public final class DailyQuestProgress {
 
         if (preferences.getBoolean(
                 COMPLETED_PREFIX + key,
-                false
-        )) {
+                false)) {
 
             return true;
         }
-
-        // Backward compatibility.
 
         return key.equals(
                 preferences.getString(
@@ -103,11 +98,102 @@ public final class DailyQuestProgress {
     }
 
     // =====================================
-    // SAVE COMPLETION AND AWARD XP
+    // VALIDATED QUEST COMPLETION
     // =====================================
 
     public static synchronized int completeQuest(
+            Context context,
+            WorkoutSessionManager session) {
+
+        if (session == null ||
+                session.isExpired() ||
+                !session.isDailyQuestComplete()) {
+
+            return 0;
+        }
+
+        WorkoutPlanManager.DailyPlan plan =
+                session.getPlan();
+
+        if (!WorkoutPlanManager.isActivePlan(
+                context,
+                plan)) {
+
+            return 0;
+        }
+
+        int earnedXp = awardQuest(
+                context,
+                plan
+        );
+
+        if (earnedXp > 0) {
+
+            if (!plan.maintenance) {
+
+                WorkoutPlanManager.recordCompletedQuest(
+                        context,
+                        plan
+                );
+            }
+
+            DailyReminderScheduler
+                    .onDailyQuestCompleted(context);
+        }
+
+        return earnedXp;
+    }
+
+    // Old callers must not bypass the new
+    // workout completion validation.
+
+    @Deprecated
+    public static int completeQuest(
             Context context) {
+
+        return 0;
+    }
+
+    // =====================================
+    // RECOVER MAINTENANCE REWARD
+    // =====================================
+
+    public static synchronized int
+    recoverMaintenanceReward(Context context) {
+
+        WorkoutPlanManager.DailyPlan plan =
+                WorkoutPlanManager.getDailyPlan(
+                        context
+                );
+
+        if (!MaintenanceProgress.isReady(
+                context,
+                plan)) {
+
+            return 0;
+        }
+
+        int earnedXp = awardQuest(
+                context,
+                plan
+        );
+
+        if (earnedXp > 0) {
+
+            DailyReminderScheduler
+                    .onDailyQuestCompleted(context);
+        }
+
+        return earnedXp;
+    }
+
+    // =====================================
+    // SAVE XP, TROPHY AND STREAK
+    // =====================================
+
+    private static int awardQuest(
+            Context context,
+            WorkoutPlanManager.DailyPlan plan) {
 
         long completionTime =
                 System.currentTimeMillis();
@@ -119,12 +205,21 @@ public final class DailyQuestProgress {
                 completionTime
         );
 
-        // Prevent duplicate XP rewards.
+        String completionDate =
+                dateKey(completionDay.getTime());
+
+        // Do not reward yesterday's workout.
+
+        if (!plan.dateKey.equals(completionDate)) {
+
+            return 0;
+        }
+
+        // Prevent duplicate daily rewards.
 
         if (isCompletedOn(
                 context,
-                completionDay
-        )) {
+                completionDay)) {
 
             return 0;
         }
@@ -132,36 +227,43 @@ public final class DailyQuestProgress {
         SharedPreferences preferences =
                 prefs(context);
 
-        String completionDate =
-                dateKey(completionDay.getTime());
+        // Maintenance users receive the full
+        // reward at any time during their day.
 
-        // =====================================
-        // DYNAMIC XP REWARD
-        // =====================================
+        boolean fullReward =
+                plan.maintenance ||
 
-        boolean completedWithinWindow =
-                DailyGoalsPreferences
-                        .isWithinWorkoutWindow(
-                                context,
-                                completionTime
-                        );
+                        DailyGoalsPreferences
+                                .isWithinWorkoutWindow(
+                                        context,
+                                        completionTime
+                                );
 
-        int earnedXp = completedWithinWindow
-                ? DailyGoalsPreferences.ON_TIME_XP
-                : DailyGoalsPreferences.OUTSIDE_WINDOW_XP;
+        int earnedXp =
+                fullReward
+                        ? DailyGoalsPreferences.ON_TIME_XP
+                        : DailyGoalsPreferences.OUTSIDE_WINDOW_XP;
+
+        int trophyPoints =
+                fullReward
+                        ? TrophyManager.ON_TIME_QUEST_POINTS
+                        : TrophyManager.OUTSIDE_QUEST_POINTS;
 
         int currentTotal =
-                preferences.getInt(
-                        KEY_TOTAL_XP,
-                        0
+                Math.max(
+                        0,
+                        preferences.getInt(
+                                KEY_TOTAL_XP,
+                                0
+                        )
                 );
 
-        int newTotal =
-                currentTotal + earnedXp;
+        int newTotal = (int) Math.min(
+                Integer.MAX_VALUE,
+                (long) currentTotal + earnedXp
+        );
 
-        // =====================================
-        // CALCULATE CURRENT STREAK
-        // =====================================
+        // Calculate consecutive completed days.
 
         Calendar previousDay =
                 (Calendar) completionDay.clone();
@@ -171,12 +273,14 @@ public final class DailyQuestProgress {
                 -1
         );
 
-        int consecutivePreviousDays = 0;
+        int previousStreak = 0;
 
-        while (consecutivePreviousDays < 3650 &&
-                isCompletedOn(context, previousDay)) {
+        while (previousStreak < 3650 &&
+                isCompletedOn(
+                        context,
+                        previousDay)) {
 
-            consecutivePreviousDays++;
+            previousStreak++;
 
             previousDay.add(
                     Calendar.DAY_OF_YEAR,
@@ -185,25 +289,19 @@ public final class DailyQuestProgress {
         }
 
         int newStreak =
-                consecutivePreviousDays + 1;
+                previousStreak + 1;
 
-        int previousMax =
+        int newMax = Math.max(
                 preferences.getInt(
                         KEY_MAX_STREAK,
                         0
-                );
+                ),
+                newStreak
+        );
 
-        int newMax =
-                Math.max(
-                        previousMax,
-                        newStreak
-                );
+        // Save reward information together.
 
-        // =====================================
-        // SAVE QUEST PROGRESS
-        // =====================================
-
-        preferences.edit()
+        boolean saved = preferences.edit()
 
                 .putString(
                         KEY_COMPLETION_DATE,
@@ -237,12 +335,68 @@ public final class DailyQuestProgress {
                         earnedXp
                 )
 
-                .apply();
+                .putInt(
+                        DAILY_TROPHY_PREFIX +
+                                completionDate,
+                        trophyPoints
+                )
 
-        // Today's quest is now completed.
-        // Workout window editing becomes available.
+                .commit();
 
-        return earnedXp;
+        return saved ? earnedXp : 0;
+    }
+
+    // =====================================
+    // TROPHY HISTORY
+    // =====================================
+
+    public static int getTrophyPointsOn(
+            Context context,
+            Calendar date) {
+
+        if (!isCompletedOn(
+                context,
+                date)) {
+
+            return 0;
+        }
+
+        SharedPreferences preferences =
+                prefs(context);
+
+        String trophyKey =
+                DAILY_TROPHY_PREFIX +
+                        dateKey(date.getTime());
+
+        if (preferences.contains(trophyKey)) {
+
+            return preferences.getInt(
+                    trophyKey,
+                    0
+            );
+        }
+
+        // Compatibility with older quest history.
+
+        int historicalXp =
+                getXpEarnedOn(
+                        context,
+                        date
+                );
+
+        if (historicalXp == 25) {
+
+            return TrophyManager
+                    .ON_TIME_QUEST_POINTS;
+        }
+
+        if (historicalXp == 20) {
+
+            return TrophyManager
+                    .OUTSIDE_QUEST_POINTS;
+        }
+
+        return 0;
     }
 
     // =====================================
@@ -267,27 +421,26 @@ public final class DailyQuestProgress {
             Calendar date) {
 
         String key =
-                dateKey(date.getTime());
+                DAILY_XP_PREFIX +
+                        dateKey(date.getTime());
 
         SharedPreferences preferences =
                 prefs(context);
 
-        String xpKey =
-                DAILY_XP_PREFIX + key;
-
-        if (preferences.contains(xpKey)) {
+        if (preferences.contains(key)) {
 
             return preferences.getInt(
-                    xpKey,
+                    key,
                     0
             );
         }
 
-        // Previous app versions awarded
-        // a fixed 25 XP for completed quests.
+        return isCompletedOn(
+                context,
+                date)
 
-        return isCompletedOn(context, date)
                 ? QUEST_REWARD_XP
+
                 : 0;
     }
 
@@ -310,24 +463,22 @@ public final class DailyQuestProgress {
         Calendar day =
                 Calendar.getInstance();
 
-        int dayOfWeek =
-                day.get(Calendar.DAY_OF_WEEK);
-
         int daysSinceMonday =
-                (dayOfWeek + 5) % 7;
+                (day.get(Calendar.DAY_OF_WEEK) + 5)
+                        % 7;
 
         day.add(
                 Calendar.DAY_OF_YEAR,
                 -daysSinceMonday
         );
 
-        int weeklyXp = 0;
+        int total = 0;
 
         for (int i = 0;
              i <= daysSinceMonday;
              i++) {
 
-            weeklyXp += getXpEarnedOn(
+            total += getXpEarnedOn(
                     context,
                     day
             );
@@ -338,7 +489,7 @@ public final class DailyQuestProgress {
             );
         }
 
-        return weeklyXp;
+        return total;
     }
 
     // =====================================
@@ -351,10 +502,12 @@ public final class DailyQuestProgress {
         Calendar day =
                 Calendar.getInstance();
 
-        // Keep yesterday's streak active
-        // until the current day is over.
+        // Yesterday's streak remains active
+        // until today has ended.
 
-        if (!isCompletedOn(context, day)) {
+        if (!isCompletedOn(
+                context,
+                day)) {
 
             day.add(
                     Calendar.DAY_OF_YEAR,
@@ -365,7 +518,9 @@ public final class DailyQuestProgress {
         int streak = 0;
 
         while (streak < 3650 &&
-                isCompletedOn(context, day)) {
+                isCompletedOn(
+                        context,
+                        day)) {
 
             streak++;
 
@@ -385,20 +540,19 @@ public final class DailyQuestProgress {
     public static int getMaxStreak(
             Context context) {
 
-        int savedMax =
+        return Math.max(
+
                 prefs(context).getInt(
                         KEY_MAX_STREAK,
                         0
-                );
+                ),
 
-        return Math.max(
-                savedMax,
                 getCurrentStreak(context)
         );
     }
 
     // =====================================
-    // COMPLETION TIMESTAMP
+    // LAST COMPLETION TIME
     // =====================================
 
     public static long getLastCompletionTime(
@@ -427,25 +581,10 @@ public final class DailyQuestProgress {
                 1
         );
 
-        nextDay.set(
-                Calendar.HOUR_OF_DAY,
-                0
-        );
-
-        nextDay.set(
-                Calendar.MINUTE,
-                0
-        );
-
-        nextDay.set(
-                Calendar.SECOND,
-                0
-        );
-
-        nextDay.set(
-                Calendar.MILLISECOND,
-                0
-        );
+        nextDay.set(Calendar.HOUR_OF_DAY, 0);
+        nextDay.set(Calendar.MINUTE, 0);
+        nextDay.set(Calendar.SECOND, 0);
+        nextDay.set(Calendar.MILLISECOND, 0);
 
         return Math.max(
                 0L,
@@ -454,25 +593,17 @@ public final class DailyQuestProgress {
         );
     }
 
-    // =====================================
-    // FORMAT COUNTDOWN AS HH:MM:SS
-    // =====================================
-
     public static String getResetCountdown() {
 
-        long remainingMilliseconds =
-                getMillisUntilNextDay();
-
         long totalSeconds =
-                (remainingMilliseconds + 999L)
+                (getMillisUntilNextDay() + 999L)
                         / 1000L;
 
         long hours =
                 totalSeconds / 3600L;
 
         long minutes =
-                (totalSeconds % 3600L)
-                        / 60L;
+                (totalSeconds % 3600L) / 60L;
 
         long seconds =
                 totalSeconds % 60L;

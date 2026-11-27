@@ -17,7 +17,8 @@ import androidx.core.content.ContextCompat;
 
 import java.util.Calendar;
 
-public class DailyReminderReceiver extends BroadcastReceiver {
+public class DailyReminderReceiver
+        extends BroadcastReceiver {
 
     private static final String CHANNEL_ID =
             "fitx_daily_quest_reminders";
@@ -25,147 +26,230 @@ public class DailyReminderReceiver extends BroadcastReceiver {
     private static final String CHANNEL_NAME =
             "Daily Quest Reminders";
 
-    // =====================================
-    // RECEIVE REMINDERS
-    // =====================================
-
     @Override
     public void onReceive(
             Context context,
             Intent intent) {
 
         if (intent == null) {
+
             return;
         }
 
         String action = intent.getAction();
 
-        // =====================================
-        // RESTORE SCHEDULE AFTER RESTART
-        // =====================================
+        // Restore reminders after system changes.
 
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+
                 || Intent.ACTION_TIME_CHANGED.equals(action)
+
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
 
             DailyReminderScheduler.refresh(context);
+
             return;
         }
 
-        if (!DailyReminderScheduler.ACTION_REMINDER.equals(action)) {
+        if (!DailyReminderScheduler.ACTION_REMINDER
+                .equals(action)) {
+
             return;
         }
 
         int type = intent.getIntExtra(
+
                 DailyReminderScheduler.EXTRA_TYPE,
+
                 -1
         );
 
         long questDayMillis = intent.getLongExtra(
+
                 DailyReminderScheduler.EXTRA_QUEST_DAY,
+
                 -1L
         );
 
-        if (type < DailyReminderScheduler.TYPE_PREPARE
-                || type > DailyReminderScheduler.TYPE_DEADLINE
-                || questDayMillis < 0L) {
+        if (type < DailyReminderScheduler.TYPE_PREPARE ||
+
+                type > DailyReminderScheduler.TYPE_DEADLINE ||
+
+                questDayMillis < 0L) {
 
             return;
         }
 
-        // Schedule future reminders even if
-        // the current reminder is skipped.
+        // Continue future reminder scheduling.
 
         DailyReminderScheduler.scheduleNext(
                 context,
                 type
         );
 
-        if (!DailyGoalsPreferences.areRemindersEnabled(context)) {
+        if (!DailyGoalsPreferences
+                .areRemindersEnabled(context)) {
+
             return;
         }
 
-        Calendar questDay = Calendar.getInstance();
-        questDay.setTimeInMillis(questDayMillis);
+        Calendar questDay =
+                Calendar.getInstance();
 
-        // No reminder if the quest is completed.
+        questDay.setTimeInMillis(
+                questDayMillis
+        );
 
         if (DailyQuestProgress.isCompletedOn(
                 context,
-                questDay
-        )) {
+                questDay)) {
 
             return;
         }
 
-        long now = System.currentTimeMillis();
+        long now =
+                System.currentTimeMillis();
 
         long windowStart =
                 DailyReminderScheduler.getQuestTime(
+
                         context,
+
                         questDay,
+
                         true
                 );
 
         long windowEnd =
                 DailyReminderScheduler.getQuestTime(
+
                         context,
+
                         questDay,
+
                         false
                 );
 
+        boolean maintenance =
+                DailyReminderScheduler
+                        .isMaintenance(context);
+
         String title;
+
         String message;
 
         // =====================================
-        // REMINDER 1: PREPARE FOR WORKOUT
+        // MAINTENANCE REMINDER
         // =====================================
 
-        if (type == DailyReminderScheduler.TYPE_PREPARE) {
+        if (maintenance) {
 
-            if (now >= windowStart
-                    || now < windowStart - 60 * 60_000L) {
+            // Ignore obsolete regular reminders.
+
+            if (type !=
+                    DailyReminderScheduler.TYPE_START) {
+
+                return;
+            }
+
+            if (now < windowStart ||
+                    now >= windowEnd) {
+
+                return;
+            }
+
+            long preferredTime =
+                    DailyReminderScheduler.getTriggerTime(
+
+                            context,
+
+                            questDay,
+
+                            type
+                    );
+
+            if (now < preferredTime) {
+
+                return;
+            }
+
+            title =
+                    "Keep Your FitX Streak Going!";
+
+            message =
+                    "Your maintenance workout is ready. "
+
+                            + "Continue your daily targets "
+
+                            + "whenever you're ready, "
+
+                            + "before midnight.";
+
+            // =====================================
+            // REGULAR PREPARATION REMINDER
+            // =====================================
+
+        } else if (type ==
+                DailyReminderScheduler.TYPE_PREPARE) {
+
+            if (now >= windowStart ||
+
+                    now < windowStart - 60 * 60_000L) {
 
                 return;
             }
 
             long minutesUntil = Math.max(
+
                     1L,
-                    (windowStart - now + 59_999L) / 60_000L
+
+                    (windowStart - now + 59_999L)
+                            / 60_000L
             );
 
             title = "Get Ready for FitX!";
 
             message =
                     "Your Daily Quest starts in "
+
                             + minutesUntil
+
                             + (minutesUntil == 1
+
                             ? " minute."
+
                             : " minutes.")
+
                             + " Get ready to move!";
 
             // =====================================
-            // REMINDER 2: WORKOUT STARTED
+            // REGULAR START REMINDER
             // =====================================
 
-        } else if (type == DailyReminderScheduler.TYPE_START) {
+        } else if (type ==
+                DailyReminderScheduler.TYPE_START) {
 
-            if (now < windowStart
-                    || now > windowStart + 30 * 60_000L
-                    || now >= windowEnd) {
+            if (now < windowStart ||
+
+                    now > windowStart + 30 * 60_000L ||
+
+                    now >= windowEnd) {
 
                 return;
             }
 
-            title = "Your FitX Workout Is Ready!";
+            title =
+                    "Your FitX Workout Is Ready!";
 
             message =
                     "Your Daily Quest window has started. "
+
                             + "Complete it to earn full XP!";
 
             // =====================================
-            // REMINDER 3: APPROACHING DEADLINE
+            // REGULAR DEADLINE REMINDER
             // =====================================
 
         } else {
@@ -173,37 +257,52 @@ public class DailyReminderReceiver extends BroadcastReceiver {
             long deadlineTrigger =
                     windowEnd - 60 * 60_000L;
 
-            if (now < deadlineTrigger
-                    || now >= windowEnd) {
+            if (now < deadlineTrigger ||
+                    now >= windowEnd) {
 
                 return;
             }
 
             long minutesLeft = Math.max(
+
                     1L,
-                    (windowEnd - now + 59_999L) / 60_000L
+
+                    (windowEnd - now + 59_999L)
+                            / 60_000L
             );
 
-            title = "Daily Quest Deadline Approaching";
+            title =
+                    "Daily Quest Deadline Approaching";
 
             message =
                     "You have about "
+
                             + minutesLeft
+
                             + (minutesLeft == 1
+
                             ? " minute"
+
                             : " minutes")
-                            + " to finish your Daily Quest for full XP.";
+
+                            + " to finish your Daily Quest "
+
+                            + "for full XP.";
         }
 
         // =====================================
-        // NOTIFICATION PERMISSIONS
+        // NOTIFICATION PERMISSION
         // =====================================
 
-        if (Build.VERSION.SDK_INT >= 33
-                && ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-        ) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+
+                ContextCompat.checkSelfPermission(
+
+                        context,
+
+                        Manifest.permission.POST_NOTIFICATIONS
+
+                ) != PackageManager.PERMISSION_GRANTED) {
 
             return;
         }
@@ -212,13 +311,11 @@ public class DailyReminderReceiver extends BroadcastReceiver {
                 NotificationManagerCompat.from(context);
 
         if (!notifications.areNotificationsEnabled()) {
+
             return;
         }
 
         createNotificationChannel(context);
-
-        // Check whether the reminder channel
-        // is disabled by the user.
 
         if (Build.VERSION.SDK_INT >= 26) {
 
@@ -235,9 +332,10 @@ public class DailyReminderReceiver extends BroadcastReceiver {
                                 CHANNEL_ID
                         );
 
-                if (channel != null
-                        && channel.getImportance()
-                        == NotificationManager.IMPORTANCE_NONE) {
+                if (channel != null &&
+
+                        channel.getImportance() ==
+                                NotificationManager.IMPORTANCE_NONE) {
 
                     return;
                 }
@@ -245,102 +343,123 @@ public class DailyReminderReceiver extends BroadcastReceiver {
         }
 
         // =====================================
-        // OPEN FITX NOTIFICATION CENTER
+        // OPEN NOTIFICATION CENTER
         // =====================================
 
-        Intent openCenter = new Intent(
-                context,
-                NotificationCenterActivity.class
-        );
+        Intent openCenter =
+                new Intent(
+                        context,
+                        NotificationCenterActivity.class
+                );
 
         openCenter.setFlags(
+
                 Intent.FLAG_ACTIVITY_NEW_TASK
+
                         | Intent.FLAG_ACTIVITY_CLEAR_TOP
+
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
         );
 
         PendingIntent openPendingIntent =
                 PendingIntent.getActivity(
+
                         context,
+
                         5000,
+
                         openCenter,
+
                         PendingIntent.FLAG_UPDATE_CURRENT
+
                                 | PendingIntent.FLAG_IMMUTABLE
                 );
-
-        // =====================================
-        // CREATE AND DISPLAY NOTIFICATION
-        // =====================================
 
         NotificationCompat.Builder notification =
                 new NotificationCompat.Builder(
                         context,
                         CHANNEL_ID
                 )
+
                         .setSmallIcon(
                                 R.drawable.ic_fitx_notification
                         )
+
                         .setContentTitle(title)
+
                         .setContentText(message)
+
                         .setStyle(
-                                new NotificationCompat.BigTextStyle()
+                                new NotificationCompat
+                                        .BigTextStyle()
                                         .bigText(message)
                         )
+
                         .setColor(
                                 Color.rgb(83, 237, 141)
                         )
+
                         .setPriority(
                                 NotificationCompat.PRIORITY_DEFAULT
                         )
+
                         .setAutoCancel(true)
+
                         .setContentIntent(openPendingIntent);
 
         try {
 
             notifications.notify(
+
                     4000 + type,
+
                     notification.build()
             );
 
-            // =====================================
-            // SAVE IN FITX NOTIFICATION HISTORY
-            // =====================================
-
             FitXNotificationStore.addDelivered(
+
                     context,
+
                     type,
+
                     questDayMillis,
+
                     title,
+
                     message
             );
 
         } catch (SecurityException ignored) {
 
-            // Notification permission might have
-            // been revoked during delivery.
+            // Notification permission may have
+            // been revoked while posting.
         }
     }
 
     // =====================================
-    // ANDROID NOTIFICATION CHANNEL
+    // NOTIFICATION CHANNEL
     // =====================================
 
     private void createNotificationChannel(
             Context context) {
 
         if (Build.VERSION.SDK_INT < 26) {
+
             return;
         }
 
         NotificationChannel channel =
                 new NotificationChannel(
+
                         CHANNEL_ID,
+
                         CHANNEL_NAME,
+
                         NotificationManager.IMPORTANCE_DEFAULT
                 );
 
         channel.setDescription(
-                "Daily Quest workout and deadline reminders"
+                "Daily Quest workout reminders"
         );
 
         NotificationManager manager =

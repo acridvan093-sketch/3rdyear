@@ -407,16 +407,38 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
     private void bindFreestyle(View card) {
 
+        // Retrieve today's assigned push-up variation.
+
+        String assignedPushupId =
+                FreestyleRecords.getAssignedPushupId(context);
+
+        String assignedPushupName =
+                FreestyleRecords.getExerciseName(
+                        assignedPushupId
+                );
+
+        // Display the assigned exercise name.
+
+        setText(
+                card,
+                R.id.freestylePushupLabel,
+                assignedPushupName
+        );
+
+        // Display the corresponding personal best.
+
         setText(
                 card,
                 R.id.maxPushupsStat,
                 String.valueOf(
                         FreestyleRecords.getBest(
                                 context,
-                                FreestyleRecords.PUSHUPS
+                                assignedPushupId
                         )
                 )
         );
+
+        // Squat personal best.
 
         setText(
                 card,
@@ -429,6 +451,8 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                 )
         );
 
+        // Plank personal best.
+
         setText(
                 card,
                 R.id.maxPlankStat,
@@ -439,6 +463,8 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                         )
                 )
         );
+
+        // Open the existing Freestyle carousel.
 
         View startButton =
                 card.findViewById(
@@ -460,8 +486,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                             ) == null) {
 
                         new FreestyleDialog().show(
-                                activity
-                                        .getSupportFragmentManager(),
+                                activity.getSupportFragmentManager(),
                                 "fitx_freestyle"
                         );
                     }

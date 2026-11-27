@@ -12,44 +12,52 @@ public class PushUpDetector {
     private static final String TAG = "FitXPushUp";
 
     public static final int TARGET_REPS = 5;
-    private boolean unlimitedMode = false;
 
-    public void setUnlimitedMode(boolean enabled) {
-        unlimitedMode = enabled;
-    }
+    private static final long INITIAL_HOLD_MS = 2000L;
+    private static final long RECOVERY_HOLD_MS = 1000L;
 
-    // Position confirmation
-    private static final long INITIAL_HOLD_MS = 2000;
-    private static final long RECOVERY_HOLD_MS = 1000;
+    private static final long TRACKING_GRACE_MS = 450L;
+    private static final long BAD_FORM_GRACE_MS = 650L;
+    private static final long MOVEMENT_FORM_GRACE_MS = 1200L;
 
-    // Tracking and form tolerance
-    private static final long TRACKING_GRACE_MS = 450;
-    private static final long BAD_FORM_GRACE_MS = 650;
-    private static final long MOVEMENT_FORM_GRACE_MS = 1200;
+    private static final long PHASE_HOLD_MS = 120L;
+    private static final long MIN_REP_MS = 650L;
+    private static final long MAX_REP_MS = 5000L;
+    private static final long MAX_DESCENT_MS = 6000L;
 
-    // Repetition timing
-    private static final long PHASE_HOLD_MS = 120;
-    private static final long MIN_REP_MS = 650;
-    private static final long MAX_REP_MS = 5000;
-    private static final long MAX_DESCENT_MS = 6000;
+    private static final long DEBUG_INTERVAL_MS = 500L;
 
-    private static final long DEBUG_INTERVAL_MS = 500;
-
-    // Smoothing
     private static final double ARM_EMA_ALPHA = 0.35;
-    private static final double HIP_KNEE_EMA_ALPHA = 0.20;
+    private static final double LEG_EMA_ALPHA = 0.20;
 
-    // Updated thresholds
-    private static final double TOP_ANGLE = 150;
-    private static final double BOTTOM_ANGLE = 120;
-    private static final double BODY_ANGLE = 140;
+    // Arm movement thresholds.
 
+    private static final double TOP_ANGLE = 150.0;
+    private static final double BOTTOM_ANGLE = 120.0;
     private static final double MIN_DEPTH_RATIO = 0.10;
 
-    // Left shoulder, elbow, wrist, hip, knee
+    // Body alignment thresholds.
+
+    private static final double MIN_HIP_ANGLE = 150.0;
+
+    private static final double STANDARD_MIN_KNEE = 160.0;
+
+    private static final double KNEE_PUSHUP_MIN_KNEE = 70.0;
+    private static final double KNEE_PUSHUP_MAX_KNEE = 135.0;
+
+    private static final double STANDARD_SIDE_RATIO = 0.90;
+    private static final double KNEE_SIDE_RATIO = 0.60;
+
+    // Six anatomical left-side landmarks.
+    // Shoulder, elbow, wrist, hip, knee, ankle.
+
     private static final int[] JOINTS = {
-            11, 13, 15, 23, 25
+            11, 13, 15, 23, 25, 27
     };
+
+    private final boolean kneeMode;
+
+    private boolean unlimitedMode = false;
 
     public enum State {
         POSITIONING,
@@ -94,63 +102,72 @@ public class PushUpDetector {
     private int reps = 0;
 
     private final double[][] smooth =
-            new double[5][2];
+            new double[JOINTS.length][2];
 
     private boolean smoothingReady = false;
 
-    private long validSince = 0;
-    private long trackingLostSince = 0;
-    private long badFormSince = 0;
-    private long phaseSince = 0;
-    private long repStartedAt = 0;
+    private boolean currentFormValid = false;
 
-    private double topShoulderY = 0;
-    private double torsoLength = 0;
-    private double maximumDrop = 0;
-    private double minimumElbow = 180;
-    private double downwardSign = 1;
+    private long validSince = 0L;
+    private long trackingLostSince = 0L;
+    private long badFormSince = 0L;
+    private long phaseSince = 0L;
+    private long repStartedAt = 0L;
+
+    private double topShoulderY = 0.0;
+    private double torsoLength = 0.0;
+    private double maximumDrop = 0.0;
+    private double minimumElbow = 180.0;
+    private double downwardSign = 1.0;
 
     private boolean downConfirmed = false;
 
-    private long lastDebugAt = 0;
-    private String lastDebugReason = "";
+    private long lastDebugAt = 0L;
 
-    // ---------------------------------------------
+    // =====================================
+    // CONSTRUCTORS
+    // =====================================
+
+    public PushUpDetector() {
+        this(false);
+    }
+
+    protected PushUpDetector(boolean kneeMode) {
+        this.kneeMode = kneeMode;
+    }
+
+    public void setUnlimitedMode(boolean enabled) {
+        unlimitedMode = enabled;
+    }
+
+    // =====================================
     // MAIN DETECTION
-    // ---------------------------------------------
+    // =====================================
 
     public Result update(
             List<NormalizedLandmark> landmarks,
             long now) {
 
         boolean newRep = false;
-        boolean becameReady = false;
         boolean justPaused = false;
         boolean justCompleted = false;
 
         if (state == State.COMPLETE) {
-            return makeResult(
-                    false, false, false, false
-            );
+            return makeResult(false, false, false, false);
         }
 
-        // -----------------------------------------
-        // TRACKING CHECK
-        // -----------------------------------------
+        // =================================
+        // TRACKING VALIDATION
+        // =================================
 
-        String trackingProblem =
-                landmarkProblem(landmarks);
+        if (!hasValidLandmarks(landmarks)) {
 
-        if (trackingProblem != null) {
+            currentFormValid = false;
 
-            debug(
-                    now,
-                    "TRACKING",
-                    trackingProblem,
-                    true
-            );
+            validSince = 0L;
+            phaseSince = 0L;
 
-            if (trackingLostSince == 0) {
+            if (trackingLostSince == 0L) {
                 trackingLostSince = now;
             }
 
@@ -162,23 +179,17 @@ public class PushUpDetector {
 
                     pause();
                     justPaused = true;
-
-                } else {
-                    validSince = 0;
                 }
 
                 smoothingReady = false;
             }
 
             return makeResult(
-                    false,
-                    false,
-                    justPaused,
-                    false
+                    false, false, justPaused, false
             );
         }
 
-        trackingLostSince = 0;
+        trackingLostSince = 0L;
 
         updateSmoothing(landmarks);
 
@@ -187,6 +198,11 @@ public class PushUpDetector {
         double[] wrist = smooth[2];
         double[] hip = smooth[3];
         double[] knee = smooth[4];
+        double[] ankle = smooth[5];
+
+        // =================================
+        // GEOMETRY
+        // =================================
 
         double elbowAngle =
                 angle(shoulder, elbow, wrist);
@@ -194,99 +210,145 @@ public class PushUpDetector {
         double hipAngle =
                 angle(shoulder, hip, knee);
 
+        double kneeAngle =
+                angle(hip, knee, ankle);
+
         double currentTorso =
                 distance(shoulder, hip);
 
-        // -----------------------------------------
-        // LANDSCAPE POSTURE CHECKS
-        // -----------------------------------------
+        double thighLength =
+                distance(hip, knee);
 
-        // Allows a little extra bend around the hip.
+        double lowerLegLength =
+                distance(knee, ankle);
+
+        double rawKneeAngle = angle(
+                coordinates(landmarks.get(23)),
+                coordinates(landmarks.get(25)),
+                coordinates(landmarks.get(27))
+        );
+
+        // =================================
+        // BODY ALIGNMENT
+        // =================================
+
         boolean bodyAligned =
-                hipAngle >= BODY_ANGLE &&
-                        currentTorso >= 0.04;
+                hipAngle >= MIN_HIP_ANGLE &&
+                        currentTorso >= 0.04 &&
+                        thighLength >= 0.015 &&
+                        lowerLegLength >= 0.015;
 
-        // Body should extend mostly horizontally.
+        // A knee push-up requires bent knees.
+        // A standard push-up requires straight legs.
+
+        boolean kneeAligned;
+
+        if (kneeMode) {
+
+            kneeAligned =
+                    kneeAngle >= KNEE_PUSHUP_MIN_KNEE &&
+                            kneeAngle <= KNEE_PUSHUP_MAX_KNEE &&
+
+                            rawKneeAngle >= 60.0 &&
+                            rawKneeAngle <= 145.0;
+
+        } else {
+
+            kneeAligned =
+                    kneeAngle >= STANDARD_MIN_KNEE &&
+                            rawKneeAngle >= 150.0;
+        }
+
+        // =================================
+        // BODY INCLINATION
+        // =================================
+
+        double sideRatio =
+                kneeMode
+                        ? KNEE_SIDE_RATIO
+                        : STANDARD_SIDE_RATIO;
+
         boolean sideView =
                 Math.abs(hip[0] - shoulder[0]) >=
-                        Math.abs(hip[1] - shoulder[1]) * 0.90;
+                        Math.abs(hip[1] - shoulder[1])
+                                * sideRatio;
 
-        // Wrist should remain reasonably aligned
-        // with the shoulder during push-ups.
+        // Wrist should remain beneath the
+        // upper body rather than far away.
+
         boolean wristAligned =
                 Math.abs(wrist[0] - shoulder[0]) <
                         currentTorso * 1.35 &&
+
                         Math.abs(wrist[1] - shoulder[1]) >
                                 currentTorso * 0.14;
 
+        // Direction from shoulder toward floor.
+        // Preserves the existing landscape logic.
+
+        double floorDirection =
+                wrist[1] >= shoulder[1] ? 1.0 : -1.0;
+
+        // For a standard push-up, the ankle should
+        // be closer to the floor than the knee.
+        //
+        // For a bent-knee push-up, the knee should
+        // be closer to the floor than the ankle.
+
+        double kneeToAnkleVertical =
+                floorDirection *
+                        (ankle[1] - knee[1]);
+
+        boolean legPositionValid;
+
+        if (kneeMode) {
+
+            legPositionValid =
+                    kneeToAnkleVertical <=
+                            currentTorso * 0.05;
+
+        } else {
+
+            legPositionValid =
+                    kneeToAnkleVertical >=
+                            -currentTorso * 0.10;
+        }
+
         boolean basicForm =
                 bodyAligned &&
+                        kneeAligned &&
                         sideView &&
-                        wristAligned;
+                        wristAligned &&
+                        legPositionValid;
 
-        // More forgiving arm extension.
         boolean atTop =
                 basicForm &&
                         elbowAngle >= TOP_ANGLE;
 
-        boolean atBottom =
-                basicForm &&
-                        elbowAngle <= BOTTOM_ANGLE;
-
-        String failure =
-                !bodyAligned ? "BODY_ALIGNMENT" :
-                        !sideView ? "SIDE_VIEW" :
-                        !wristAligned ? "WRIST_ALIGNMENT" :
-                        elbowAngle < TOP_ANGLE ?
-                        "ELBOW_NOT_STRAIGHT" : "NONE";
-
-        long holdElapsed =
-                validSince == 0
-                        ? 0
-                        : now - validSince;
-
-        long holdRequired =
-                state == State.PAUSED
-                        ? RECOVERY_HOLD_MS
-                        : INITIAL_HOLD_MS;
+        currentFormValid = basicForm;
 
         debug(
                 now,
-                "POSTURE",
-                String.format(
-                        Locale.US,
-                        "state=%s reps=%d elbow=%.1f " +
-                                "hip=%.1f torso=%.3f " +
-                                "body=%b side=%b wrist=%b " +
-                                "top=%b bottom=%b " +
-                                "hold=%d/%dms reason=%s",
-                        state,
-                        reps,
-                        elbowAngle,
-                        hipAngle,
-                        currentTorso,
-                        bodyAligned,
-                        sideView,
-                        wristAligned,
-                        atTop,
-                        atBottom,
-                        holdElapsed,
-                        holdRequired,
-                        failure
-                ),
-                false
+                elbowAngle,
+                hipAngle,
+                kneeAngle,
+                basicForm,
+                kneeAligned,
+                legPositionValid
         );
 
-        // -----------------------------------------
+        // =================================
         // INITIAL POSITION / RECOVERY
-        // -----------------------------------------
+        // =================================
 
         if (state == State.POSITIONING ||
                 state == State.PAUSED) {
 
+            boolean becameReady = false;
+
             if (atTop) {
 
-                if (validSince == 0) {
+                if (validSince == 0L) {
                     validSince = now;
                 }
 
@@ -304,55 +366,64 @@ public class PushUpDetector {
                     );
 
                     state = State.READY;
+
                     becameReady = true;
 
-                    validSince = 0;
-                    badFormSince = 0;
+                    validSince = 0L;
+                    badFormSince = 0L;
 
                     Log.i(
                             TAG,
-                            "READY_CONFIRMED reps=" + reps
+                            "READY kneeMode=" + kneeMode
                     );
                 }
 
             } else {
-                validSince = 0;
+                validSince = 0L;
             }
 
             return makeResult(
-                    false,
-                    becameReady,
-                    false,
-                    false
+                    false, becameReady, false, false
             );
         }
 
-        // -----------------------------------------
+        // =================================
+        // INCORRECT EXERCISE VARIATION
+        // =================================
+
+        // Do not allow a user to change from
+        // knee push-ups to standard push-ups
+        // halfway through a repetition.
+
+        if (!kneeAligned || !legPositionValid) {
+
+            pause();
+
+            return makeResult(
+                    false, false, true, false
+            );
+        }
+
+        // =================================
         // FORM GRACE PERIOD
-        // -----------------------------------------
+        // =================================
 
         if (!basicForm) {
 
-            if (badFormSince == 0) {
+            phaseSince = 0L;
+
+            if (badFormSince == 0L) {
                 badFormSince = now;
             }
 
             long allowedBadForm =
-                    (state == State.DESCENDING ||
-                            state == State.BOTTOM)
+                    state == State.DESCENDING ||
+                            state == State.BOTTOM
+
                             ? MOVEMENT_FORM_GRACE_MS
                             : BAD_FORM_GRACE_MS;
 
-            if (now - badFormSince >=
-                    allowedBadForm) {
-
-                Log.w(
-                        TAG,
-                        "FORM_TIMEOUT state=" +
-                                state +
-                                " reason=" + failure +
-                                " hipAngle=" + hipAngle
-                );
+            if (now - badFormSince >= allowedBadForm) {
 
                 pause();
 
@@ -361,19 +432,16 @@ public class PushUpDetector {
                 );
             }
 
-            // Temporarily tolerate noisy landmarks.
-            // Do not count the rep during invalid
-            // frames, but preserve its phase.
             return makeResult(
                     false, false, false, false
             );
         }
 
-        badFormSince = 0;
+        badFormSince = 0L;
 
-        // -----------------------------------------
-        // READY - START DESCENDING
-        // -----------------------------------------
+        // =================================
+        // READY - DESCENT
+        // =================================
 
         if (state == State.READY) {
 
@@ -381,12 +449,13 @@ public class PushUpDetector {
                     downwardSign *
                             (shoulder[1] - topShoulderY);
 
-            if (elbowAngle < 140 &&
+            if (elbowAngle < 140.0 &&
+
                     shoulderDrop >
                             torsoLength *
                                     MIN_DEPTH_RATIO * 0.4) {
 
-                if (phaseSince == 0) {
+                if (phaseSince == 0L) {
                     phaseSince = now;
                 }
 
@@ -394,24 +463,24 @@ public class PushUpDetector {
                         PHASE_HOLD_MS) {
 
                     state = State.DESCENDING;
+
                     repStartedAt = now;
 
-                    maximumDrop = 0;
-                    minimumElbow = elbowAngle;
-                    downConfirmed = false;
-                    phaseSince = 0;
+                    maximumDrop = shoulderDrop;
 
-                    Log.i(
-                            TAG,
-                            "DESCENDING_STARTED"
-                    );
+                    minimumElbow = elbowAngle;
+
+                    downConfirmed = false;
+
+                    phaseSince = 0L;
                 }
 
             } else {
 
-                phaseSince = 0;
+                phaseSince = 0L;
 
                 if (atTop) {
+
                     topShoulderY =
                             topShoulderY * 0.95 +
                                     shoulder[1] * 0.05;
@@ -419,9 +488,9 @@ public class PushUpDetector {
             }
         }
 
-        // -----------------------------------------
-        // DESCENDING - DETECT DEPTH
-        // -----------------------------------------
+        // =================================
+        // DESCENDING - CHECK DEPTH
+        // =================================
 
         else if (state == State.DESCENDING) {
 
@@ -436,64 +505,58 @@ public class PushUpDetector {
                     Math.min(minimumElbow, elbowAngle);
 
             if (minimumElbow <= BOTTOM_ANGLE &&
+
                     maximumDrop >=
                             torsoLength * MIN_DEPTH_RATIO) {
 
                 state = State.BOTTOM;
-                phaseSince = 0;
-                downConfirmed = true;
 
-                Log.i(
-                        TAG,
-                        "BOTTOM_CONFIRMED minElbow=" +
-                                minimumElbow +
-                                " maxDrop=" + maximumDrop
-                );
+                phaseSince = 0L;
+
+                downConfirmed = true;
             }
 
             if (state == State.DESCENDING &&
+
                     now - repStartedAt >
                             MAX_DESCENT_MS) {
 
-                Log.w(
-                        TAG,
-                        "DESCENDING_TIMEOUT"
-                );
-
                 pause();
+
                 justPaused = true;
             }
         }
 
-        // -----------------------------------------
+        // =================================
         // BOTTOM - RETURN TO TOP
-        // -----------------------------------------
+        // =================================
 
         else if (state == State.BOTTOM) {
 
             if (atTop && downConfirmed) {
 
-                if (phaseSince == 0) {
+                if (phaseSince == 0L) {
                     phaseSince = now;
                 }
 
-                if (now - phaseSince >=
-                        PHASE_HOLD_MS &&
-                        now - repStartedAt >=
-                                MIN_REP_MS &&
-                        now - repStartedAt <=
-                                MAX_REP_MS) {
+                long duration =
+                        now - repStartedAt;
+
+                if (now - phaseSince >= PHASE_HOLD_MS &&
+
+                        duration >= MIN_REP_MS &&
+
+                        duration <= MAX_REP_MS) {
 
                     reps++;
+
                     newRep = true;
 
                     Log.i(
                             TAG,
-                            "REP_COUNTED reps=" +
-                                    reps +
-                                    " elbow=" + elbowAngle +
-                                    " minElbow=" +
-                                    minimumElbow
+                            "REP_COUNTED kneeMode=" +
+                                    kneeMode +
+                                    " reps=" + reps
                     );
 
                     captureTop(
@@ -502,9 +565,11 @@ public class PushUpDetector {
                             currentTorso
                     );
 
-                    if (!unlimitedMode && reps >= TARGET_REPS) {
+                    if (!unlimitedMode &&
+                            reps >= TARGET_REPS) {
 
                         state = State.COMPLETE;
+
                         justCompleted = true;
 
                     } else {
@@ -514,19 +579,17 @@ public class PushUpDetector {
                 }
 
             } else {
-                phaseSince = 0;
+
+                phaseSince = 0L;
             }
 
             if (state == State.BOTTOM &&
+
                     now - repStartedAt >
                             MAX_REP_MS) {
 
-                Log.w(
-                        TAG,
-                        "BOTTOM_TIMEOUT"
-                );
-
                 pause();
+
                 justPaused = true;
             }
         }
@@ -539,9 +602,9 @@ public class PushUpDetector {
         );
     }
 
-    // ---------------------------------------------
+    // =====================================
     // RESULT
-    // ---------------------------------------------
+    // =====================================
 
     private Result makeResult(
             boolean newRep,
@@ -549,11 +612,12 @@ public class PushUpDetector {
             boolean paused,
             boolean completed) {
 
-        boolean green =
-                state == State.READY ||
+        boolean green = currentFormValid &&
+
+                (state == State.READY ||
                         state == State.DESCENDING ||
                         state == State.BOTTOM ||
-                        state == State.COMPLETE;
+                        state == State.COMPLETE);
 
         return new Result(
                 state,
@@ -566,9 +630,9 @@ public class PushUpDetector {
         );
     }
 
-    // ---------------------------------------------
+    // =====================================
     // CAPTURE TOP POSITION
-    // ---------------------------------------------
+    // =====================================
 
     private void captureTop(
             double[] shoulder,
@@ -579,142 +643,125 @@ public class PushUpDetector {
 
         downwardSign =
                 wrist[1] >= shoulder[1]
-                        ? 1
-                        : -1;
+                        ? 1.0 : -1.0;
 
         torsoLength = currentTorso;
 
-        maximumDrop = 0;
-        minimumElbow = 180;
-        downConfirmed = false;
-        phaseSince = 0;
-        repStartedAt = 0;
-    }
+        maximumDrop = 0.0;
+        minimumElbow = 180.0;
 
-    // ---------------------------------------------
-    // PAUSE
-    // ---------------------------------------------
+        downConfirmed = false;
+
+        phaseSince = 0L;
+        repStartedAt = 0L;
+    }
 
     private void pause() {
 
-        Log.w(
-                TAG,
-                "PAUSED previousState=" +
-                        state +
-                        " reps=" + reps
-        );
-
         state = State.PAUSED;
 
-        validSince = 0;
-        phaseSince = 0;
-        repStartedAt = 0;
-        badFormSince = 0;
+        currentFormValid = false;
+
+        validSince = 0L;
+        phaseSince = 0L;
+        repStartedAt = 0L;
+        badFormSince = 0L;
+
         downConfirmed = false;
     }
 
-    // ---------------------------------------------
-    // LANDMARK VALIDATION
-    // ---------------------------------------------
+    // =====================================
+    // VALIDATE ALL SIX LANDMARKS
+    // =====================================
 
-    private String landmarkProblem(
+    private boolean hasValidLandmarks(
             List<NormalizedLandmark> landmarks) {
 
-        if (landmarks == null) {
-            return "pose=null";
-        }
+        if (landmarks == null ||
+                landmarks.size() <= 27) {
 
-        if (landmarks.size() <= 25) {
-            return "landmark_count=" +
-                    landmarks.size();
+            return false;
         }
 
         for (int index : JOINTS) {
 
-            NormalizedLandmark p =
+            NormalizedLandmark point =
                     landmarks.get(index);
 
-            if (!Float.isFinite(p.x()) ||
-                    !Float.isFinite(p.y())) {
+            if (!Float.isFinite(point.x()) ||
+                    !Float.isFinite(point.y())) {
 
-                return "joint=" + index +
-                        " non_finite_coordinates";
+                return false;
             }
 
-            if (p.x() < 0.02f ||
-                    p.x() > 0.98f ||
-                    p.y() < 0.02f ||
-                    p.y() > 0.98f) {
+            if (point.x() < 0.02f ||
+                    point.x() > 0.98f ||
+                    point.y() < 0.02f ||
+                    point.y() > 0.98f) {
 
-                return String.format(
-                        Locale.US,
-                        "joint=%d outside_frame " +
-                                "x=%.3f y=%.3f",
-                        index,
-                        p.x(),
-                        p.y()
-                );
+                return false;
             }
 
-            if (p.visibility().isPresent() &&
-                    p.visibility().get() < 0.50f) {
+            if (point.visibility().isPresent() &&
 
-                return String.format(
-                        Locale.US,
-                        "joint=%d low_visibility=%.3f",
-                        index,
-                        p.visibility().get()
-                );
+                    point.visibility().get() < 0.50f) {
+
+                return false;
             }
         }
 
-        return null;
+        return true;
     }
 
-    // ---------------------------------------------
+    // =====================================
     // LANDMARK SMOOTHING
-    // ---------------------------------------------
+    // =====================================
 
     private void updateSmoothing(
             List<NormalizedLandmark> landmarks) {
 
         for (int i = 0; i < JOINTS.length; i++) {
 
-            NormalizedLandmark p =
+            NormalizedLandmark point =
                     landmarks.get(JOINTS[i]);
 
-            // Hip and knee get stronger smoothing
-            // to reduce brief tracking fluctuations.
             double alpha =
                     i >= 3
-                            ? HIP_KNEE_EMA_ALPHA
+                            ? LEG_EMA_ALPHA
                             : ARM_EMA_ALPHA;
 
             if (!smoothingReady) {
 
-                smooth[i][0] = p.x();
-                smooth[i][1] = p.y();
+                smooth[i][0] = point.x();
+                smooth[i][1] = point.y();
 
             } else {
 
                 smooth[i][0] =
-                        alpha * p.x() +
-                                (1 - alpha) *
-                                        smooth[i][0];
+                        alpha * point.x() +
+                                (1.0 - alpha) * smooth[i][0];
 
                 smooth[i][1] =
-                        alpha * p.y() +
-                                (1 - alpha) *
-                                        smooth[i][1];
+                        alpha * point.y() +
+                                (1.0 - alpha) * smooth[i][1];
             }
         }
 
         smoothingReady = true;
     }
 
-    // ---------------------------------------------
-    // GEOMETRY
-    // ---------------------------------------------
+    private double[] coordinates(
+            NormalizedLandmark landmark) {
+
+        return new double[]{
+                landmark.x(),
+                landmark.y()
+        };
+    }
+
+    // =====================================
+    // GEOMETRY HELPERS
+    // =====================================
 
     private double distance(
             double[] a,
@@ -741,8 +788,10 @@ public class PushUpDetector {
                 Math.hypot(abx, aby) *
                         Math.hypot(cbx, cby);
 
-        if (denominator < 0.000001) {
-            return 0;
+        if (!Double.isFinite(denominator) ||
+                denominator < 0.000001) {
+
+            return 0.0;
         }
 
         double cosine =
@@ -750,8 +799,8 @@ public class PushUpDetector {
                         denominator;
 
         cosine = Math.max(
-                -1,
-                Math.min(1, cosine)
+                -1.0,
+                Math.min(1.0, cosine)
         );
 
         return Math.toDegrees(
@@ -759,39 +808,50 @@ public class PushUpDetector {
         );
     }
 
-    // ---------------------------------------------
+    // =====================================
     // DEBUGGING
-    // ---------------------------------------------
+    // =====================================
 
     private void debug(
             long now,
-            String type,
-            String message,
-            boolean tracking) {
+            double elbow,
+            double hip,
+            double knee,
+            boolean goodForm,
+            boolean kneeAligned,
+            boolean legPositionValid) {
 
-        String reason =
-                tracking ? message : "TRACKING_OK";
-
-        boolean changed =
-                !reason.equals(lastDebugReason);
-
-        if (changed ||
-                now - lastDebugAt >=
-                        DEBUG_INTERVAL_MS) {
-
-            Log.d(
-                    TAG,
-                    type + " " + message
-            );
-
-            lastDebugAt = now;
-            lastDebugReason = reason;
+        if (now - lastDebugAt < DEBUG_INTERVAL_MS) {
+            return;
         }
+
+        lastDebugAt = now;
+
+        Log.d(
+                TAG,
+                String.format(
+                        Locale.US,
+
+                        "mode=%s state=%s reps=%d " +
+                                "elbow=%.1f hip=%.1f knee=%.1f " +
+                                "good=%b kneeValid=%b legValid=%b",
+
+                        kneeMode ? "KNEE" : "STANDARD",
+                        state,
+                        reps,
+                        elbow,
+                        hip,
+                        knee,
+                        goodForm,
+                        kneeAligned,
+                        legPositionValid
+                )
+        );
     }
 
-    // ---------------------------------------------
-    // ORIENTATION PAUSE
-    // ---------------------------------------------
+    // =====================================
+    // ORIENTATION
+    // =====================================
 
     public void pauseForOrientation() {
 
@@ -801,13 +861,18 @@ public class PushUpDetector {
             pause();
         }
 
+        currentFormValid = false;
+
+        validSince = 0L;
+
         smoothingReady = false;
-        trackingLostSince = 0;
+
+        trackingLostSince = 0L;
     }
 
-    // ---------------------------------------------
+    // =====================================
     // GETTERS
-    // ---------------------------------------------
+    // =====================================
 
     public int getReps() {
         return reps;
@@ -817,32 +882,37 @@ public class PushUpDetector {
         return state;
     }
 
-    // ---------------------------------------------
+    public boolean isKneeMode() {
+        return kneeMode;
+    }
+
+    // =====================================
     // RESET
-    // ---------------------------------------------
+    // =====================================
 
     public void reset() {
 
         state = State.POSITIONING;
+
         reps = 0;
 
         smoothingReady = false;
+        currentFormValid = false;
 
-        validSince = 0;
-        trackingLostSince = 0;
-        badFormSince = 0;
-        phaseSince = 0;
-        repStartedAt = 0;
+        validSince = 0L;
+        trackingLostSince = 0L;
+        badFormSince = 0L;
+        phaseSince = 0L;
+        repStartedAt = 0L;
+
+        topShoulderY = 0.0;
+        torsoLength = 0.0;
+        maximumDrop = 0.0;
+        minimumElbow = 180.0;
+        downwardSign = 1.0;
 
         downConfirmed = false;
 
-        topShoulderY = 0;
-        torsoLength = 0;
-        maximumDrop = 0;
-        minimumElbow = 180;
-        downwardSign = 1;
-
-        lastDebugAt = 0;
-        lastDebugReason = "";
+        lastDebugAt = 0L;
     }
 }

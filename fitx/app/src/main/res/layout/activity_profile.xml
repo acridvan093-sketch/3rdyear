@@ -292,8 +292,6 @@
                 android:textStyle="bold"
                 android:letterSpacing="0.12" />
 
-            <!-- LEADERBOARD AVATAR CARD -->
-
             <LinearLayout
                 android:id="@+id/profileLeaderboardAvatarRow"
                 android:layout_width="match_parent"
@@ -307,8 +305,6 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <!-- CURRENT PUBLIC AVATAR -->
-
                 <ImageView
                     android:id="@+id/profileLeaderboardAvatarImage"
                     android:layout_width="64dp"
@@ -316,8 +312,6 @@
                     android:src="@drawable/ic_fitx_avatar_01"
                     android:scaleType="fitCenter"
                     android:contentDescription="Current leaderboard avatar" />
-
-                <!-- AVATAR DETAILS -->
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -354,8 +348,6 @@
 
                 </LinearLayout>
 
-                <!-- NAVIGATION ARROW -->
-
                 <TextView
                     android:layout_width="24dp"
                     android:layout_height="wrap_content"
@@ -374,6 +366,163 @@
                 android:text="Only your selected avatar and approved username will represent your identity on the leaderboard."
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+
+            <!-- BODY INFORMATION -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:text="BODY INFORMATION"
+                android:textColor="@color/fitx_green"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.12" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
+
+                <!-- HEIGHT ROW -->
+
+                <LinearLayout
+                    android:id="@+id/profileHeightRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Height"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Optional"
+                            android:textColor="@color/fitx_text_secondary"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/profileHeightValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Not set"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_green"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:text="›"
+                        android:textColor="@color/fitx_green"
+                        android:textSize="26sp"
+                        android:importantForAccessibility="no" />
+
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#405348" />
+
+                <!-- WEIGHT RANGE ROW -->
+
+                <LinearLayout
+                    android:id="@+id/profileWeightRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="84dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Weight range"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="For future calorie estimates"
+                            android:textColor="@color/fitx_text_secondary"
+                            android:textSize="12sp" />
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/profileWeightValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxWidth="115dp"
+                        android:gravity="end"
+                        android:text="Not set"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_green" />
+
+                    <TextView
+                        android:layout_width="24dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:text="›"
+                        android:textSize="26sp"
+                        android:textColor="@color/fitx_green"
+                        android:importantForAccessibility="no" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:text="Your body information is not displayed on the leaderboard."
+                android:textSize="12sp"
+                android:textColor="@color/fitx_text_secondary"
                 android:lineSpacingExtra="2dp" />
 
             <!-- FITNESS PROGRESS -->
@@ -416,13 +565,14 @@
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/profileTitleText"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="CURRENT LEVEL"
+                        android:gravity="center"
+                        android:text="Fitness Rookie"
                         android:textColor="@color/fitx_text_secondary"
-                        android:textSize="11sp" />
-
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <!-- TOTAL XP -->

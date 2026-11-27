@@ -28,50 +28,91 @@ public final class DailyReminderScheduler {
     }
 
     // =====================================
-    // REFRESH ALL REMINDERS
+    // MAINTENANCE MODE
+    // =====================================
+
+    public static boolean isMaintenance(
+            Context context) {
+
+        return WorkoutPlanManager
+                .isMaintenanceUnlocked(context);
+    }
+
+    // =====================================
+    // REFRESH REMINDERS
     // =====================================
 
     public static void refresh(Context context) {
 
-        Context app = context.getApplicationContext();
+        Context app =
+                context.getApplicationContext();
 
         cancelScheduled(app);
 
-        if (!DailyGoalsPreferences.areRemindersEnabled(app)) {
+        if (!DailyGoalsPreferences
+                .areRemindersEnabled(app)) {
+
             return;
         }
 
-        scheduleNext(app, TYPE_PREPARE);
-        scheduleNext(app, TYPE_START);
-        scheduleNext(app, TYPE_DEADLINE);
+        if (isMaintenance(app)) {
+
+            // One optional reminder.
+            // No preparation or deadline reminders.
+
+            scheduleNext(app, TYPE_START);
+
+        } else {
+
+            scheduleNext(app, TYPE_PREPARE);
+
+            scheduleNext(app, TYPE_START);
+
+            scheduleNext(app, TYPE_DEADLINE);
+        }
     }
 
     // =====================================
-    // SCHEDULE THE NEXT OCCURRENCE
+    // SCHEDULE NEXT OCCURRENCE
     // =====================================
 
     public static void scheduleNext(
             Context context,
             int type) {
 
-        if (!DailyGoalsPreferences.areRemindersEnabled(
-                context)) {
+        if (!DailyGoalsPreferences
+                .areRemindersEnabled(context)) {
+
             return;
         }
 
-        int start = DailyGoalsPreferences.getStartTime(
-                context
-        );
+        if (type < TYPE_PREPARE ||
+                type > TYPE_DEADLINE) {
 
-        int end = DailyGoalsPreferences.getEndTime(
-                context
-        );
+            return;
+        }
 
-        // Do not send an hour-before-end reminder
-        // for a window of one hour or less.
+        boolean maintenance =
+                isMaintenance(context);
 
-        if (type == TYPE_DEADLINE &&
+        if (maintenance &&
+                type != TYPE_START) {
+
+            return;
+        }
+
+        int start =
+                DailyGoalsPreferences
+                        .getStartTime(context);
+
+        int end =
+                DailyGoalsPreferences
+                        .getEndTime(context);
+
+        if (!maintenance &&
+                type == TYPE_DEADLINE &&
                 end - start <= 60) {
+
             return;
         }
 
@@ -81,6 +122,7 @@ public final class DailyReminderScheduler {
                 );
 
         if (manager == null) {
+
             return;
         }
 
@@ -93,7 +135,7 @@ public final class DailyReminderScheduler {
 
         long now = System.currentTimeMillis();
 
-        // Look for the next uncompleted quest day.
+        // Find the next valid, incomplete quest.
 
         for (int offset = 0; offset < 4; offset++) {
 
@@ -106,23 +148,29 @@ public final class DailyReminderScheduler {
             );
 
             long triggerAt =
-                    getTriggerTime(context, questDay, type);
+                    getTriggerTime(
+                            context,
+                            questDay,
+                            type
+                    );
 
             if (triggerAt <= now) {
+
                 continue;
             }
 
             if (DailyQuestProgress.isCompletedOn(
                     context,
-                    questDay
-            )) {
+                    questDay)) {
+
                 continue;
             }
 
-            Intent intent = new Intent(
-                    context,
-                    DailyReminderReceiver.class
-            );
+            Intent intent =
+                    new Intent(
+                            context,
+                            DailyReminderReceiver.class
+                    );
 
             intent.setAction(ACTION_REMINDER);
 
@@ -135,19 +183,23 @@ public final class DailyReminderScheduler {
 
             PendingIntent pendingIntent =
                     PendingIntent.getBroadcast(
+
                             context,
+
                             4000 + type,
+
                             intent,
+
                             PendingIntent.FLAG_UPDATE_CURRENT
                                     | PendingIntent.FLAG_IMMUTABLE
                     );
 
-            // Inexact alarm: no special exact-alarm
-            // permission is needed.
-
             manager.setAndAllowWhileIdle(
+
                     AlarmManager.RTC_WAKEUP,
+
                     triggerAt,
+
                     pendingIntent
             );
 
@@ -156,21 +208,13 @@ public final class DailyReminderScheduler {
     }
 
     // =====================================
-    // CALCULATE TRIGGER TIME
+    // CALCULATE REMINDER TIME
     // =====================================
 
     public static long getTriggerTime(
             Context context,
             Calendar questDay,
             int type) {
-
-        int start = DailyGoalsPreferences.getStartTime(
-                context
-        );
-
-        int end = DailyGoalsPreferences.getEndTime(
-                context
-        );
 
         Calendar trigger =
                 (Calendar) questDay.clone();
@@ -180,24 +224,54 @@ public final class DailyReminderScheduler {
         trigger.set(Calendar.SECOND, 0);
         trigger.set(Calendar.MILLISECOND, 0);
 
+        int start =
+                DailyGoalsPreferences
+                        .getStartTime(context);
+
+        int end =
+                DailyGoalsPreferences
+                        .getEndTime(context);
+
+        if (isMaintenance(context)) {
+
+            if (type == TYPE_START) {
+
+                trigger.add(
+                        Calendar.MINUTE,
+                        start
+                );
+            }
+
+            return trigger.getTimeInMillis();
+        }
+
         if (type == TYPE_PREPARE) {
 
             trigger.add(
+
                     Calendar.MINUTE,
-                    start - DailyGoalsPreferences
-                            .PRE_START_MINUTES
+
+                    start -
+                            DailyGoalsPreferences
+                                    .PRE_START_MINUTES
             );
 
         } else if (type == TYPE_START) {
 
-            trigger.add(Calendar.MINUTE, start);
+            trigger.add(
+                    Calendar.MINUTE,
+                    start
+            );
 
         } else if (type == TYPE_DEADLINE) {
 
             trigger.add(
+
                     Calendar.MINUTE,
-                    end - DailyGoalsPreferences
-                            .DEADLINE_REMINDER_MINUTES
+
+                    end -
+                            DailyGoalsPreferences
+                                    .DEADLINE_REMINDER_MINUTES
             );
         }
 
@@ -205,7 +279,7 @@ public final class DailyReminderScheduler {
     }
 
     // =====================================
-    // GET WORKOUT START / END TIMESTAMP
+    // WORKOUT WINDOW TIMESTAMPS
     // =====================================
 
     public static long getQuestTime(
@@ -221,11 +295,31 @@ public final class DailyReminderScheduler {
         time.set(Calendar.SECOND, 0);
         time.set(Calendar.MILLISECOND, 0);
 
+        if (isMaintenance(context)) {
+
+            // Maintenance remains available
+            // from midnight until next midnight.
+
+            if (!isStart) {
+
+                time.add(
+                        Calendar.DAY_OF_YEAR,
+                        1
+                );
+            }
+
+            return time.getTimeInMillis();
+        }
+
         time.add(
+
                 Calendar.MINUTE,
+
                 isStart
+
                         ? DailyGoalsPreferences
                           .getStartTime(context)
+
                         : DailyGoalsPreferences
                           .getEndTime(context)
         );
@@ -234,7 +328,7 @@ public final class DailyReminderScheduler {
     }
 
     // =====================================
-    // CANCEL SCHEDULED REMINDERS
+    // CANCEL EXISTING REMINDERS
     // =====================================
 
     public static void cancelScheduled(
@@ -246,6 +340,7 @@ public final class DailyReminderScheduler {
                 );
 
         if (manager == null) {
+
             return;
         }
 
@@ -253,18 +348,23 @@ public final class DailyReminderScheduler {
              type <= TYPE_DEADLINE;
              type++) {
 
-            Intent intent = new Intent(
-                    context,
-                    DailyReminderReceiver.class
-            );
+            Intent intent =
+                    new Intent(
+                            context,
+                            DailyReminderReceiver.class
+                    );
 
             intent.setAction(ACTION_REMINDER);
 
             PendingIntent pendingIntent =
                     PendingIntent.getBroadcast(
+
                             context,
+
                             4000 + type,
+
                             intent,
+
                             PendingIntent.FLAG_NO_CREATE
                                     | PendingIntent.FLAG_IMMUTABLE
                     );
@@ -272,13 +372,14 @@ public final class DailyReminderScheduler {
             if (pendingIntent != null) {
 
                 manager.cancel(pendingIntent);
+
                 pendingIntent.cancel();
             }
         }
     }
 
     // =====================================
-    // CALLED AFTER QUEST COMPLETION
+    // AFTER QUEST COMPLETION
     // =====================================
 
     public static void onDailyQuestCompleted(
@@ -290,9 +391,6 @@ public final class DailyReminderScheduler {
         notifications.cancel(4001);
         notifications.cancel(4002);
         notifications.cancel(4003);
-
-        // Move future reminders to the next
-        // uncompleted Daily Quest day.
 
         refresh(context);
     }

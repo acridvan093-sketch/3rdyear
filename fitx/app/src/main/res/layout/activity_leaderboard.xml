@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Weekly rankings"
+            android:text="Weekly trophy rankings"
             android:textColor="@color/fitx_text_secondary"
             android:textSize="14sp" />
 

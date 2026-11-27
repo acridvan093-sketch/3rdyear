@@ -1,0 +1,593 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/onboardingRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fitx_background"
+    android:orientation="vertical"
+    android:focusableInTouchMode="true">
+
+    <!-- HEADER -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="FIT"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitx_text_primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="X"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitx_green" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/onboardingStepText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Step 1 of 4"
+            android:textSize="13sp"
+            android:textColor="@color/fitx_text_secondary" />
+
+    </LinearLayout>
+
+    <!-- STEP PROGRESS -->
+
+    <ProgressBar
+        android:id="@+id/onboardingProgress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:max="4"
+        android:progress="1"
+        android:progressTint="@color/fitx_green"
+        android:progressBackgroundTint="@color/fitx_surface_alt" />
+
+    <!-- SCROLLABLE CONTENT -->
+
+    <ScrollView
+        android:id="@+id/onboardingScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="24dp">
+
+            <!-- ================================ -->
+            <!-- STEP 1: CREATE PROFILE           -->
+            <!-- ================================ -->
+
+            <LinearLayout
+                android:id="@+id/onboardingProfileStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Create your profile"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/fitx_text_primary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Choose a name for your fitness journey."
+                    android:textSize="14sp"
+                    android:textColor="@color/fitx_text_secondary" />
+
+                <!-- DEFAULT PROFILE ICON -->
+
+                <ImageView
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_marginTop="36dp"
+                    android:layout_gravity="center_horizontal"
+                    android:background="@drawable/bg_fitx_profile_avatar"
+                    android:padding="26dp"
+                    android:src="@android:drawable/ic_menu_myplaces"
+                    app:tint="@color/fitx_green"
+                    android:contentDescription="Default profile icon" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp"
+                    android:text="USERNAME *"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.10"
+                    android:textColor="@color/fitx_green" />
+
+                <EditText
+                    android:id="@+id/onboardingUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_fitx_settings_icon"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:hint="Enter your username"
+                    android:inputType="textNoSuggestions"
+                    android:imeOptions="actionDone"
+                    android:singleLine="true"
+                    android:textSize="16sp"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textColorHint="@color/fitx_text_muted" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="3–20 characters. Use letters, numbers and underscores only. Include at least one letter."
+                    android:textSize="12sp"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:lineSpacingExtra="3dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Inappropriate and reserved usernames are not allowed."
+                    android:textSize="12sp"
+                    android:textColor="@color/fitx_text_secondary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:padding="16dp"
+                    android:text="You can customize your profile picture and leaderboard avatar later in Settings."
+                    android:textSize="13sp"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:lineSpacingExtra="3dp" />
+
+            </LinearLayout>
+            <!-- ================================ -->
+            <!-- STEP 4: WORKOUT SCHEDULE          -->
+            <!-- ================================ -->
+
+            <LinearLayout
+                android:id="@+id/onboardingScheduleStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="When do you want to work out?"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/fitx_text_primary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Choose a workout window that fits your daily routine. Consistency is more important than intensity."
+                    android:textSize="14sp"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:lineSpacingExtra="3dp" />
+
+                <!-- WORKOUT TIME WINDOW -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Workout Time Window"
+                        android:textSize="19sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Your preferred window can be up to 5 hours long."
+                        android:textSize="13sp"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <!-- START TIME -->
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="22dp"
+                        android:text="START TIME"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <Button
+                        android:id="@+id/onboardingStartTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Select start time"
+                        android:textAllCaps="false"
+                        android:textSize="17sp"
+                        android:textColor="@color/fitx_text_primary"
+                        android:backgroundTint="#38473E" />
+
+                    <!-- END TIME -->
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:text="END TIME"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <Button
+                        android:id="@+id/onboardingEndTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Select end time"
+                        android:textAllCaps="false"
+                        android:textSize="17sp"
+                        android:textColor="@color/fitx_text_primary"
+                        android:backgroundTint="#38473E" />
+
+                    <TextView
+                        android:id="@+id/onboardingWindowSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="Select your preferred workout times"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_green" />
+
+                    <TextView
+                        android:id="@+id/onboardingWindowError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:textSize="13sp"
+                        android:textColor="#FF6B6B"
+                        android:accessibilityLiveRegion="polite"
+                        android:visibility="gone" />
+
+                </LinearLayout>
+
+                <!-- WORKOUT REMINDERS -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <CheckBox
+                        android:id="@+id/onboardingReminders"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Enable Workout Reminders"
+                        android:textSize="16sp"
+                        android:textColor="@color/fitx_text_primary"
+                        android:buttonTint="@color/fitx_green"
+                        android:checked="true" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Get reminders before your workout starts, when your window begins and before your deadline."
+                        android:textSize="13sp"
+                        android:textColor="@color/fitx_text_secondary"
+                        android:lineSpacingExtra="3dp" />
+
+                </LinearLayout>
+
+                <!-- REWARD INFORMATION -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Build a consistent habit"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Within your workout window: +25 XP and 1 trophy"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_green" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Outside your workout window: +20 XP and 0.5 trophy"
+                        android:textSize="14sp"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="You can still complete your workout outside your selected window before midnight."
+                        android:textSize="13sp"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                </LinearLayout>
+
+                <!-- SCHEDULE EDITING RULE -->
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_fitx_glass_tile"
+                    android:padding="16dp"
+                    android:text="Your selected schedule applies today. After completing a Daily Quest, you can change your schedule for the following day in Daily Goals &amp; Reminders."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="3dp" />
+
+            </LinearLayout>
+
+            <!-- ================================ -->
+            <!-- STEP 2: HEIGHT AND WEIGHT        -->
+            <!-- ================================ -->
+
+            <LinearLayout
+                android:id="@+id/onboardingBodyStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Let us know about yourself"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/fitx_text_primary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="A few details to personalize your fitness experience."
+                    android:textSize="14sp"
+                    android:textColor="@color/fitx_text_secondary" />
+
+                <!-- HEIGHT CARD -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="30dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Height"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="Optional"
+                        android:textSize="12sp"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <EditText
+                        android:id="@+id/onboardingHeight"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_fitx_settings_icon"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:hint="Height in cm"
+                        android:inputType="numberDecimal"
+                        android:imeOptions="actionDone"
+                        android:singleLine="true"
+                        android:textSize="16sp"
+                        android:textColor="@color/fitx_text_primary"
+                        android:textColorHint="@color/fitx_text_muted" />
+
+                </LinearLayout>
+
+                <!-- WEIGHT CARD -->
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_fitx_settings_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Weight range"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/fitx_text_primary" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Used to personalize future calorie estimates."
+                        android:textSize="13sp"
+                        android:textColor="@color/fitx_text_secondary" />
+
+                    <Spinner
+                        android:id="@+id/onboardingWeight"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="16dp"
+                        android:spinnerMode="dropdown" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="These fitness details are stored locally and are not displayed on your leaderboard profile."
+                    android:textSize="12sp"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:lineSpacingExtra="3dp" />
+
+            </LinearLayout>
+
+            <!-- ================================ -->
+            <!-- STEP 3: FITNESS ASSESSMENT       -->
+            <!-- ================================ -->
+
+            <LinearLayout
+                android:id="@+id/onboardingFitnessStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Know your fitness level"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/fitx_text_primary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Tell us how comfortable you are with these three exercises."
+                    android:textSize="14sp"
+                    android:textColor="@color/fitx_text_secondary" />
+                <!-- EXERCISE CARDS CREATED IN JAVA -->
+
+                <LinearLayout
+                    android:id="@+id/onboardingExerciseContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <!-- FOOTER NAVIGATION -->
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/fitx_background"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="20dp">
+
+        <TextView
+            android:id="@+id/onboardingBack"
+            android:layout_width="86dp"
+            android:layout_height="54dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_fitx_settings_card"
+            android:gravity="center"
+            android:text="Back"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitx_text_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/onboardingNext"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_nav_selected"
+            android:gravity="center"
+            android:text="Next"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitx_background"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 public final class LeaderboardEntry {
@@ -7,16 +6,18 @@ public final class LeaderboardEntry {
     public final String username;
     public final String avatarId;
 
-    public final int weeklyXp;
-    public final int rank;
+    public final int weeklyTrophyPoints;
+    public final long level;
 
+    public final int rank;
     public final boolean currentUser;
 
     public LeaderboardEntry(
             String userId,
             String username,
             String avatarId,
-            int weeklyXp,
+            int weeklyTrophyPoints,
+            long level,
             int rank,
             boolean currentUser) {
 
@@ -24,10 +25,21 @@ public final class LeaderboardEntry {
         this.username = username;
         this.avatarId = avatarId;
 
-        this.weeklyXp = Math.max(0, weeklyXp);
-        this.rank = rank;
+        this.weeklyTrophyPoints =
+                Math.max(0, weeklyTrophyPoints);
 
+        this.level =
+                Math.max(1L, level);
+
+        this.rank = rank;
         this.currentUser = currentUser;
+    }
+
+    public String getTrophyLabel() {
+
+        return TrophyManager.getTrophyLabel(
+                weeklyTrophyPoints
+        );
     }
 
     public LeaderboardEntry withRank(int newRank) {
@@ -36,7 +48,8 @@ public final class LeaderboardEntry {
                 userId,
                 username,
                 avatarId,
-                weeklyXp,
+                weeklyTrophyPoints,
+                level,
                 newRank,
                 currentUser
         );
