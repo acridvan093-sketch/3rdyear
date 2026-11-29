@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "170341954382",
+    "project_id": "fitx-beta",
+    "storage_bucket": "fitx-beta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:170341954382:android:a211ee07fabdea7005e41f",
+        "android_client_info": {
+          "package_name": "com.ridvan.fitx"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBrpel9V2JEWFBfaHBR3g5NEu3SmHj1DSM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
