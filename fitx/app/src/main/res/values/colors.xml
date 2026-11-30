@@ -27,5 +27,6 @@
     <color name="fitx_orange">#FF7900</color>
     <color name="fitx_orange_soft">#F97316</color>
     <color name="fitx_border">#454545</color>
+    <color name="fitx_logo_background">#141618</color>
 
 </resources>

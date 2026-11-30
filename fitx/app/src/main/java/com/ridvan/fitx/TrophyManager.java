@@ -27,12 +27,11 @@ public final class TrophyManager {
 
     private static SharedPreferences prefs(Context context) {
 
-        return context.getSharedPreferences(
-                PREFS_NAME,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREFS_NAME
         );
     }
-
     private static String dateKey(Calendar day) {
 
         SimpleDateFormat formatter =

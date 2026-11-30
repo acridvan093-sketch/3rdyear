@@ -17,6 +17,10 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import android.os.SystemClock;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class ActivityStepTracker implements SensorEventListener {
 
@@ -106,7 +110,11 @@ public class ActivityStepTracker implements SensorEventListener {
     private final Context context;
 
     private final SharedPreferences preferences;
+    private final String trackerUserUid;
 
+    private boolean needsFreshBaseline = true;
+
+    private long trackingStartedAtNanos = 0L;
     private final SensorManager sensorManager;
 
     private final Sensor stepCounter;
@@ -126,16 +134,36 @@ public class ActivityStepTracker implements SensorEventListener {
     // =====================================
     // INITIALIZATION
     // =====================================
+    // =====================================
+// VALIDATE TRACKER ACCOUNT
+// =====================================
 
+    public boolean isCurrentTrackerUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && trackerUserUid.equals(user.getUid());
+    }
     public ActivityStepTracker(Context context) {
 
         this.context =
                 context.getApplicationContext();
 
+        // Capture the account that owns this tracker.
+
+        trackerUserUid =
+                UserStorage.getCurrentUserId();
+
+        // Open account-specific step storage.
+
         preferences =
-                this.context.getSharedPreferences(
+                UserStorage.getPreferencesForUser(
+                        this.context,
                         PREFS_NAME,
-                        Context.MODE_PRIVATE
+                        trackerUserUid
                 );
 
         sensorManager =
@@ -181,18 +209,37 @@ public class ActivityStepTracker implements SensorEventListener {
     // START TRACKING
     // =====================================
 
+// =====================================
+// START ACCOUNT-SPECIFIC TRACKING
+// =====================================
+
     public void start(Runnable callback) {
+
+        if (!isCurrentTrackerUser()) {
+
+            stop();
+
+            return;
+        }
 
         onStepsChanged = callback;
 
-        if (listening ||
-                !hasSensor() ||
-                !hasPermission()) {
+        if (listening
+                || !hasSensor()
+                || !hasPermission()) {
 
             return;
         }
 
         resetTimingBaseline();
+
+        // Establish a new sensor baseline whenever
+        // tracking starts.
+
+        needsFreshBaseline = true;
+
+        trackingStartedAtNanos =
+                SystemClock.elapsedRealtimeNanos();
 
         try {
 
@@ -208,10 +255,13 @@ public class ActivityStepTracker implements SensorEventListener {
             listening = false;
         }
     }
-
     // =====================================
     // STOP TRACKING
     // =====================================
+
+    // =====================================
+// STOP TRACKING
+// =====================================
 
     public void stop() {
 
@@ -223,6 +273,10 @@ public class ActivityStepTracker implements SensorEventListener {
         listening = false;
 
         onStepsChanged = null;
+
+        needsFreshBaseline = true;
+
+        trackingStartedAtNanos = 0L;
 
         resetTimingBaseline();
     }
@@ -240,20 +294,42 @@ public class ActivityStepTracker implements SensorEventListener {
     // SENSOR EVENT
     // =====================================
 
+// =====================================
+// ACCOUNT-SPECIFIC SENSOR EVENTS
+// =====================================
+
     @Override
     public void onSensorChanged(SensorEvent event) {
 
-        if (!listening ||
-                event.sensor.getType() !=
-                        Sensor.TYPE_STEP_COUNTER) {
+        // Stop an outdated tracker after logout
+        // or an account switch.
+
+        if (!isCurrentTrackerUser()) {
+
+            stop();
 
             return;
         }
 
-        if (event.values.length == 0 ||
-                !Float.isFinite(event.values[0]) ||
-                event.values[0] < 0f ||
-                event.timestamp <= 0L) {
+        if (!listening
+                || event.sensor.getType() !=
+                Sensor.TYPE_STEP_COUNTER) {
+
+            return;
+        }
+
+        if (event.values.length == 0
+                || !Float.isFinite(event.values[0])
+                || event.values[0] < 0f
+                || event.timestamp <= 0L) {
+
+            return;
+        }
+
+        // Ignore sensor events generated before
+        // this tracking session started.
+
+        if (event.timestamp < trackingStartedAtNanos) {
 
             return;
         }
@@ -268,6 +344,23 @@ public class ActivityStepTracker implements SensorEventListener {
 
         synchronized (STORAGE_LOCK) {
 
+            if (!isCurrentTrackerUser()) {
+
+                stop();
+
+                return;
+            }
+
+            // The first valid reading establishes
+            // a baseline without awarding old steps.
+
+            if (needsFreshBaseline) {
+
+                clearSensorBaseline();
+
+                needsFreshBaseline = false;
+            }
+
             processStepReading(
                     currentReading,
                     currentTimestamp,
@@ -275,12 +368,36 @@ public class ActivityStepTracker implements SensorEventListener {
             );
         }
 
-        if (onStepsChanged != null) {
+        if (onStepsChanged != null
+                && isCurrentTrackerUser()) {
 
             onStepsChanged.run();
         }
     }
+    // =====================================
+// RESET SENSOR BASELINE
+// =====================================
 
+    private void clearSensorBaseline() {
+
+        preferences.edit()
+
+                .remove(KEY_LAST_READING)
+
+                .remove(KEY_LAST_DAY)
+
+                .remove(KEY_LAST_PROCESS)
+
+                .remove(KEY_LAST_GENERATION)
+
+                .remove(KEY_LAST_ELIGIBLE)
+
+                .remove(KEY_LAST_TIMESTAMP)
+
+                .apply();
+
+        resetTimingBaseline();
+    }
     // =====================================
     // PROCESS STEP READING
     // =====================================

@@ -32,6 +32,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.io.File;
 import java.util.Calendar;
@@ -158,6 +160,29 @@ public class MainActivity extends AppCompatActivity {
         );
 
         super.onCreate(savedInstanceState);
+        // CHECK AUTHENTICATED USER
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            Intent intent = new Intent(
+                    this,
+                    AuthActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            finish();
+
+            return;
+        }
         // FIRST-LAUNCH ONBOARDING
 
         if (!OnboardingPreferences.isCompleted(this)) {
@@ -535,12 +560,16 @@ public class MainActivity extends AppCompatActivity {
     // REFRESH PROFILE USERNAME
     // =====================================
 
+    // =====================================
+// REFRESH ACCOUNT-SPECIFIC USERNAME
+// =====================================
+
     private void refreshHomeUsername() {
 
         SharedPreferences preferences =
-                getSharedPreferences(
-                        "fitx_profile",
-                        MODE_PRIVATE
+                UserStorage.getPreferences(
+                        this,
+                        "fitx_profile"
                 );
 
         String username =
@@ -1312,15 +1341,51 @@ public class MainActivity extends AppCompatActivity {
     // RESUME UI AND TIMERS
     // =====================================
 
+
+    // =====================================
+// RESUME UI AND TIMERS
+// =====================================
+
     @Override
     protected void onResume() {
 
         super.onResume();
 
+        if (isFinishing() || isDestroyed()
+                || homeScrollView == null) {
+
+            return;
+        }
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            Intent intent = new Intent(
+                    this,
+                    AuthActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            finish();
+
+            return;
+        }
+
         DailyReminderScheduler.refresh(this);
 
         refreshHomeUsername();
         refreshSettingsProfilePhoto();
+        FirebaseSyncManager.initialize(this);
+
+        FirebaseSyncManager.requestSynchronization();
 
         refreshDailyQuest();
         refreshWeeklyStreak();
@@ -1424,8 +1489,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        File photoFile = new File(
-                getFilesDir(),
+        File photoFile = UserStorage.getUserFile(
+                this,
                 "fitx_profile_photo.jpg"
         );
 

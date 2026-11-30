@@ -8,7 +8,8 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
-
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 public final class WorkoutMetrics {
 
     // =====================================
@@ -70,6 +71,7 @@ public final class WorkoutMetrics {
             new long[3];
 
     private final double sessionWeightKg;
+    private final String sessionUserUid;
 
     private boolean saved = false;
 
@@ -86,6 +88,10 @@ public final class WorkoutMetrics {
 
     public WorkoutMetrics(double weightKg) {
 
+        // Capture the original workout owner's UID.
+
+        sessionUserUid = UserStorage.getCurrentUserId();
+
         if (Double.isFinite(weightKg)
                 && weightKg > 0.0) {
 
@@ -93,8 +99,7 @@ public final class WorkoutMetrics {
 
         } else {
 
-            sessionWeightKg =
-                    REFERENCE_WEIGHT_KG;
+            sessionWeightKg = REFERENCE_WEIGHT_KG;
         }
 
         Arrays.fill(
@@ -102,7 +107,6 @@ public final class WorkoutMetrics {
                 -1L
         );
     }
-
     // =====================================
     // EXERCISE INDEX
     // =====================================
@@ -463,11 +467,10 @@ public final class WorkoutMetrics {
     private static SharedPreferences getPreferences(
             Context context) {
 
-        return context.getApplicationContext()
-                .getSharedPreferences(
-                        PREFS_NAME,
-                        Context.MODE_PRIVATE
-                );
+        return UserStorage.getPreferences(
+                context,
+                PREFS_NAME
+        );
     }
 
     // =====================================
@@ -477,6 +480,18 @@ public final class WorkoutMetrics {
     public synchronized void saveSession(
             Context context,
             String workoutMode) {
+        FirebaseUser currentUser =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (currentUser == null
+                || !sessionUserUid.equals(
+                currentUser.getUid()
+        )) {
+
+            stopAllExercises();
+
+            return;
+        }
 
         if (saved
                 || !isValidMode(workoutMode)
@@ -512,7 +527,11 @@ public final class WorkoutMetrics {
                         + today;
 
         SharedPreferences prefs =
-                getPreferences(context);
+                UserStorage.getPreferencesForUser(
+                        context,
+                        PREFS_NAME,
+                        sessionUserUid
+                );
 
         // Serialize shared storage updates across
         // WorkoutMetrics instances in this process.

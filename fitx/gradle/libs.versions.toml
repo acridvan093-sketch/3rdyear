@@ -16,6 +16,8 @@ viewpager2 = "1.1.0"
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 
+splashscreen = "1.0.1"
+
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -55,6 +57,8 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
+
 
 
 [plugins]

@@ -499,13 +499,10 @@ public class WorkoutPreferencesActivity
         // changes intended for the following day.
 
         android.content.SharedPreferences preferences =
-                getSharedPreferences(
-
-                        "fitx_workout_plans",
-
-                        MODE_PRIVATE
+                UserStorage.getPreferences(
+                        this,
+                        "fitx_workout_plans"
                 );
-
         maintenanceSquatInput.setText(
 
                 String.valueOf(

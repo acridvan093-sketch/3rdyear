@@ -16,6 +16,8 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import java.util.Calendar;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class DailyReminderReceiver
         extends BroadcastReceiver {
@@ -55,6 +57,22 @@ public class DailyReminderReceiver
 
         if (!DailyReminderScheduler.ACTION_REMINDER
                 .equals(action)) {
+
+            return;
+        }
+        // VERIFY REMINDER OWNER
+
+        String reminderOwnerUid =
+                intent.getStringExtra(
+                        DailyReminderScheduler.EXTRA_USER_UID
+                );
+
+        if (!isCurrentReminderOwner(reminderOwnerUid)) {
+
+            return;
+        }
+
+        if (!OnboardingPreferences.isCompleted(context)) {
 
             return;
         }
@@ -351,7 +369,10 @@ public class DailyReminderReceiver
                         context,
                         NotificationCenterActivity.class
                 );
-
+        openCenter.putExtra(
+                DailyReminderScheduler.EXTRA_USER_UID,
+                reminderOwnerUid
+        );
         openCenter.setFlags(
 
                 Intent.FLAG_ACTIVITY_NEW_TASK
@@ -370,8 +391,7 @@ public class DailyReminderReceiver
 
                         openCenter,
 
-                        PendingIntent.FLAG_UPDATE_CURRENT
-
+                        PendingIntent.FLAG_CANCEL_CURRENT
                                 | PendingIntent.FLAG_IMMUTABLE
                 );
 
@@ -406,26 +426,24 @@ public class DailyReminderReceiver
                         .setAutoCancel(true)
 
                         .setContentIntent(openPendingIntent);
-
         try {
 
+            if (!isCurrentReminderOwner(reminderOwnerUid)) {
+
+                return;
+            }
+
             notifications.notify(
-
                     4000 + type,
-
                     notification.build()
             );
 
-            FitXNotificationStore.addDelivered(
-
+            FitXNotificationStore.addDeliveredForUser(
                     context,
-
+                    reminderOwnerUid,
                     type,
-
                     questDayMillis,
-
                     title,
-
                     message
             );
 
@@ -434,6 +452,16 @@ public class DailyReminderReceiver
             // Notification permission may have
             // been revoked while posting.
         }
+    }
+    private boolean isCurrentReminderOwner(String ownerUid) {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && ownerUid != null
+                && ownerUid.equals(user.getUid());
     }
 
     // =====================================

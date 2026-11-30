@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -15,14 +14,18 @@ public final class OnboardingPreferences {
     private OnboardingPreferences() {
     }
 
+    // ACCOUNT-SPECIFIC STORAGE
+
     private static SharedPreferences prefs(
             Context context) {
 
-        return context.getSharedPreferences(
-                PREF_NAME,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREF_NAME
         );
     }
+
+    // CHECK ONBOARDING STATUS
 
     public static boolean isCompleted(
             Context context) {
@@ -32,6 +35,8 @@ public final class OnboardingPreferences {
                 false
         );
     }
+
+    // SAVE ONBOARDING COMPLETION
 
     public static boolean markCompleted(
             Context context) {

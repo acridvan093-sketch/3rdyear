@@ -347,15 +347,13 @@ public final class WorkoutPlanManager {
     // STORAGE AND DATE HELPERS
     // =====================================
 
-    private static SharedPreferences prefs(
-            Context context) {
+    private static SharedPreferences prefs(Context context) {
 
-        return context.getSharedPreferences(
-                PREFS,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREFS
         );
     }
-
     public static String todayKey() {
 
         return new SimpleDateFormat(

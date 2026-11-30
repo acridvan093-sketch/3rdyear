@@ -659,7 +659,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Available after account setup"
+                        android:text="Sign out of your FitX account"
                         android:textColor="@color/fitx_text_secondary"
                         android:textSize="12sp" />
 

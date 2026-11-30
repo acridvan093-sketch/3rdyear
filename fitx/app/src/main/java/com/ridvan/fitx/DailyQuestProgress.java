@@ -43,12 +43,11 @@ public final class DailyQuestProgress {
     // STORAGE AND DATE HELPERS
     // =====================================
 
-    private static SharedPreferences prefs(
-            Context context) {
+    private static SharedPreferences prefs(Context context) {
 
-        return context.getSharedPreferences(
-                PREFS_NAME,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREFS_NAME
         );
     }
 

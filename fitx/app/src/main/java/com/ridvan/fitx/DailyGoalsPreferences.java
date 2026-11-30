@@ -41,9 +41,9 @@ public final class DailyGoalsPreferences {
 
     private static SharedPreferences prefs(Context context) {
 
-        return context.getSharedPreferences(
-                PREF_NAME,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREF_NAME
         );
     }
 

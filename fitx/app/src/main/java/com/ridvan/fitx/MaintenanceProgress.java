@@ -15,12 +15,11 @@ public final class MaintenanceProgress {
     // STORAGE
     // =====================================
 
-    private static SharedPreferences prefs(
-            Context context) {
+    private static SharedPreferences prefs(Context context) {
 
-        return context.getSharedPreferences(
-                PREFS,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREFS
         );
     }
 

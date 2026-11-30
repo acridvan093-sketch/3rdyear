@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- CLOSED HABIT LOOP -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#53ED8D"
+        android:strokeWidth="4.5"
+        android:pathData="M54,15
+            A39,39 0,1 1,54 93
+            A39,39 0,1 1,54 15 Z" />
+
+    <!-- WHITE F -->
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,69
+            L35,39
+            Q36,36 41,36
+            L65,36
+            L69,43
+            L44,43
+            L40,51
+            L59,51
+            L54,58
+            L38,58
+            L34,69 Z" />
+
+    <!-- MINT GREEN X -->
+
+    <group android:translateX="-4">
+
+        <path
+            android:fillColor="#53ED8D"
+            android:pathData="M58,46
+                L67,46
+                L71,52
+                L83,36
+                L92,36
+                L76,58
+                L85,69
+                L75,69
+                L69,61
+                L62,69
+                L51,69
+                L64,53 Z" />
+
+    </group>
+
+</vector>

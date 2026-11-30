@@ -37,6 +37,8 @@ import android.widget.Button;
 import android.widget.CheckBox;
 
 import androidx.core.app.ActivityCompat;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class OnboardingActivity
         extends AppCompatActivity {
@@ -436,6 +438,29 @@ public class OnboardingActivity
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        // REQUIRE AUTHENTICATED AND VERIFIED ACCOUNT
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            Intent intent = new Intent(
+                    this,
+                    AuthActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            finish();
+
+            return;
+        }
 
         EdgeToEdge.enable(this);
 
@@ -538,12 +563,16 @@ public class OnboardingActivity
     // EXISTING USERNAME
     // =====================================
 
+// =====================================
+// LOAD ACCOUNT-SPECIFIC USERNAME
+// =====================================
+
     private void loadExistingUsername() {
 
         SharedPreferences preferences =
-                getSharedPreferences(
-                        "fitx_profile",
-                        MODE_PRIVATE
+                UserStorage.getPreferences(
+                        this,
+                        "fitx_profile"
                 );
 
         String savedUsername =
@@ -1432,22 +1461,21 @@ public class OnboardingActivity
             return;
         }
 
-        // =====================================
-        // SAVE PROFILE INFORMATION
-        // =====================================
+
+
+        // SAVE ACCOUNT-SPECIFIC PROFILE INFORMATION
 
         boolean profileSaved =
-                getSharedPreferences(
-                        "fitx_profile",
-                        MODE_PRIVATE
-                )
+                UserStorage.getPreferences(
+                                this,
+                                "fitx_profile"
+                        )
                         .edit()
                         .putString(
                                 "username",
                                 usernameInput.getText().toString()
                         )
                         .commit();
-
         if (!profileSaved) {
 
             handleSaveError();

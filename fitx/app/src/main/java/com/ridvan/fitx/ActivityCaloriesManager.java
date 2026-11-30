@@ -60,6 +60,29 @@ public final class ActivityCaloriesManager {
             return sessionId;
         }
     }
+    // =====================================
+    // RESET TRACKING AFTER ACCOUNT CHANGE
+    // =====================================
+
+    public static void resetForAccountChange() {
+
+        synchronized (TRACKING_LOCK) {
+
+            // Remove previous camera sessions.
+
+            activeCameraSessions.clear();
+
+            // Invalidate earlier tracking boundaries.
+
+            trackingGeneration++;
+
+            // Protect against delayed sensor events.
+
+            walkingBlockedUntilNs =
+                    SystemClock.elapsedRealtimeNanos()
+                            + SENSOR_GUARD_NS;
+        }
+    }
 
     // =====================================
     // END CAMERA WORKOUT SESSION
@@ -327,7 +350,9 @@ public final class ActivityCaloriesManager {
             ActivityStepTracker stepTracker,
             String date) {
 
-        if (date == null || date.isEmpty()) {
+        if (!UserStorage.hasAuthenticatedUser()
+                || date == null
+                || date.isEmpty()) {
 
             return new DailyCalories(
                     0.0,
@@ -338,6 +363,7 @@ public final class ActivityCaloriesManager {
 
         double walkingCalories =
                 stepTracker != null
+                        && stepTracker.isCurrentTrackerUser()
 
                         ? stepTracker.getWalkingCaloriesForDay(
                         date
@@ -386,7 +412,8 @@ public final class ActivityCaloriesManager {
     public static double getTodayWalkingCalories(
             ActivityStepTracker stepTracker) {
 
-        if (stepTracker == null) {
+        if (stepTracker == null
+                || !stepTracker.isCurrentTrackerUser()) {
 
             return 0.0;
         }
@@ -424,8 +451,14 @@ public final class ActivityCaloriesManager {
             Context context,
             ActivityStepTracker stepTracker) {
 
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            return false;
+        }
+
         boolean hasWalkingData =
                 stepTracker != null
+                        && stepTracker.isCurrentTrackerUser()
                         && stepTracker.hasTodaySample();
 
         boolean hasWorkoutData =

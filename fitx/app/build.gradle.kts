@@ -105,6 +105,7 @@ dependencies {
     // =====================================
 
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
 
     // Firebase Authentication
 
@@ -113,6 +114,17 @@ dependencies {
     // Cloud Firestore
 
     implementation(libs.firebase.firestore)
+    // =====================================
+    // GOOGLE SIGN-IN
+    // =====================================
+
+    implementation("androidx.credentials:credentials:1.3.0")
+
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    //SPLASH SCREEN
+    implementation(libs.androidx.core.splashscreen)
 
     // =====================================
     // TESTING

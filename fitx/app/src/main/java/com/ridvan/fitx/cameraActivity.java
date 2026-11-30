@@ -44,6 +44,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class cameraActivity extends AppCompatActivity {
 
@@ -79,17 +81,15 @@ public class cameraActivity extends AppCompatActivity {
 
     private boolean sessionFinished = false;
     private boolean completionCardShown = false;
+    private String workoutUserUid;
 
     // =====================================
     // WORKOUT METRICS
     // =====================================
 
-    private final WorkoutMetrics workoutMetrics =
-            new WorkoutMetrics();
+    private WorkoutMetrics workoutMetrics;
 
-    private final ActiveMotionTimer motionTimer =
-            new ActiveMotionTimer(workoutMetrics);
-
+    private ActiveMotionTimer motionTimer;
     private long calorieSessionId = 0L;
 
     // =====================================
@@ -291,6 +291,21 @@ public class cameraActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            finish();
+
+            return;
+        }
+
+        workoutUserUid = user.getUid();
+
+        workoutMetrics = new WorkoutMetrics();
+
+        motionTimer = new ActiveMotionTimer(workoutMetrics);
 
         configureWindow();
 
@@ -407,7 +422,33 @@ public class cameraActivity extends AppCompatActivity {
             );
         }
     }
+    private boolean isCurrentWorkoutUser() {
 
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && workoutUserUid != null
+                && workoutUserUid.equals(user.getUid());
+    }
+
+    private void abortAccountChangedWorkout() {
+
+        sessionFinished = true;
+
+        cameraProcessingEnded = true;
+
+        activityResumed = false;
+
+        restHandler.removeCallbacksAndMessages(null);
+
+        sessionHandler.removeCallbacksAndMessages(null);
+
+        endCalorieSession();
+
+        finish();
+    }
     // =====================================
     // WINDOW CONFIGURATION
     // =====================================
@@ -1078,13 +1119,22 @@ public class cameraActivity extends AppCompatActivity {
 
     private boolean checkExpiredWorkout() {
 
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return true;
+        }
+
         if (sessionFinished || workoutSession == null) {
+
             return false;
         }
 
         if (workoutSession.isExpired()) {
 
             completeWorkout(true);
+
             return true;
         }
 
@@ -1208,6 +1258,12 @@ public class cameraActivity extends AppCompatActivity {
     private void handlePoseResult(
             List<NormalizedLandmark> landmarks,
             long timestamp) {
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (!activityResumed ||
                 cameraProcessingEnded ||
@@ -2037,6 +2093,12 @@ public class cameraActivity extends AppCompatActivity {
     // =====================================
 
     private void completeWorkout(boolean expired) {
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (sessionFinished) {
             return;
@@ -2663,6 +2725,17 @@ public class cameraActivity extends AppCompatActivity {
     protected void onResume() {
 
         super.onResume();
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (sessionFinished ||
                 cameraProcessingEnded ||
@@ -2748,7 +2821,10 @@ public class cameraActivity extends AppCompatActivity {
 
         cameraProcessingEnded = true;
 
-        motionTimer.reset();
+        if (motionTimer != null) {
+
+            motionTimer.reset();
+        }
 
         endCalorieSession();
 

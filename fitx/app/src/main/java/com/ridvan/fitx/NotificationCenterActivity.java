@@ -18,6 +18,10 @@ import androidx.core.view.WindowInsetsCompat;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
+import android.content.Intent;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class NotificationCenterActivity
         extends AppCompatActivity {
@@ -28,11 +32,70 @@ public class NotificationCenterActivity
 
     private TextView clearHistoryButton;
     private TextView notificationCount;
+    private String notificationUserUid;
+    private boolean isCurrentNotificationUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && notificationUserUid != null
+                && notificationUserUid.equals(user.getUid());
+    }
+
+    private void returnToAuthentication() {
+
+        Intent intent = new Intent(
+                this,
+                AuthActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
+        notificationUserUid = user.getUid();
+
+        String reminderOwnerUid =
+                getIntent().getStringExtra(
+                        DailyReminderScheduler.EXTRA_USER_UID
+                );
+
+        if (reminderOwnerUid != null
+                && !notificationUserUid.equals(reminderOwnerUid)) {
+
+            finish();
+
+            return;
+        }
+
+        if (!OnboardingPreferences.isCompleted(this)) {
+
+            returnToAuthentication();
+
+            return;
+        }
 
         EdgeToEdge.enable(this);
 
@@ -70,10 +133,20 @@ public class NotificationCenterActivity
 
         super.onResume();
 
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentNotificationUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
         renderNotifications();
 
-        // Opening the Notification Center
-        // marks existing reminders as read.
         FitXNotificationStore.markAllRead(this);
     }
 
@@ -295,7 +368,12 @@ public class NotificationCenterActivity
     // =====================================
 
     private void confirmClearHistory() {
+        if (!isCurrentNotificationUser()) {
 
+            returnToAuthentication();
+
+            return;
+        }
         AlertDialog dialog =
                 new AlertDialog.Builder(
                         this,
@@ -318,8 +396,14 @@ public class NotificationCenterActivity
                                 "Clear History",
                                 (d, which) -> {
 
-                                    FitXNotificationStore
-                                            .clearHistory(this);
+                                    if (!isCurrentNotificationUser()) {
+
+                                        returnToAuthentication();
+
+                                        return;
+                                    }
+
+                                    FitXNotificationStore.clearHistory(this);
 
                                     renderNotifications();
                                 }

@@ -12,7 +12,20 @@
           "package_name": "com.ridvan.fitx"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "170341954382-2eshdgtrjh04pc88785uedk29d6hd3m6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ridvan.fitx",
+            "certificate_hash": "47bba41f9ab21c662a877b292745390364e4c1a2"
+          }
+        },
+        {
+          "client_id": "170341954382-5m2lgr9vrk551g4fai85rgr137s4asq8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBrpel9V2JEWFBfaHBR3g5NEu3SmHj1DSM"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "170341954382-5m2lgr9vrk551g4fai85rgr137s4asq8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

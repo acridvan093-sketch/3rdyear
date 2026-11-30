@@ -50,12 +50,11 @@ public final class AvatarPreferences {
     private static SharedPreferences getPreferences(
             Context context) {
 
-        return context.getSharedPreferences(
-                PREF_NAME,
-                Context.MODE_PRIVATE
+        return UserStorage.getPreferences(
+                context,
+                PREF_NAME
         );
     }
-
     public static String[] getAvatarIds() {
         return AVATAR_IDS.clone();
     }

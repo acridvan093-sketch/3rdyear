@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -17,7 +16,19 @@ public final class FitXPreferences {
     public static final int MINIMUM_REST_SECONDS = 10;
 
     private FitXPreferences() {
-        // Utility class.
+    }
+
+    // =====================================
+    // ACCOUNT-SPECIFIC STORAGE
+    // =====================================
+
+    private static SharedPreferences prefs(
+            Context context) {
+
+        return UserStorage.getPreferences(
+                context,
+                PREF_NAME
+        );
     }
 
     // =====================================
@@ -27,13 +38,7 @@ public final class FitXPreferences {
     public static int getRestDurationSeconds(
             Context context) {
 
-        SharedPreferences preferences =
-                context.getSharedPreferences(
-                        PREF_NAME,
-                        Context.MODE_PRIVATE
-                );
-
-        int seconds = preferences.getInt(
+        int seconds = prefs(context).getInt(
                 KEY_REST_DURATION,
                 DEFAULT_REST_SECONDS
         );
@@ -54,10 +59,7 @@ public final class FitXPreferences {
             );
         }
 
-        context.getSharedPreferences(
-                        PREF_NAME,
-                        Context.MODE_PRIVATE
-                )
+        prefs(context)
                 .edit()
                 .putInt(KEY_REST_DURATION, seconds)
                 .apply();

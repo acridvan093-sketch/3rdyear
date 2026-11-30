@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">fitx</string>
+    <string name="app_name">FitX</string>
     <string name="level">level %1$d</string>
     <string name="title">Fitness Rookie</string>
     <string name="Xp">XP</string>

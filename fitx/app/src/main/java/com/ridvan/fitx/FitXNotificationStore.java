@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -23,6 +22,10 @@ public final class FitXNotificationStore {
 
     private FitXNotificationStore() {
     }
+
+    // =====================================
+    // NOTIFICATION ITEM
+    // =====================================
 
     public static final class Item {
 
@@ -50,31 +53,40 @@ public final class FitXNotificationStore {
         }
     }
 
-    private static SharedPreferences prefs(Context context) {
+    // =====================================
+    // ACCOUNT-SPECIFIC STORAGE
+    // =====================================
 
-        return context.getApplicationContext()
-                .getSharedPreferences(
-                        PREFS_NAME,
-                        Context.MODE_PRIVATE
-                );
+    private static SharedPreferences prefs(
+            Context context) {
+
+        return UserStorage.getPreferences(
+                context,
+                PREFS_NAME
+        );
     }
 
-    private static JSONArray load(Context context) {
+    private static JSONArray load(
+            SharedPreferences preferences) {
 
-        String json = prefs(context).getString(
+        String json = preferences.getString(
                 KEY_ITEMS,
                 "[]"
         );
 
         try {
+
             return new JSONArray(json);
 
         } catch (JSONException ignored) {
+
             return new JSONArray();
         }
     }
 
-    // Save a notification after Android accepts it.
+    // =====================================
+    // SAVE DELIVERED NOTIFICATION
+    // =====================================
 
     public static synchronized void addDelivered(
             Context context,
@@ -83,10 +95,46 @@ public final class FitXNotificationStore {
             String title,
             String message) {
 
-        JSONArray oldItems = load(context);
+        if (!UserStorage.hasAuthenticatedUser()) {
 
-        // Prevent duplicate entries for
-        // the same reminder and quest day.
+            return;
+        }
+
+        addDeliveredForUser(
+                context,
+                UserStorage.getCurrentUserId(),
+                type,
+                questDayMillis,
+                title,
+                message
+        );
+    }
+
+    public static synchronized void addDeliveredForUser(
+            Context context,
+            String userUid,
+            int type,
+            long questDayMillis,
+            String title,
+            String message) {
+
+        if (!UserStorage.hasAuthenticatedUser()
+                || !userUid.equals(
+                UserStorage.getCurrentUserId())) {
+
+            return;
+        }
+
+        SharedPreferences preferences =
+                UserStorage.getPreferencesForUser(
+                        context,
+                        PREFS_NAME,
+                        userUid
+                );
+
+        JSONArray oldItems = load(preferences);
+
+        // Prevent duplicate entries.
 
         for (int i = 0; i < oldItems.length(); i++) {
 
@@ -109,22 +157,32 @@ public final class FitXNotificationStore {
         try {
 
             fresh.put("type", type);
-            fresh.put("questDayMillis", questDayMillis);
+
+            fresh.put(
+                    "questDayMillis",
+                    questDayMillis
+            );
+
             fresh.put(
                     "deliveredAt",
                     System.currentTimeMillis()
             );
+
             fresh.put("title", title);
+
             fresh.put("message", message);
+
             fresh.put("read", false);
 
         } catch (JSONException ignored) {
+
             return;
         }
 
         JSONArray updated = new JSONArray();
 
-        // Newest entry first.
+        // Newest notification first.
+
         updated.put(fresh);
 
         for (int i = 0;
@@ -136,24 +194,39 @@ public final class FitXNotificationStore {
                     oldItems.optJSONObject(i);
 
             if (old != null) {
+
                 updated.put(old);
             }
         }
 
-        prefs(context)
-                .edit()
-                .putString(KEY_ITEMS, updated.toString())
+        preferences.edit()
+
+                .putString(
+                        KEY_ITEMS,
+                        updated.toString()
+                )
+
                 .commit();
     }
 
-    // Load saved history.
+    // =====================================
+    // READ NOTIFICATION HISTORY
+    // =====================================
 
     public static synchronized List<Item> getAll(
             Context context) {
 
-        JSONArray items = load(context);
-
         List<Item> result = new ArrayList<>();
+
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            return result;
+        }
+
+        SharedPreferences preferences =
+                prefs(context);
+
+        JSONArray items = load(preferences);
 
         for (int i = 0; i < items.length(); i++) {
 
@@ -161,28 +234,36 @@ public final class FitXNotificationStore {
                     items.optJSONObject(i);
 
             if (entry == null) {
+
                 continue;
             }
 
             result.add(
+
                     new Item(
+
                             entry.optInt("type", 0),
+
                             entry.optLong(
                                     "questDayMillis",
                                     0L
                             ),
+
                             entry.optLong(
                                     "deliveredAt",
                                     0L
                             ),
+
                             entry.optString(
                                     "title",
                                     "FitX Reminder"
                             ),
+
                             entry.optString(
                                     "message",
                                     ""
                             ),
+
                             entry.optBoolean(
                                     "read",
                                     true
@@ -194,12 +275,20 @@ public final class FitXNotificationStore {
         return result;
     }
 
-    // Count unread notifications.
+    // =====================================
+    // UNREAD NOTIFICATION COUNT
+    // =====================================
 
     public static synchronized int getUnreadCount(
             Context context) {
 
-        JSONArray items = load(context);
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            return 0;
+        }
+
+        JSONArray items =
+                load(prefs(context));
 
         int count = 0;
 
@@ -209,7 +298,10 @@ public final class FitXNotificationStore {
                     items.optJSONObject(i);
 
             if (item != null
-                    && !item.optBoolean("read", true)) {
+                    && !item.optBoolean(
+                    "read",
+                    true
+            )) {
 
                 count++;
             }
@@ -218,12 +310,23 @@ public final class FitXNotificationStore {
         return count;
     }
 
-    // Mark history as read.
+    // =====================================
+    // MARK ALL NOTIFICATIONS AS READ
+    // =====================================
 
     public static synchronized void markAllRead(
             Context context) {
 
-        JSONArray items = load(context);
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            return;
+        }
+
+        SharedPreferences preferences =
+                prefs(context);
+
+        JSONArray items =
+                load(preferences);
 
         boolean changed = false;
 
@@ -241,31 +344,46 @@ public final class FitXNotificationStore {
             try {
 
                 item.put("read", true);
+
                 changed = true;
 
             } catch (JSONException ignored) {
+
                 // Ignore malformed records.
             }
         }
 
         if (changed) {
 
-            prefs(context)
-                    .edit()
-                    .putString(KEY_ITEMS, items.toString())
+            preferences.edit()
+
+                    .putString(
+                            KEY_ITEMS,
+                            items.toString()
+                    )
+
                     .apply();
         }
     }
 
-    // Clear only in-app history.
-    // Future reminders remain scheduled.
+    // =====================================
+    // CLEAR ACCOUNT NOTIFICATION HISTORY
+    // =====================================
 
     public static synchronized void clearHistory(
             Context context) {
 
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            return;
+        }
+
         prefs(context)
+
                 .edit()
+
                 .remove(KEY_ITEMS)
+
                 .apply();
     }
 }

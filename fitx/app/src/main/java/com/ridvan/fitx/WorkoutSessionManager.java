@@ -1,10 +1,14 @@
 package com.ridvan.fitx;
 
 import android.content.Context;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 
 public final class WorkoutSessionManager {
 
     private final Context context;
+    private final String sessionUserUid;
 
     private final WorkoutPlanManager.DailyPlan plan;
 
@@ -39,6 +43,7 @@ public final class WorkoutSessionManager {
     public WorkoutSessionManager(
             Context context,
             WorkoutPlanManager.DailyPlan plan) {
+        sessionUserUid = UserStorage.getCurrentUserId();
 
         if (plan == null ||
                 !plan.canStart() ||
@@ -78,6 +83,15 @@ public final class WorkoutSessionManager {
 
         skipCompletedMaintenanceExercises();
     }
+    public boolean isCurrentSessionUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && sessionUserUid.equals(user.getUid());
+    }
 
     // =====================================
     // WORKOUT INFORMATION
@@ -95,7 +109,8 @@ public final class WorkoutSessionManager {
 
     public boolean isExpired() {
 
-        return !plan.isToday();
+        return !isCurrentSessionUser()
+                || !plan.isToday();
     }
 
     public boolean isFinished() {
@@ -195,11 +210,10 @@ public final class WorkoutSessionManager {
 
     public int getCurrentProgress() {
 
-        if (finished) {
+        if (finished || !isCurrentSessionUser()) {
 
             return 0;
         }
-
         if (isMaintenance()) {
 
             return MaintenanceProgress.getProgress(
@@ -633,6 +647,10 @@ public final class WorkoutSessionManager {
     // =====================================
 
     public String getSummaryText() {
+        if (!isCurrentSessionUser()) {
+
+            return "";
+        }
 
         StringBuilder summary =
                 new StringBuilder();

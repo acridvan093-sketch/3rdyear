@@ -29,7 +29,17 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import android.util.Log;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
 public class LeaderboardActivity
         extends AppCompatActivity {
 
@@ -72,9 +82,20 @@ public class LeaderboardActivity
     private ConnectivityManager registeredManager;
 
     private String lastSnapshot = null;
+    private String leaderboardUserUid;
 
     private final Handler handler =
             new Handler(Looper.getMainLooper());
+    //LEADERBOARD
+    private ListenerRegistration leaderboardListener;
+
+    private String listeningWeekId;
+
+    private long listenerGeneration = 0;
+
+    private static final String TAG =
+            "FitXLeaderboard";
+    private long nextListenerRetryAt = 0L;
 
     private final Runnable refreshTicker =
             new Runnable() {
@@ -128,6 +149,17 @@ public class LeaderboardActivity
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
+        leaderboardUserUid = user.getUid();
 
         // Preserve seamless navigation transitions.
 
@@ -207,6 +239,37 @@ public class LeaderboardActivity
             }
         });
     }
+    private boolean isCurrentLeaderboardUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && leaderboardUserUid != null
+                && leaderboardUserUid.equals(user.getUid());
+    }
+
+    private void returnToAuthentication() {
+
+        activityStarted = false;
+
+        handler.removeCallbacksAndMessages(null);
+
+        Intent intent = new Intent(
+                this,
+                AuthActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
+    }
 
     // =====================================
     // NAVIGATION TRANSITION
@@ -271,6 +334,17 @@ public class LeaderboardActivity
     protected void onStart() {
 
         super.onStart();
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentLeaderboardUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
 
         activityStarted = true;
 
@@ -338,6 +412,9 @@ public class LeaderboardActivity
     protected void onStop() {
 
         activityStarted = false;
+        stopLeaderboardListener();
+
+        clearLeaderboardRows();
 
         handler.removeCallbacksAndMessages(null);
 
@@ -365,6 +442,18 @@ public class LeaderboardActivity
 
     private void refreshScreen() {
 
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentLeaderboardUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
         if (!NetworkUtils.hasInternet(this)) {
 
             showOffline();
@@ -376,6 +465,13 @@ public class LeaderboardActivity
     }
 
     private void showOffline() {
+
+        if (leaderboardListener != null) {
+
+            stopLeaderboardListener();
+
+            clearLeaderboardRows();
+        }
 
         onlinePanel.setVisibility(View.GONE);
 
@@ -391,26 +487,12 @@ public class LeaderboardActivity
                         R.color.fitx_text_secondary
                 )
         );
-
-        currentUserEntry = null;
-
-        if (lastSnapshot != null) {
-
-            adapter.submitEntries(
-                    new ArrayList<>()
-            );
-        }
-
-        lastSnapshot = null;
     }
-
     private void showOnline() {
 
         offlinePanel.setVisibility(View.GONE);
 
         onlinePanel.setVisibility(View.VISIBLE);
-
-        networkStatus.setText("Online");
 
         networkStatus.setTextColor(
                 ContextCompat.getColor(
@@ -421,7 +503,6 @@ public class LeaderboardActivity
 
         refreshRankings();
     }
-
     // =====================================
     // WEEKLY DATE RANGE
     // =====================================
@@ -475,9 +556,9 @@ public class LeaderboardActivity
     private String getSavedUsername() {
 
         SharedPreferences preferences =
-                getSharedPreferences(
-                        "fitx_profile",
-                        MODE_PRIVATE
+                UserStorage.getPreferences(
+                        this,
+                        "fitx_profile"
                 );
 
         return preferences.getString(
@@ -489,8 +570,28 @@ public class LeaderboardActivity
     // =====================================
     // REFRESH WEEKLY TROPHY RANKINGS
     // =====================================
-
     private void refreshRankings() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance()
+                        .getCurrentUser();
+
+        if (!activityStarted
+                || user == null
+                || !user.isEmailVerified()
+                || leaderboardUserUid == null
+                || !leaderboardUserUid.equals(user.getUid())) {
+
+            stopLeaderboardListener();
+
+            clearLeaderboardRows();
+
+            return;
+        }
+
+        // =====================================
+        // CURRENT WEEK
+        // =====================================
 
         Calendar today =
                 Calendar.getInstance();
@@ -498,58 +599,15 @@ public class LeaderboardActivity
         Calendar monday =
                 getWeekStart(today);
 
-        String username =
-                getSavedUsername();
-
-        String avatarId =
-                AvatarPreferences.getSelectedAvatarId(
-                        this
-                );
-
-        // Retrieve the current week's trophy points.
-
-        int weeklyTrophyPoints =
-                TrophyManager.getWeeklyTrophyPoints(
-                        this,
-                        today
-                );
-
-        // Retrieve the current lifetime level.
-
-        long level =
-                LevelManager.calculate(
-                        DailyQuestProgress.getTotalXp(this)
-                ).level;
-
-        String dateKey =
-                new SimpleDateFormat(
-                        "yyyy-MM-dd",
-                        Locale.US
-                ).format(today.getTime());
-
-        String snapshot =
-                dateKey + "|"
-                        + username + "|"
-                        + avatarId + "|"
-                        + weeklyTrophyPoints + "|"
-                        + level;
-
-        // Avoid rebuilding the list every two seconds
-        // unless something has actually changed.
-
-        if (snapshot.equals(lastSnapshot)) {
-
-            updateFloatingRanking();
-
-            return;
-        }
-
-        lastSnapshot = snapshot;
+        String weekId =
+                FirebaseLeaderboardManager.getWeekId(today);
 
         updateWeekLabel(monday);
 
         boolean validUsername =
-                UsernameValidator.isValid(username);
+                UsernameValidator.isValid(
+                        getSavedUsername()
+                );
 
         usernameNotice.setVisibility(
                 validUsername
@@ -557,37 +615,247 @@ public class LeaderboardActivity
                         : View.VISIBLE
         );
 
-        int daysThisWeek =
-                (today.get(Calendar.DAY_OF_WEEK)
-                        + 5) % 7 + 1;
-
         // =====================================
-        // DEMO DATA
+        // REUSE EXISTING LISTENER
         // =====================================
 
-        List<LeaderboardEntry> entries =
-                createDemoEntries(daysThisWeek);
+        if (leaderboardListener != null
+                && weekId.equals(listeningWeekId)) {
 
-        // Add the actual local user.
+            updateFloatingRanking();
 
-        if (validUsername) {
-
-            entries.add(
-                    new LeaderboardEntry(
-                            "local_user",
-                            username,
-                            avatarId,
-                            weeklyTrophyPoints,
-                            level,
-                            0,
-                            true
-                    )
-            );
+            return;
         }
 
         // =====================================
-        // SORT BY WEEKLY TROPHIES
+        // REMOVE PREVIOUS WEEK LISTENER
         // =====================================
+
+        if (leaderboardListener != null) {
+
+            stopLeaderboardListener();
+
+            clearLeaderboardRows();
+        }
+
+        // =====================================
+        // PREVENT EXCESSIVE RETRIES
+        // =====================================
+
+        if (android.os.SystemClock.elapsedRealtime()
+                < nextListenerRetryAt) {
+
+            return;
+        }
+
+        stopLeaderboardListener();
+
+        clearLeaderboardRows();
+
+        listeningWeekId = weekId;
+
+        final String currentUid =
+                user.getUid();
+
+        final String requestedWeek =
+                weekId;
+
+        final long generation =
+                listenerGeneration;
+
+        // =====================================
+        // SYNCHRONIZE PENDING LOCAL CHANGES
+        // =====================================
+
+        FirebaseSyncManager.requestSynchronization();
+
+        networkStatus.setText("Loading...");
+
+        // =====================================
+        // RETRIEVE REAL FIRESTORE USERS
+        // =====================================
+
+        leaderboardListener =
+                FirebaseFirestore.getInstance()
+
+                        .collection("leaderboard")
+
+                        .whereEqualTo(
+                                "weekId",
+                                requestedWeek
+                        )
+
+                        .addSnapshotListener(
+                                MetadataChanges.INCLUDE,
+
+                                (snapshot, error) -> {
+
+                                    FirebaseUser currentUser =
+                                            FirebaseAuth.getInstance()
+                                                    .getCurrentUser();
+
+                                    // =====================================
+                                    // VALIDATE LISTENER AND ACCOUNT
+                                    // =====================================
+
+                                    if (!activityStarted
+                                            || generation != listenerGeneration
+                                            || currentUser == null
+                                            || !currentUser.isEmailVerified()
+                                            || !currentUid.equals(currentUser.getUid())
+                                            || !requestedWeek.equals(listeningWeekId)) {
+
+                                        return;
+                                    }
+
+                                    // Ignore previous week's results.
+
+                                    if (!requestedWeek.equals(
+                                            FirebaseLeaderboardManager.getCurrentWeekId()
+                                    )) {
+
+                                        return;
+                                    }
+
+                                    // =====================================
+                                    // INTERNET CONNECTIVITY
+                                    // =====================================
+
+                                    if (!NetworkUtils.hasInternet(this)) {
+
+                                        showOffline();
+
+                                        return;
+                                    }
+
+                                    // =====================================
+                                    // ERROR HANDLING
+                                    // =====================================
+
+                                    if (error != null) {
+
+                                        Log.e(
+                                                TAG,
+                                                "Unable to retrieve leaderboard",
+                                                error
+                                        );
+
+                                        // Wait 60 seconds before retrying.
+
+                                        nextListenerRetryAt =
+                                                android.os.SystemClock.elapsedRealtime()
+                                                        + 60000L;
+
+                                        stopLeaderboardListener();
+
+                                        clearLeaderboardRows();
+
+                                        networkStatus.setText(
+                                                "Unable to load"
+                                        );
+
+                                        return;
+                                    }
+
+                                    if (snapshot == null) {
+
+                                        return;
+                                    }
+
+                                    // =====================================
+                                    // VERIFY SERVER DATA
+                                    // =====================================
+
+                                    if (snapshot.getMetadata().isFromCache()
+                                            || snapshot.getMetadata().hasPendingWrites()) {
+
+                                        clearLeaderboardRows();
+
+                                        networkStatus.setText("Loading...");
+
+                                        return;
+                                    }
+
+                                    // Successful server response.
+
+                                    nextListenerRetryAt = 0L;
+
+                                    // =====================================
+                                    // CREATE LEADERBOARD ENTRIES
+                                    // =====================================
+
+                                    List<LeaderboardEntry> entries =
+                                            new ArrayList<>();
+
+                                    for (DocumentSnapshot document :
+                                            snapshot.getDocuments()) {
+
+                                        String username =
+                                                document.getString("username");
+
+                                        String avatarId =
+                                                document.getString("avatarId");
+
+                                        Long level =
+                                                document.getLong("level");
+
+                                        Long weeklyPoints =
+                                                document.getLong(
+                                                        "weeklyTrophyPoints"
+                                                );
+
+                                        // =====================================
+                                        // VALIDATE RETRIEVED INFORMATION
+                                        // =====================================
+
+                                        if (username == null
+                                                || !UsernameValidator.isValid(username)
+                                                || avatarId == null
+                                                || avatarId.isEmpty()
+                                                || level == null
+                                                || level < 1
+                                                || weeklyPoints == null
+                                                || weeklyPoints < 0
+                                                || weeklyPoints > 28) {
+
+                                            continue;
+                                        }
+
+                                        String userId =
+                                                document.getId();
+
+                                        boolean isCurrentUser =
+                                                currentUid.equals(userId);
+
+                                        entries.add(
+
+                                                new LeaderboardEntry(
+                                                        userId,
+                                                        username,
+                                                        avatarId,
+                                                        weeklyPoints.intValue(),
+                                                        level,
+                                                        0,
+                                                        isCurrentUser
+                                                )
+                                        );
+                                    }
+
+                                    // =====================================
+                                    // DISPLAY REAL GLOBAL RANKINGS
+                                    // =====================================
+
+                                    networkStatus.setText("Online");
+
+                                    displayRankings(entries);
+
+                                });
+    }
+    private void displayRankings(
+            List<LeaderboardEntry> entries
+    ) {
+
+        // Highest weekly trophy points first.
 
         entries.sort((first, second) -> {
 
@@ -602,8 +870,8 @@ public class LeaderboardActivity
                 return trophyComparison;
             }
 
-            // Stable demo tie-breaker.
-            // Lifetime level does not influence rank.
+            // Stable tie-breaker.
+            // Lifetime level does not affect ranking.
 
             return first.userId.compareTo(
                     second.userId
@@ -628,9 +896,7 @@ public class LeaderboardActivity
             }
         }
 
-        // =====================================
         // FLOATING PERSONAL RANKING
-        // =====================================
 
         pinnedRanking.setVisibility(View.INVISIBLE);
 
@@ -640,8 +906,6 @@ public class LeaderboardActivity
                     pinnedRanking,
                     currentUserEntry
             );
-
-            // Reserve space for the floating row.
 
             recyclerView.setPadding(
                     0,
@@ -664,6 +928,38 @@ public class LeaderboardActivity
 
         recyclerView.post(
                 this::updateFloatingRanking
+        );
+    }
+    private void stopLeaderboardListener() {
+
+        listenerGeneration++;
+
+        if (leaderboardListener != null) {
+
+            leaderboardListener.remove();
+
+            leaderboardListener = null;
+        }
+
+        listeningWeekId = null;
+    }
+    private void clearLeaderboardRows() {
+
+        currentUserEntry = null;
+
+        pinnedRanking.setVisibility(
+                View.INVISIBLE
+        );
+
+        recyclerView.setPadding(
+                0,
+                0,
+                0,
+                0
+        );
+
+        adapter.submitEntries(
+                new ArrayList<>()
         );
     }
 

@@ -8,6 +8,8 @@ import android.content.Intent;
 import androidx.core.app.NotificationManagerCompat;
 
 import java.util.Calendar;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public final class DailyReminderScheduler {
 
@@ -23,6 +25,16 @@ public final class DailyReminderScheduler {
     public static final int TYPE_PREPARE = 1;
     public static final int TYPE_START = 2;
     public static final int TYPE_DEADLINE = 3;
+    public static final String EXTRA_USER_UID =
+            "reminder_user_uid";
+    private static boolean hasVerifiedUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified();
+    }
 
     private DailyReminderScheduler() {
     }
@@ -47,7 +59,21 @@ public final class DailyReminderScheduler {
         Context app =
                 context.getApplicationContext();
 
+        // Cancel previously scheduled reminders.
+
         cancelScheduled(app);
+
+        // Do not schedule reminders while logged out.
+
+        if (!hasVerifiedUser()) {
+
+            return;
+        }
+
+        if (!OnboardingPreferences.isCompleted(app)) {
+
+            return;
+        }
 
         if (!DailyGoalsPreferences
                 .areRemindersEnabled(app)) {
@@ -57,8 +83,8 @@ public final class DailyReminderScheduler {
 
         if (isMaintenance(app)) {
 
-            // One optional reminder.
-            // No preparation or deadline reminders.
+            // Maintenance users receive
+            // only one optional reminder.
 
             scheduleNext(app, TYPE_START);
 
@@ -79,6 +105,15 @@ public final class DailyReminderScheduler {
     public static void scheduleNext(
             Context context,
             int type) {
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            return;
+        }
+
+        final String reminderOwnerUid = user.getUid();
 
         if (!DailyGoalsPreferences
                 .areRemindersEnabled(context)) {
@@ -175,11 +210,24 @@ public final class DailyReminderScheduler {
             intent.setAction(ACTION_REMINDER);
 
             intent.putExtra(EXTRA_TYPE, type);
+            intent.putExtra(
+                    EXTRA_USER_UID,
+                    reminderOwnerUid
+            );
 
             intent.putExtra(
                     EXTRA_QUEST_DAY,
                     questDay.getTimeInMillis()
             );
+            FirebaseUser currentUser =
+                    FirebaseAuth.getInstance().getCurrentUser();
+
+            if (currentUser == null
+                    || !reminderOwnerUid.equals(
+                    currentUser.getUid())) {
+
+                return;
+            }
 
             PendingIntent pendingIntent =
                     PendingIntent.getBroadcast(
@@ -205,6 +253,23 @@ public final class DailyReminderScheduler {
 
             return;
         }
+    }
+    // =====================================
+// CANCEL REMINDERS DURING LOGOUT
+// =====================================
+
+    public static void onUserLogout(Context context) {
+
+        cancelScheduled(context);
+
+        NotificationManagerCompat notifications =
+                NotificationManagerCompat.from(context);
+
+        notifications.cancel(4001);
+
+        notifications.cancel(4002);
+
+        notifications.cancel(4003);
     }
 
     // =====================================
@@ -384,6 +449,10 @@ public final class DailyReminderScheduler {
 
     public static void onDailyQuestCompleted(
             Context context) {
+        if (!hasVerifiedUser()) {
+
+            return;
+        }
 
         NotificationManagerCompat notifications =
                 NotificationManagerCompat.from(context);

@@ -42,6 +42,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
+import android.os.CancellationSignal;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+
+import androidx.credentials.CredentialManager;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.exceptions.ClearCredentialException;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class ProfileActivity extends AppCompatActivity {
 
@@ -74,6 +86,13 @@ public class ProfileActivity extends AppCompatActivity {
 
     private String pendingCameraPath;
     private boolean savingPhoto = false;
+    //LOGOUT
+    private boolean isLoggingOut = false;
+    private String profileUserUid;
+
+    private static final String STATE_PROFILE_UID =
+            "profile_user_uid";
+
 
     // GALLERY PHOTO PICKER
 
@@ -154,7 +173,37 @@ public class ProfileActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        // REQUIRE AUTHENTICATED USER
 
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
+        profileUserUid = user.getUid();
+
+// Prevent restoring another account's profile screen.
+
+        if (savedInstanceState != null) {
+
+            String previousUid =
+                    savedInstanceState.getString(
+                            STATE_PROFILE_UID
+                    );
+
+            if (previousUid != null
+                    && !previousUid.equals(profileUserUid)) {
+
+                finish();
+
+                return;
+            }
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_profile);
 
@@ -234,15 +283,32 @@ public class ProfileActivity extends AppCompatActivity {
         setupWindowInsets();
     }
 
+
     @Override
     protected void onResume() {
 
         super.onResume();
 
+        if (isFinishing()
+                || isDestroyed()
+                || isLoggingOut) {
+
+            return;
+        }
+
+        if (!isCurrentProfileUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
         // Do not reload unsaved username text.
 
         updateLeaderboardAvatar();
+        FirebaseSyncManager.requestSynchronization();
         refreshBodyInformation();
+
         updateProgress();
     }
 
@@ -323,16 +389,25 @@ public class ProfileActivity extends AppCompatActivity {
                 pendingCameraPath
         );
 
+        outState.putString(
+                STATE_PROFILE_UID,
+                profileUserUid
+        );
+
         super.onSaveInstanceState(outState);
     }
-
     // PROFILE PREFERENCES
+
+    // =====================================
+// ACCOUNT-SPECIFIC PROFILE PREFERENCES
+// =====================================
 
     private SharedPreferences getProfilePreferences() {
 
-        return getSharedPreferences(
+        return UserStorage.getPreferencesForUser(
+                this,
                 PREF_NAME,
-                MODE_PRIVATE
+                profileUserUid
         );
     }
 
@@ -352,9 +427,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private File getProfilePhotoFile() {
 
-        return new File(
-                getFilesDir(),
-                PHOTO_FILENAME
+        return UserStorage.getUserFile(
+                this,
+                PHOTO_FILENAME,
+                profileUserUid
         );
     }
 
@@ -384,6 +460,10 @@ public class ProfileActivity extends AppCompatActivity {
     // SAVE USERNAME
 
     private void saveProfile() {
+        if (isLoggingOut || !isCurrentProfileUser()) {
+
+            return;
+        }
 
         String username =
                 usernameInput.getText().toString();
@@ -417,6 +497,7 @@ public class ProfileActivity extends AppCompatActivity {
         ).show();
 
         finish();
+        FirebaseSyncManager.requestSynchronization();
     }
 
     // PRIVATE PROFILE PHOTO
@@ -671,13 +752,28 @@ public class ProfileActivity extends AppCompatActivity {
 
     // IMPORT AND SAVE PRIVATE PHOTO
 
+// =====================================
+// IMPORT AND SAVE ACCOUNT-SPECIFIC PHOTO
+// =====================================
+
     private void importProfilePhoto(
             Uri sourceUri,
             File cameraTemporaryFile) {
 
-        if (savingPhoto) {
+        if (savingPhoto || isLoggingOut
+                || !isCurrentProfileUser()) {
+
+            if (cameraTemporaryFile != null) {
+
+                cameraTemporaryFile.delete();
+            }
+
             return;
         }
+
+        // Capture the owner before starting the thread.
+
+        final String ownerUid = profileUserUid;
 
         savingPhoto = true;
 
@@ -685,19 +781,30 @@ public class ProfileActivity extends AppCompatActivity {
 
             boolean saved = false;
 
-            File temporaryPhoto = new File(
-                    getFilesDir(),
-                    "fitx_profile_pending.jpg"
-            );
+            File temporaryPhoto = null;
 
             try {
+
+                // Create temporary storage inside
+                // this account's private directory.
+
+                temporaryPhoto = File.createTempFile(
+                        "fitx_profile_pending_",
+                        ".jpg",
+                        UserStorage.getUserDirectory(
+                                this,
+                                ownerUid
+                        )
+                );
 
                 Bitmap bitmap = decodePhoto(sourceUri);
 
                 try {
 
                     try (FileOutputStream output =
-                                 new FileOutputStream(temporaryPhoto)) {
+                                 new FileOutputStream(
+                                         temporaryPhoto
+                                 )) {
 
                         boolean compressed = bitmap.compress(
                                 Bitmap.CompressFormat.JPEG,
@@ -718,38 +825,65 @@ public class ProfileActivity extends AppCompatActivity {
                     bitmap.recycle();
                 }
 
-                File destination = getProfilePhotoFile();
+                // Always save to the original owner's
+                // directory, even if the session changes.
+
+                File destination =
+                        UserStorage.getUserFile(
+                                this,
+                                PHOTO_FILENAME,
+                                ownerUid
+                        );
 
                 if (!temporaryPhoto.renameTo(destination)) {
 
                     try (
                             InputStream input =
-                                    new FileInputStream(temporaryPhoto);
+                                    new FileInputStream(
+                                            temporaryPhoto
+                                    );
 
                             OutputStream output =
-                                    new FileOutputStream(destination)
+                                    new FileOutputStream(
+                                            destination
+                                    )
                     ) {
 
                         byte[] buffer = new byte[8192];
+
                         int count;
 
-                        while ((count = input.read(buffer)) != -1) {
-                            output.write(buffer, 0, count);
+                        while ((count = input.read(buffer))
+                                != -1) {
+
+                            output.write(
+                                    buffer,
+                                    0,
+                                    count
+                            );
                         }
                     }
-
-                    temporaryPhoto.delete();
                 }
 
                 saved = true;
 
             } catch (Exception exception) {
 
-                temporaryPhoto.delete();
+                Log.e(
+                        "FitXProfile",
+                        "Unable to save profile picture",
+                        exception
+                );
 
             } finally {
 
+                if (temporaryPhoto != null) {
+
+                    temporaryPhoto.delete();
+                }
+
                 if (cameraTemporaryFile != null) {
+
                     cameraTemporaryFile.delete();
                 }
             }
@@ -759,6 +893,14 @@ public class ProfileActivity extends AppCompatActivity {
             runOnUiThread(() -> {
 
                 savingPhoto = false;
+
+                if (isFinishing()
+                        || isDestroyed()
+                        || isLoggingOut
+                        || !isCurrentProfileUser()) {
+
+                    return;
+                }
 
                 if (photoSaved) {
 
@@ -782,7 +924,20 @@ public class ProfileActivity extends AppCompatActivity {
 
         }).start();
     }
+    // =====================================
+// VERIFY PROFILE ACCOUNT
+// =====================================
 
+    private boolean isCurrentProfileUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && profileUserUid != null
+                && profileUserUid.equals(user.getUid());
+    }
     // DECODE AND RESIZE PRIVATE PHOTO
 
     private Bitmap decodePhoto(Uri uri) throws IOException {
@@ -1062,22 +1217,184 @@ public class ProfileActivity extends AppCompatActivity {
     }
     // LOGOUT PLACEHOLDER
 
+    // =====================================
+// LOGOUT CONFIRMATION
+// =====================================
+
     private void showLogoutNotice() {
 
-        new AlertDialog.Builder(this)
-                .setTitle("Log Out")
-                .setMessage(
-                        "Account login has not been "
-                                + "implemented yet. Your profile "
-                                + "and workout progress are "
-                                + "stored locally and will not "
-                                + "be deleted."
+        if (isLoggingOut) {
+            return;
+        }
+
+        if (savingPhoto) {
+
+            Toast.makeText(
+                    this,
+                    "Please finish saving your profile photo",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
                 )
-                .setPositiveButton(
-                        "OK",
-                        (dialog, which) -> dialog.dismiss()
-                )
-                .show();
+                        .setTitle("Log Out?")
+                        .setMessage(
+                                "Are you sure you want to log out "
+                                        + "of your FitX account? "
+                                        + "Your locally saved data "
+                                        + "will not be deleted."
+                        )
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton(
+                                "Log Out",
+                                (confirmation, which) -> performLogout()
+                        )
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+
+            dialog.getButton(
+                    DialogInterface.BUTTON_NEGATIVE
+            ).setTextColor(
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_green
+                    )
+            );
+
+            dialog.getButton(
+                    DialogInterface.BUTTON_POSITIVE
+            ).setTextColor(
+                    android.graphics.Color.parseColor("#FF7777")
+            );
+        });
+
+        dialog.show();
+    }
+
+
+// =====================================
+// PERFORM FIREBASE LOGOUT
+// =====================================
+
+    private void performLogout() {
+
+        if (isLoggingOut) {
+            return;
+        }
+
+        isLoggingOut = true;
+
+        findViewById(R.id.profileLogoutRow)
+                .setEnabled(false);
+
+        // Sign out of Firebase Authentication
+        // Cancel the current user's reminders.
+
+        DailyReminderScheduler.onUserLogout(this);
+
+        // Reset camera and walking tracking boundaries.
+
+        ActivityCaloriesManager.resetForAccountChange();
+        FirebaseSyncManager.shutdown();
+
+        // Sign out of Firebase Authentication.
+
+        FirebaseAuth.getInstance().signOut();
+        // Clear Google Credential Manager state
+
+        CredentialManager credentialManager =
+                CredentialManager.create(this);
+
+        ClearCredentialStateRequest request =
+                new ClearCredentialStateRequest();
+
+        try {
+
+            credentialManager.clearCredentialStateAsync(
+
+                    request,
+
+                    new CancellationSignal(),
+
+                    ContextCompat.getMainExecutor(this),
+
+                    new CredentialManagerCallback<
+                            Void,
+                            ClearCredentialException>() {
+
+                        @Override
+                        public void onResult(Void result) {
+
+                            returnToAuthentication();
+                        }
+
+                        @Override
+                        public void onError(
+                                @NonNull ClearCredentialException e
+                        ) {
+
+                            Log.w(
+                                    "FitXAuth",
+                                    "Unable to clear credential state",
+                                    e
+                            );
+
+                            // Firebase logout is already completed.
+
+                            returnToAuthentication();
+                        }
+                    }
+            );
+
+        } catch (Exception e) {
+
+            Log.w(
+                    "FitXAuth",
+                    "Credential Manager cleanup failed",
+                    e
+            );
+
+            returnToAuthentication();
+        }
+    }
+
+
+// =====================================
+// RETURN TO AUTHENTICATION
+// =====================================
+
+    private void returnToAuthentication() {
+
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        Toast.makeText(
+                this,
+                "Logged out successfully",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        Intent intent = new Intent(
+                ProfileActivity.this,
+                AuthActivity.class
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
     }
 
     // WINDOW INSETS

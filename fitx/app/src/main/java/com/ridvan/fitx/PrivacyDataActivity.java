@@ -20,6 +20,9 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 import java.io.File;
 
 public class PrivacyDataActivity extends AppCompatActivity {
@@ -31,10 +34,31 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private TextView notificationPermissionStatus;
     private TextView savedPhotoStatus;
 
+    private String privacyUserUid;
+
+    // =====================================
+    // ACTIVITY INITIALIZATION
+    // =====================================
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            finish();
+
+            return;
+        }
+
+        privacyUserUid = user.getUid();
+
         EdgeToEdge.enable(this);
+
         setContentView(R.layout.activity_privacy_data);
 
         cameraPermissionStatus =
@@ -74,13 +98,43 @@ public class PrivacyDataActivity extends AppCompatActivity {
     }
 
     // =====================================
+    // ACCOUNT OWNERSHIP VALIDATION
+    // =====================================
+
+    private boolean isCurrentPrivacyUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && privacyUserUid != null
+                && privacyUserUid.equals(user.getUid());
+    }
+
+    // =====================================
     // REFRESH PERMISSION & PHOTO STATUS
     // =====================================
 
     @Override
     protected void onResume() {
+
         super.onResume();
+
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
+
         refreshPermissionStatus();
+
         refreshPhotoStatus();
     }
 
@@ -119,11 +173,21 @@ public class PrivacyDataActivity extends AppCompatActivity {
         );
     }
 
+    // =====================================
+    // ACCOUNT-SPECIFIC PROFILE PHOTO
+    // =====================================
+
     private void refreshPhotoStatus() {
 
-        File photo = new File(
-                getFilesDir(),
-                PROFILE_PHOTO
+        if (!isCurrentPrivacyUser()) {
+
+            return;
+        }
+
+        File photo = UserStorage.getUserFile(
+                this,
+                PROFILE_PHOTO,
+                privacyUserUid
         );
 
         savedPhotoStatus.setText(
@@ -138,6 +202,13 @@ public class PrivacyDataActivity extends AppCompatActivity {
     // =====================================
 
     private void openAppSettings() {
+
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
 
         Intent intent = new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS
@@ -156,6 +227,13 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
     private void openNotificationSettings() {
 
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
+
         if (Build.VERSION.SDK_INT >= 26) {
 
             Intent intent = new Intent(
@@ -168,7 +246,9 @@ public class PrivacyDataActivity extends AppCompatActivity {
             );
 
             try {
+
                 startActivity(intent);
+
                 return;
 
             } catch (ActivityNotFoundException |
@@ -184,6 +264,7 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private void startSettingsActivity(Intent intent) {
 
         try {
+
             startActivity(intent);
 
         } catch (ActivityNotFoundException |
@@ -204,15 +285,25 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private void showLocalDataInfo() {
 
         showInformationDialog(
+
                 "Data Stored on This Device",
 
-                "FitX saves your username, optional profile picture, "
-                        + "Daily Quest progress (including XP and streaks), "
-                        + "workout preferences, and reminder schedule locally.\n\n"
+                "FitX uses Firebase Authentication "
+                        + "to manage your account.\n\n"
 
-                        + "Your profile photo is saved in FitX's private "
-                        + "app storage. This version does not require "
-                        + "a FitX account."
+                        + "Your profile details, fitness information, "
+                        + "workout progress, XP, streaks, trophies, "
+                        + "personal records and preferences are "
+                        + "stored locally on this device.\n\n"
+
+                        + "Local workout data is stored separately "
+                        + "for each FitX account.\n\n"
+
+                        + "Logging out does not delete your "
+                        + "saved local data.\n\n"
+
+                        + "Local progress is not currently "
+                        + "backed up to the FitX cloud."
         );
     }
 
@@ -223,6 +314,7 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private void showPoseInfo() {
 
         showInformationDialog(
+
                 "Camera & Pose Detection",
 
                 "FitX uses the camera during workouts to detect "
@@ -243,23 +335,29 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private void showPrivacyOverview() {
 
         showInformationDialog(
+
                 "Privacy Overview",
 
-                "In the current FitX version, profile details, "
-                        + "workout progress, and selected preferences "
-                        + "are kept in local app storage.\n\n"
+                "FitX uses Firebase Authentication "
+                        + "for account registration, sign-in "
+                        + "and email verification.\n\n"
 
-                        + "Camera frames are processed for pose "
-                        + "detection during workouts. FitX does not "
-                        + "provide a workout video-recording feature "
-                        + "in this version.\n\n"
+                        + "Your fitness information, profile photo, "
+                        + "workout progress and preferences are "
+                        + "stored separately for your account "
+                        + "in local app storage.\n\n"
+
+                        + "Camera frames are processed on the device "
+                        + "for exercise detection and posture feedback. "
+                        + "FitX does not provide a workout "
+                        + "video-recording feature.\n\n"
 
                         + "Reminders use Android notifications. "
-                        + "You may review or change app permissions "
-                        + "in your device settings.\n\n"
+                        + "You can manage app permissions "
+                        + "through Android Settings.\n\n"
 
-                        + "This is an in-app feature overview; a public "
-                        + "release will require a verified privacy policy."
+                        + "This is an in-app privacy overview "
+                        + "and not the complete privacy policy."
         );
     }
 
@@ -269,9 +367,17 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
     private void confirmRemovePhoto() {
 
-        File photo = new File(
-                getFilesDir(),
-                PROFILE_PHOTO
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
+
+        File photo = UserStorage.getUserFile(
+                this,
+                PROFILE_PHOTO,
+                privacyUserUid
         );
 
         if (!photo.isFile()) {
@@ -286,15 +392,24 @@ public class PrivacyDataActivity extends AppCompatActivity {
         }
 
         showConfirmationDialog(
+
                 "Remove Profile Photo?",
 
                 "This will permanently remove the saved FitX profile "
-                        + "photo. Your username, XP, streaks, and other "
-                        + "settings will remain unchanged.",
+                        + "photo for your current account. Your username, "
+                        + "XP, streaks, and other settings will remain "
+                        + "unchanged.",
 
                 "Remove Photo",
 
                 () -> {
+
+                    if (!isCurrentPrivacyUser()) {
+
+                        finish();
+
+                        return;
+                    }
 
                     if (photo.delete()) {
 
@@ -324,30 +439,67 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
     private void confirmOpenClearDataSettings() {
 
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
+
         showConfirmationDialog(
+
                 "Clear All FitX Data",
 
-                "Android will open the FitX app information page. "
-                        + "To erase locally stored FitX data, choose "
-                        + "Storage (or Storage & cache), then "
-                        + "Clear storage / Clear data.\n\n"
+                "WARNING: Clearing FitX storage through "
+                        + "Android Settings will erase locally "
+                        + "stored data for ALL FitX accounts "
+                        + "on this device.\n\n"
 
-                        + "This can erase your profile, XP, streaks, "
-                        + "and preferences. You cannot undo it from FitX.",
+                        + "This includes profiles, photos, XP, "
+                        + "streaks, trophies, workout history "
+                        + "and preferences.\n\n"
+
+                        + "This will also sign you out of FitX. "
+                        + "Your Firebase account itself "
+                        + "will not be deleted.\n\n"
+
+                        + "Locally stored progress may be "
+                        + "permanently lost.\n\n"
+
+                        + "To continue, open Android Settings, "
+                        + "select Storage or Storage & cache, "
+                        + "then choose Clear storage.",
 
                 "Open Settings",
 
-                this::openAppSettings
+                () -> {
+
+                    if (!isCurrentPrivacyUser()) {
+
+                        finish();
+
+                        return;
+                    }
+
+                    openAppSettings();
+                }
         );
     }
 
     // =====================================
-    // FITX DESIGN 3 DIALOGS
+    // FITX DESIGN 3 INFORMATION DIALOG
     // =====================================
 
     private void showInformationDialog(
             String title,
             String message) {
+
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
 
         AlertDialog dialog =
                 new AlertDialog.Builder(
@@ -360,14 +512,26 @@ public class PrivacyDataActivity extends AppCompatActivity {
                         .create();
 
         applyMintButtons(dialog);
+
         dialog.show();
     }
+
+    // =====================================
+    // FITX DESIGN 3 CONFIRMATION DIALOG
+    // =====================================
 
     private void showConfirmationDialog(
             String title,
             String message,
             String confirmLabel,
             Runnable onConfirm) {
+
+        if (!isCurrentPrivacyUser()) {
+
+            finish();
+
+            return;
+        }
 
         AlertDialog dialog =
                 new AlertDialog.Builder(
@@ -379,13 +543,28 @@ public class PrivacyDataActivity extends AppCompatActivity {
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton(
                                 confirmLabel,
-                                (d, which) -> onConfirm.run()
+                                (d, which) -> {
+
+                                    if (!isCurrentPrivacyUser()) {
+
+                                        finish();
+
+                                        return;
+                                    }
+
+                                    onConfirm.run();
+                                }
                         )
                         .create();
 
         applyMintButtons(dialog);
+
         dialog.show();
     }
+
+    // =====================================
+    // APPLY MINT GREEN BUTTON COLORS
+    // =====================================
 
     private void applyMintButtons(AlertDialog dialog) {
 
@@ -421,13 +600,15 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private void setupWindowInsets() {
 
         ViewCompat.setOnApplyWindowInsetsListener(
+
                 findViewById(R.id.privacyRoot),
 
                 (view, insets) -> {
 
-                    Insets bars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars()
-                    );
+                    Insets bars =
+                            insets.getInsets(
+                                    WindowInsetsCompat.Type.systemBars()
+                            );
 
                     view.setPadding(
                             bars.left,

@@ -42,6 +42,8 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class FreestyleCameraActivity extends AppCompatActivity {
 
@@ -67,17 +69,15 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     private static final int[] SQUAT_LANDMARKS = {
             11, 12, 23, 24, 25, 26, 27, 28
     };
+    private String workoutUserUid;
 
     // =====================================
     // WORKOUT METRICS
     // =====================================
 
-    private final WorkoutMetrics workoutMetrics =
-            new WorkoutMetrics();
+    private WorkoutMetrics workoutMetrics;
 
-    private final cameraActivity.ActiveMotionTimer motionTimer =
-            new cameraActivity.ActiveMotionTimer(workoutMetrics);
-
+    private cameraActivity.ActiveMotionTimer motionTimer;
     private long calorieSessionId = 0L;
 
     // =====================================
@@ -221,6 +221,24 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            finish();
+
+            return;
+        }
+
+        workoutUserUid = user.getUid();
+
+        workoutMetrics = new WorkoutMetrics();
+
+        motionTimer =
+                new cameraActivity.ActiveMotionTimer(
+                        workoutMetrics
+                );
 
         exerciseId =
                 getIntent().getStringExtra(EXTRA_EXERCISE);
@@ -368,6 +386,29 @@ public class FreestyleCameraActivity extends AppCompatActivity {
                     CAMERA_PERMISSION
             );
         }
+    }
+    private boolean isCurrentWorkoutUser() {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return user != null
+                && user.isEmailVerified()
+                && workoutUserUid != null
+                && workoutUserUid.equals(user.getUid());
+    }
+
+    private void abortAccountChangedWorkout() {
+
+        sessionEnded = true;
+
+        activityResumed = false;
+
+        sessionHandler.removeCallbacksAndMessages(null);
+
+        endCalorieSession();
+
+        finish();
     }
 
     private boolean isSupportedExercise(String id) {
@@ -644,6 +685,12 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     private void handlePoseResult(
             List<NormalizedLandmark> landmarks,
             long timestamp) {
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (sessionEnded || !activityResumed) {
             return;
@@ -1544,7 +1591,12 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     // =====================================
 
     private void checkSetTimeout(long now) {
+        if (!isCurrentWorkoutUser()) {
 
+            abortAccountChangedWorkout();
+
+            return;
+        }
         if (!setStarted || sessionEnded) {
             return;
         }
@@ -1671,6 +1723,12 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     // =====================================
 
     private void endSession() {
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (sessionEnded) {
             return;
@@ -2001,6 +2059,17 @@ public class FreestyleCameraActivity extends AppCompatActivity {
     protected void onResume() {
 
         super.onResume();
+        if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentWorkoutUser()) {
+
+            abortAccountChangedWorkout();
+
+            return;
+        }
 
         if (sessionEnded ||
                 !isSupportedExercise(exerciseId) ||
@@ -2052,11 +2121,19 @@ public class FreestyleCameraActivity extends AppCompatActivity {
 
         sessionHandler.removeCallbacks(sessionTicker);
 
-        motionTimer.reset();
+        if (motionTimer != null) {
 
-        workoutMetrics.stopAllExercises();
+            motionTimer.reset();
+        }
 
-        if (!sessionEnded) {
+        if (workoutMetrics != null) {
+
+            workoutMetrics.stopAllExercises();
+        }
+
+        if (!sessionEnded
+                && workoutMetrics != null
+                && isCurrentWorkoutUser()) {
 
             if (FreestyleRecords.PLANK.equals(exerciseId)) {
 
@@ -2097,7 +2174,10 @@ public class FreestyleCameraActivity extends AppCompatActivity {
         sessionEnded = true;
         activityResumed = false;
 
-        motionTimer.reset();
+        if (motionTimer != null) {
+
+            motionTimer.reset();
+        };
 
         endCalorieSession();
 
