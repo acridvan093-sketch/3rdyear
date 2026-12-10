@@ -24,6 +24,15 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.io.File;
+import android.graphics.Color;
+import android.os.CancellationSignal;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.view.View;
+
+import androidx.activity.OnBackPressedCallback;
 
 public class PrivacyDataActivity extends AppCompatActivity {
 
@@ -35,7 +44,27 @@ public class PrivacyDataActivity extends AppCompatActivity {
     private TextView savedPhotoStatus;
 
     private String privacyUserUid;
+    private TextView activityPermissionStatus;
+    // =====================================
+// ACCOUNT DELETION STATE
+// =====================================
 
+    private boolean deletionBusy = false;
+
+    private AlertDialog deletionProgressDialog;
+
+    private TextView deletionProgressMessage;
+
+    private CancellationSignal deletionGoogleCancellation;
+
+    private static final int COLOR_DELETE_RED =
+            Color.parseColor("#FF7777");
+
+// Keep disabled until final recovery safeguards
+// and integration testing are ready.
+
+    private static final boolean ACCOUNT_DELETION_ENABLED =
+            true;
     // =====================================
     // ACTIVITY INITIALIZATION
     // =====================================
@@ -69,9 +98,14 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
         savedPhotoStatus =
                 findViewById(R.id.privacyPhotoStatus);
-
         findViewById(R.id.privacyBackButton)
-                .setOnClickListener(v -> finish());
+                .setOnClickListener(v -> {
+
+                    if (!deletionBusy) {
+
+                        finish();
+                    }
+                });
 
         findViewById(R.id.privacyLocalDataRow)
                 .setOnClickListener(v -> showLocalDataInfo());
@@ -93,6 +127,42 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
         findViewById(R.id.privacyOverviewRow)
                 .setOnClickListener(v -> showPrivacyOverview());
+        // ONLINE DATA INFORMATION
+
+        findViewById(R.id.privacyOnlineDataRow)
+                .setOnClickListener(v -> showOnlineDataInfo());
+
+        // ACTIVITY RECOGNITION PERMISSION
+
+        activityPermissionStatus =
+                findViewById(R.id.privacyActivityStatus);
+
+        findViewById(R.id.privacyActivityPermissionRow)
+                .setOnClickListener(v -> openAppSettings());
+        // ACCOUNT DELETION
+
+        findViewById(R.id.privacyDeleteAccountRow)
+                .setOnClickListener(
+                        v -> confirmAccountDeletion()
+                );
+
+// PREVENT BACK NAVIGATION DURING DELETION
+
+        getOnBackPressedDispatcher().addCallback(
+                this,
+
+                new OnBackPressedCallback(true) {
+
+                    @Override
+                    public void handleOnBackPressed() {
+
+                        if (!deletionBusy) {
+
+                            finish();
+                        }
+                    }
+                }
+        );
 
         setupWindowInsets();
     }
@@ -101,15 +171,16 @@ public class PrivacyDataActivity extends AppCompatActivity {
     // ACCOUNT OWNERSHIP VALIDATION
     // =====================================
 
+// =====================================
+// ACCOUNT OWNERSHIP VALIDATION
+// =====================================
+
     private boolean isCurrentPrivacyUser() {
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        return user != null
-                && user.isEmailVerified()
-                && privacyUserUid != null
-                && privacyUserUid.equals(user.getUid());
+        return AccountDeletionState.isAccountActive(
+                this,
+                privacyUserUid
+        );
     }
 
     // =====================================
@@ -122,6 +193,21 @@ public class PrivacyDataActivity extends AppCompatActivity {
         super.onResume();
 
         if (isFinishing() || isDestroyed()) {
+
+            return;
+        }
+
+        if (deletionBusy) {
+
+            return;
+        }
+
+        if (AccountDeletionState.isDeleting(
+                this,
+                privacyUserUid
+        )) {
+
+            openAccountDeletionRecovery();
 
             return;
         }
@@ -140,6 +226,8 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
     private void refreshPermissionStatus() {
 
+        // CAMERA PERMISSION
+
         boolean cameraAllowed =
                 ContextCompat.checkSelfPermission(
                         this,
@@ -152,6 +240,31 @@ public class PrivacyDataActivity extends AppCompatActivity {
                         : "Camera access: Not allowed"
         );
 
+        // ACTIVITY RECOGNITION PERMISSION
+
+        if (Build.VERSION.SDK_INT >= 29) {
+
+            boolean activityAllowed =
+                    ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.ACTIVITY_RECOGNITION
+                    ) == PackageManager.PERMISSION_GRANTED;
+
+            activityPermissionStatus.setText(
+                    activityAllowed
+                            ? "Activity access: Allowed"
+                            : "Activity access: Not allowed"
+            );
+
+        } else {
+
+            activityPermissionStatus.setText(
+                    "Separate permission not required"
+            );
+        }
+
+        // NOTIFICATION PERMISSION
+
         boolean notificationsEnabled =
                 NotificationManagerCompat.from(this)
                         .areNotificationsEnabled();
@@ -159,11 +272,12 @@ public class PrivacyDataActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= 33) {
 
             notificationsEnabled =
-                    notificationsEnabled &&
-                            ContextCompat.checkSelfPermission(
-                                    this,
-                                    Manifest.permission.POST_NOTIFICATIONS
-                            ) == PackageManager.PERMISSION_GRANTED;
+                    notificationsEnabled
+
+                            && ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED;
         }
 
         notificationPermissionStatus.setText(
@@ -172,7 +286,6 @@ public class PrivacyDataActivity extends AppCompatActivity {
                         : "Notifications: Not allowed"
         );
     }
-
     // =====================================
     // ACCOUNT-SPECIFIC PROFILE PHOTO
     // =====================================
@@ -281,32 +394,87 @@ public class PrivacyDataActivity extends AppCompatActivity {
     // =====================================
     // LOCAL DATA INFORMATION
     // =====================================
-
     private void showLocalDataInfo() {
 
         showInformationDialog(
 
                 "Data Stored on This Device",
 
-                "FitX uses Firebase Authentication "
-                        + "to manage your account.\n\n"
+                "FitX follows an offline-first approach. "
+                        + "Most fitness information is stored "
+                        + "within the application's private "
+                        + "storage on your device.\n\n"
 
-                        + "Your profile details, fitness information, "
-                        + "workout progress, XP, streaks, trophies, "
-                        + "personal records and preferences are "
-                        + "stored locally on this device.\n\n"
+                        + "Locally stored information includes:\n\n"
 
-                        + "Local workout data is stored separately "
+                        + "• Height and weight range\n"
+                        + "• Fitness experience and abilities\n"
+                        + "• Private profile photograph\n"
+                        + "• Workout history and personal records\n"
+                        + "• Steps and estimated calories\n"
+                        + "• XP, levels, streaks and trophies\n"
+                        + "• Workout preferences and schedules\n"
+                        + "• Reminder and notification history\n\n"
+
+                        + "Local information is stored separately "
                         + "for each FitX account.\n\n"
 
-                        + "Logging out does not delete your "
-                        + "saved local data.\n\n"
+                        + "Selected public profile information "
+                        + "and weekly trophy points are also "
+                        + "synchronized online for the leaderboard.\n\n"
 
-                        + "Local progress is not currently "
-                        + "backed up to the FitX cloud."
+                        + "Logging out does not delete your "
+                        + "locally stored information.\n\n"
+
+                        + "FitX does not provide cloud restoration "
+                        + "of your private workout history. "
+                        + "Uninstalling the application or clearing "
+                        + "its storage may permanently erase "
+                        + "your local progress."
         );
     }
+    private void showOnlineDataInfo() {
 
+        showInformationDialog(
+
+                "Online Data & Leaderboard",
+
+                "FitX uses Firebase Authentication "
+                        + "to manage account registration, "
+                        + "sign-in and email verification.\n\n"
+
+                        + "Cloud Firestore stores selected "
+                        + "information required for the "
+                        + "global leaderboard.\n\n"
+
+                        + "This includes:\n\n"
+
+                        + "• Firebase account identifier\n"
+                        + "• FitX username\n"
+                        + "• Selected public avatar\n"
+                        + "• Lifetime fitness level\n"
+                        + "• Weekly trophy points\n"
+                        + "• Weekly competition identifier\n"
+                        + "• Last synchronization timestamp\n\n"
+
+                        + "Other verified FitX users can view "
+                        + "leaderboard information, including "
+                        + "your username, avatar, level "
+                        + "and weekly score.\n\n"
+
+                        + "Your email address and private profile "
+                        + "photograph are not included in "
+                        + "leaderboard documents.\n\n"
+
+                        + "FitX reuses your leaderboard record "
+                        + "each week instead of maintaining "
+                        + "a permanent history of weekly rankings.\n\n"
+
+                        + "Changes made offline are synchronized "
+                        + "when internet access becomes available "
+                        + "and FitX performs synchronization."
+        );
+    }
     // =====================================
     // CAMERA / MEDIAPIPE INFORMATION
     // =====================================
@@ -317,14 +485,27 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
                 "Camera & Pose Detection",
 
-                "FitX uses the camera during workouts to detect "
-                        + "body landmarks with MediaPipe Pose and provide "
-                        + "rep counting and posture feedback.\n\n"
+                "FitX uses CameraX and MediaPipe Pose "
+                        + "to analyze body movements during "
+                        + "supported exercises.\n\n"
 
-                        + "You can manage camera permission in Android "
-                        + "Settings. Removing camera access may prevent "
-                        + "camera-based workouts from functioning until "
-                        + "permission is granted again."
+                        + "The pose detection system identifies "
+                        + "body landmarks to estimate joint "
+                        + "positions, count repetitions and "
+                        + "provide exercise feedback.\n\n"
+
+                        + "The camera may also be used when "
+                        + "you choose to take a private "
+                        + "profile photograph.\n\n"
+
+                        + "Workout video recording is not "
+                        + "a feature of FitX.\n\n"
+
+                        + "You can revoke camera permission "
+                        + "through Android Settings at any time.\n\n"
+
+                        + "Camera-based workouts will require "
+                        + "camera access to function."
         );
     }
 
@@ -338,26 +519,45 @@ public class PrivacyDataActivity extends AppCompatActivity {
 
                 "Privacy Overview",
 
-                "FitX uses Firebase Authentication "
-                        + "for account registration, sign-in "
-                        + "and email verification.\n\n"
+                "FitX is designed around offline-first "
+                        + "fitness tracking and minimal "
+                        + "online data storage.\n\n"
 
-                        + "Your fitness information, profile photo, "
-                        + "workout progress and preferences are "
-                        + "stored separately for your account "
-                        + "in local app storage.\n\n"
+                        + "ACCOUNT INFORMATION\n\n"
 
-                        + "Camera frames are processed on the device "
-                        + "for exercise detection and posture feedback. "
-                        + "FitX does not provide a workout "
-                        + "video-recording feature.\n\n"
+                        + "Firebase Authentication manages "
+                        + "your FitX account and sign-in.\n\n"
 
-                        + "Reminders use Android notifications. "
-                        + "You can manage app permissions "
-                        + "through Android Settings.\n\n"
+                        + "PRIVATE FITNESS INFORMATION\n\n"
 
-                        + "This is an in-app privacy overview "
-                        + "and not the complete privacy policy."
+                        + "Your private fitness information, "
+                        + "workout history, personal photograph "
+                        + "and preferences are stored locally "
+                        + "within the application.\n\n"
+
+                        + "PUBLIC PROFILE INFORMATION\n\n"
+
+                        + "Your username, selected avatar, "
+                        + "level and weekly trophy points "
+                        + "are synchronized with Cloud Firestore "
+                        + "to support global competition.\n\n"
+
+                        + "PERMISSION CONTROL\n\n"
+
+                        + "You can manage camera access, "
+                        + "activity recognition and notification "
+                        + "permissions through Android Settings.\n\n"
+
+                        + "DATA MANAGEMENT\n\n"
+
+                        + "Logging out retains local progress. "
+                        + "Clearing application storage removes "
+                        + "local information but does not "
+                        + "delete your Firebase account or "
+                        + "its online records.\n\n"
+
+                        + "This overview summarizes FitX's "
+                        + "current data handling practices."
         );
     }
 
@@ -620,5 +820,783 @@ public class PrivacyDataActivity extends AppCompatActivity {
                     return insets;
                 }
         );
+    }
+    // =====================================
+// CONFIRM PERMANENT ACCOUNT DELETION
+// =====================================
+
+    private void confirmAccountDeletion() {
+
+        if (deletionBusy
+                || !isCurrentPrivacyUser()) {
+
+            return;
+        }
+
+        if (!ACCOUNT_DELETION_ENABLED) {
+
+            showInformationDialog(
+                    "Delete Account",
+                    "Account deletion is currently "
+                            + "being prepared for the "
+                            + "next FitX release."
+            );
+
+            return;
+        }
+
+        if (!NetworkUtils.hasInternet(this)) {
+
+            showInformationDialog(
+                    "Internet Required",
+                    "Connect to the internet to "
+                            + "delete your FitX account."
+            );
+
+            return;
+        }
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
+                )
+
+                        .setTitle("Delete Your Account?")
+
+                        .setMessage(
+
+                                "This action cannot be undone.\n\n"
+
+                                        + "The following information "
+                                        + "will be removed:\n\n"
+
+                                        + "• Your FitX authentication account\n"
+                                        + "• Online profile and leaderboard entry\n"
+                                        + "• Locally stored XP and levels\n"
+                                        + "• Streaks and trophies\n"
+                                        + "• Workout history and records\n"
+                                        + "• Activity and calorie history\n"
+                                        + "• Profile photo and fitness preferences\n\n"
+
+                                        + "Local information on other devices "
+                                        + "will not automatically be erased.\n\n"
+
+                                        + "A minimal deletion protection record "
+                                        + "will be retained to prevent your "
+                                        + "deleted profile from being recreated.\n\n"
+
+                                        + "You must verify your identity "
+                                        + "before continuing."
+                        )
+
+                        .setNegativeButton(
+                                "Cancel",
+                                null
+                        )
+
+                        .setPositiveButton(
+                                "Continue",
+
+                                (d, which) ->
+                                        showDeletionVerificationOptions()
+                        )
+
+                        .create();
+
+        dialog.show();
+
+        dialog.getButton(
+                AlertDialog.BUTTON_POSITIVE
+        ).setTextColor(COLOR_DELETE_RED);
+
+        dialog.getButton(
+                AlertDialog.BUTTON_NEGATIVE
+        ).setTextColor(
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_green
+                )
+        );
+    }
+    // =====================================
+// SELECT AUTHENTICATION METHOD
+// =====================================
+
+    private void showDeletionVerificationOptions() {
+
+        if (!isCurrentPrivacyUser()
+                || deletionBusy) {
+
+            return;
+        }
+
+        boolean passwordSupported =
+                AccountReauthenticationManager
+                        .supportsPassword();
+
+        boolean googleSupported =
+                AccountReauthenticationManager
+                        .supportsGoogle();
+
+        if (passwordSupported && googleSupported) {
+
+            String[] options = {
+
+                    "Verify with password",
+
+                    "Verify with Google"
+            };
+
+            AlertDialog dialog =
+                    new AlertDialog.Builder(
+                            this,
+                            R.style.FitXPhotoDialogTheme
+                    )
+                            .setTitle("Confirm Your Identity")
+
+                            .setItems(
+                                    options,
+
+                                    (d, which) -> {
+
+                                        if (which == 0) {
+
+                                            showDeletionPasswordDialog();
+
+                                        } else {
+
+                                            verifyDeletionWithGoogle();
+                                        }
+                                    }
+                            )
+
+                            .setNegativeButton(
+                                    "Cancel",
+                                    null
+                            )
+
+                            .create();
+
+            applyMintButtons(dialog);
+
+            dialog.show();
+
+        } else if (passwordSupported) {
+
+            showDeletionPasswordDialog();
+
+        } else if (googleSupported) {
+
+            verifyDeletionWithGoogle();
+
+        } else {
+
+            showInformationDialog(
+                    "Verification Unavailable",
+                    "No supported authentication "
+                            + "method was found."
+            );
+        }
+    }
+    // =====================================
+// PASSWORD VERIFICATION
+// =====================================
+
+    private void showDeletionPasswordDialog() {
+
+        if (deletionBusy
+                || !isCurrentPrivacyUser()) {
+
+            return;
+        }
+
+        EditText passwordInput =
+                new EditText(this);
+
+        passwordInput.setSingleLine(true);
+
+        passwordInput.setHint(
+                "Enter your password"
+        );
+
+        passwordInput.setSaveEnabled(false);
+
+        passwordInput.setInputType(
+
+                InputType.TYPE_CLASS_TEXT
+
+                        | InputType.TYPE_TEXT_VARIATION_PASSWORD
+        );
+
+        LinearLayout container =
+                new LinearLayout(this);
+
+        container.setOrientation(
+                LinearLayout.VERTICAL
+        );
+
+        container.setPadding(
+                deletionDp(24),
+                deletionDp(8),
+                deletionDp(24),
+                deletionDp(8)
+        );
+
+        container.addView(
+
+                passwordInput,
+
+                new LinearLayout.LayoutParams(
+
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
+                )
+
+                        .setTitle("Confirm Your Password")
+
+                        .setMessage(
+                                "Enter your current password "
+                                        + "to verify your identity."
+                        )
+
+                        .setView(container)
+
+                        .setNegativeButton(
+                                "Cancel",
+                                null
+                        )
+
+                        .setPositiveButton(
+                                "Verify",
+                                null
+                        )
+
+                        .create();
+
+        applyMintButtons(dialog);
+
+        dialog.show();
+
+        dialog.getButton(
+                AlertDialog.BUTTON_POSITIVE
+        ).setOnClickListener(v -> {
+
+            String password =
+                    passwordInput.getText()
+                            .toString();
+
+            if (password.isEmpty()) {
+
+                passwordInput.setError(
+                        "Enter your password"
+                );
+
+                return;
+            }
+
+            passwordInput.setText("");
+
+            dialog.dismiss();
+
+            showDeletionProgress(
+                    "Verifying your identity..."
+            );
+
+            AccountReauthenticationManager
+                    .reauthenticateWithPassword(
+
+                            this,
+
+                            privacyUserUid,
+
+                            password,
+
+                            createDeletionVerificationCallback()
+                    );
+        });
+    }
+    // =====================================
+// GOOGLE VERIFICATION
+// =====================================
+
+    private void verifyDeletionWithGoogle() {
+
+        if (deletionBusy
+                || !isCurrentPrivacyUser()) {
+
+            return;
+        }
+
+        showDeletionProgress(
+                "Verifying your Google account..."
+        );
+
+        deletionGoogleCancellation =
+                AccountReauthenticationManager
+                        .reauthenticateWithGoogle(
+
+                                this,
+
+                                privacyUserUid,
+
+                                createDeletionVerificationCallback()
+                        );
+    }
+    // =====================================
+// IDENTITY VERIFICATION CALLBACK
+// =====================================
+
+    private AccountReauthenticationManager.Callback
+    createDeletionVerificationCallback() {
+
+        return new AccountReauthenticationManager.Callback() {
+
+            @Override
+            public void onSuccess(String uid) {
+
+                if (!canUpdateDeletionUI()) {
+
+                    return;
+                }
+
+                dismissDeletionProgress();
+
+                if (!isCurrentPrivacyUser()
+                        || !privacyUserUid.equals(uid)) {
+
+                    return;
+                }
+
+                showFinalDeletionConfirmation(uid);
+            }
+
+            @Override
+            public void onFailure(String message) {
+
+                if (!canUpdateDeletionUI()) {
+
+                    return;
+                }
+
+                dismissDeletionProgress();
+
+                Toast.makeText(
+
+                        PrivacyDataActivity.this,
+
+                        message,
+
+                        Toast.LENGTH_LONG
+
+                ).show();
+            }
+
+            @Override
+            public void onCancelled() {
+
+                if (!canUpdateDeletionUI()) {
+
+                    return;
+                }
+
+                dismissDeletionProgress();
+
+                Toast.makeText(
+
+                        PrivacyDataActivity.this,
+
+                        "Verification cancelled",
+
+                        Toast.LENGTH_SHORT
+
+                ).show();
+            }
+        };
+    }
+    // =====================================
+// FINAL IRREVERSIBLE CONFIRMATION
+// =====================================
+
+    private void showFinalDeletionConfirmation(
+            String uid) {
+
+        if (!ACCOUNT_DELETION_ENABLED
+                || !isCurrentPrivacyUser()
+                || !privacyUserUid.equals(uid)) {
+
+            return;
+        }
+
+        AlertDialog dialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
+                )
+
+                        .setTitle("Permanently Delete Account")
+
+                        .setMessage(
+
+                                "Your identity has been verified.\n\n"
+
+                                        + "Are you sure you want to "
+                                        + "permanently delete your "
+                                        + "FitX account?\n\n"
+
+                                        + "This action cannot be reversed."
+                        )
+
+                        .setNegativeButton(
+                                "Cancel",
+                                null
+                        )
+
+                        .setPositiveButton(
+                                "Delete Account",
+
+                                (d, which) ->
+                                        startPermanentDeletion(uid)
+                        )
+
+                        .create();
+
+        dialog.show();
+
+        dialog.getButton(
+                AlertDialog.BUTTON_POSITIVE
+        ).setTextColor(COLOR_DELETE_RED);
+
+        dialog.getButton(
+                AlertDialog.BUTTON_NEGATIVE
+        ).setTextColor(
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_green
+                )
+        );
+    }
+    // =====================================
+// START PERMANENT ACCOUNT DELETION
+// =====================================
+
+    private void startPermanentDeletion(
+            String uid) {
+
+        if (!ACCOUNT_DELETION_ENABLED
+                || deletionBusy
+                || !isCurrentPrivacyUser()
+                || !privacyUserUid.equals(uid)) {
+
+            return;
+        }
+
+        showDeletionProgress(
+                "Preparing account deletion..."
+        );
+
+        AccountDeletionManager.deleteVerifiedAccount(
+
+                this,
+
+                uid,
+
+                new AccountDeletionManager.Callback() {
+
+                    @Override
+                    public void onProgress(
+                            String message) {
+
+                        if (!canUpdateDeletionUI()) {
+
+                            return;
+                        }
+
+                        if (deletionProgressMessage != null) {
+
+                            deletionProgressMessage
+                                    .setText(message);
+                        }
+                    }
+
+                    @Override
+                    public void onSuccess() {
+
+                        if (!canUpdateDeletionUI()) {
+
+                            return;
+                        }
+
+                        dismissDeletionProgress();
+
+                        Toast.makeText(
+
+                                PrivacyDataActivity.this,
+
+                                "Your FitX account has been deleted.",
+
+                                Toast.LENGTH_LONG
+
+                        ).show();
+
+                        returnToAuthenticationAfterDeletion();
+                    }
+
+                    @Override
+                    public void onFailure(
+                            String message) {
+
+                        if (!canUpdateDeletionUI()) {
+
+                            return;
+                        }
+
+                        dismissDeletionProgress();
+
+                        Toast.makeText(
+
+                                PrivacyDataActivity.this,
+
+                                message,
+
+                                Toast.LENGTH_LONG
+
+                        ).show();
+
+                        if (AccountDeletionState.isDeleting(
+
+                                PrivacyDataActivity.this,
+
+                                uid
+
+                        ) || AccountDeletionManager.needsLocalRecovery(
+
+                                PrivacyDataActivity.this
+
+                        )) {
+
+                            openAccountDeletionRecovery();
+
+                            return;
+                        }
+
+                        if (!isCurrentPrivacyUser()) {
+
+                            returnToAuthenticationAfterDeletion();
+                        }
+                    }
+                }
+        );
+    }
+    // =====================================
+// ACCOUNT DELETION PROGRESS
+// =====================================
+
+    private void showDeletionProgress(
+            String message) {
+
+        dismissDeletionProgress();
+
+        deletionBusy = true;
+
+        LinearLayout container =
+                new LinearLayout(this);
+
+        container.setOrientation(
+                LinearLayout.HORIZONTAL
+        );
+
+        container.setGravity(
+                android.view.Gravity.CENTER_VERTICAL
+        );
+
+        container.setPadding(
+                deletionDp(24),
+                deletionDp(24),
+                deletionDp(24),
+                deletionDp(24)
+        );
+
+        ProgressBar progress =
+                new ProgressBar(this);
+
+        progress.setIndeterminate(true);
+
+        progress.setIndeterminateTintList(
+
+                android.content.res.ColorStateList.valueOf(
+
+                        ContextCompat.getColor(
+                                this,
+                                R.color.fitx_green
+                        )
+                )
+        );
+
+        container.addView(
+
+                progress,
+
+                new LinearLayout.LayoutParams(
+                        deletionDp(36),
+                        deletionDp(36)
+                )
+        );
+
+        deletionProgressMessage =
+                new TextView(this);
+
+        deletionProgressMessage.setText(message);
+
+        deletionProgressMessage.setTextSize(15f);
+
+        deletionProgressMessage.setTextColor(
+
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_text_primary
+                )
+        );
+
+        LinearLayout.LayoutParams textParams =
+                new LinearLayout.LayoutParams(
+
+                        0,
+
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+
+                        1f
+                );
+
+        textParams.leftMargin = deletionDp(18);
+
+        container.addView(
+                deletionProgressMessage,
+                textParams
+        );
+
+        deletionProgressDialog =
+                new AlertDialog.Builder(
+                        this,
+                        R.style.FitXPhotoDialogTheme
+                )
+
+                        .setTitle("Please Confirm Account Operation")
+
+                        .setView(container)
+
+                        .setCancelable(false)
+
+                        .create();
+
+        deletionProgressDialog
+                .setCanceledOnTouchOutside(false);
+
+        deletionProgressDialog.show();
+    }
+    private void dismissDeletionProgress() {
+
+        deletionBusy = false;
+
+        if (deletionProgressDialog != null) {
+
+            deletionProgressDialog.dismiss();
+
+            deletionProgressDialog = null;
+        }
+
+        deletionProgressMessage = null;
+    }
+    private boolean canUpdateDeletionUI() {
+
+        return !isFinishing()
+                && !isDestroyed();
+    }
+
+
+    private int deletionDp(int value) {
+
+        return Math.round(
+
+                value
+
+                        * getResources()
+                        .getDisplayMetrics()
+                        .density
+        );
+    }
+    // =====================================
+// OPEN ACCOUNT DELETION RECOVERY
+// =====================================
+
+    private void openAccountDeletionRecovery() {
+
+        Intent intent = new Intent(
+
+                this,
+
+                AccountDeletionRecoveryActivity.class
+        );
+
+        intent.setFlags(
+
+                Intent.FLAG_ACTIVITY_NEW_TASK
+
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
+    }
+    // =====================================
+// RETURN TO AUTHENTICATION
+// =====================================
+
+    private void returnToAuthenticationAfterDeletion() {
+
+        Intent intent = new Intent(
+
+                this,
+
+                AuthActivity.class
+        );
+
+        intent.setFlags(
+
+                Intent.FLAG_ACTIVITY_NEW_TASK
+
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
+    }
+    // =====================================
+// ACTIVITY CLEANUP
+// =====================================
+
+    @Override
+    protected void onDestroy() {
+
+        if (deletionGoogleCancellation != null) {
+
+            deletionGoogleCancellation.cancel();
+
+            deletionGoogleCancellation = null;
+        }
+
+        dismissDeletionProgress();
+
+        super.onDestroy();
     }
 }

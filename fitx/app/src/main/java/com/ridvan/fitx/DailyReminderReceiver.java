@@ -10,23 +10,33 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
-import java.util.Calendar;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-
 public class DailyReminderReceiver
         extends BroadcastReceiver {
+
+    private static final String TAG =
+            "FitXReminderReceiver";
 
     private static final String CHANNEL_ID =
             "fitx_daily_quest_reminders";
 
     private static final String CHANNEL_NAME =
             "Daily Quest Reminders";
+
+    private static final int NOTIFICATION_BASE =
+            4000;
+
+    private static final long START_REMINDER_GRACE =
+            30 * 60_000L;
+
+    // =====================================
+    // RECEIVE SYSTEM OR WORKOUT REMINDERS
+    // =====================================
 
     @Override
     public void onReceive(
@@ -38,9 +48,20 @@ public class DailyReminderReceiver
             return;
         }
 
-        String action = intent.getAction();
+        Context app =
+                context.getApplicationContext();
 
-        // Restore reminders after system changes.
+        String action =
+                intent.getAction();
+
+        if (action == null) {
+
+            return;
+        }
+
+        // =====================================
+        // RESTORE REMINDERS AFTER SYSTEM CHANGES
+        // =====================================
 
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
 
@@ -50,7 +71,7 @@ public class DailyReminderReceiver
 
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
 
-            DailyReminderScheduler.refresh(context);
+            handleSystemChange(app);
 
             return;
         }
@@ -60,52 +81,203 @@ public class DailyReminderReceiver
 
             return;
         }
+
+        try {
+
+            handleWorkoutReminder(
+                    app,
+                    intent
+            );
+
+        } catch (RuntimeException exception) {
+
+            Log.e(
+
+                    TAG,
+
+                    "Unable to process workout reminder",
+
+                    exception
+            );
+        }
+    }
+
+    // =====================================
+    // HANDLE SYSTEM TIME OR BOOT CHANGES
+    // =====================================
+
+    private void handleSystemChange(
+            Context context) {
+
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
+
+            DailyReminderScheduler
+                    .onUserLogout(context);
+
+            return;
+        }
+
+        try {
+
+            TimeSecurityManager.Status status =
+                    TimeSecurityManager.validateTime(
+                            context
+                    );
+
+            if (status !=
+                    TimeSecurityManager.Status.VALID) {
+
+                DailyReminderScheduler
+                        .onTimeRestricted(context);
+
+                Log.w(
+
+                        TAG,
+
+                        "Reminders paused: " + status.name()
+                );
+
+                return;
+            }
+
+            // Restore reminders following
+            // a legitimate restart, application
+            // update or corrected device time.
+
+            DailyReminderScheduler.refresh(
+                    context
+            );
+
+        } catch (RuntimeException exception) {
+
+            Log.e(
+
+                    TAG,
+
+                    "Unable to restore workout reminders",
+
+                    exception
+            );
+
+            DailyReminderScheduler
+                    .cancelScheduled(context);
+        }
+    }
+
+    // =====================================
+    // ACCOUNT OWNERSHIP
+    // =====================================
+
+    private boolean isCurrentReminderOwner(
+            Context context,
+            String ownerUid) {
+
+        return AccountDeletionState.isAccountActive(
+
+                context,
+
+                ownerUid
+        );
+    }
+
+    // =====================================
+    // VALIDATE DEVICE TIME
+    // =====================================
+
+    private boolean hasValidDeviceTime(
+            Context context,
+            String uid) {
+
+        if (!isCurrentReminderOwner(
+                context,
+                uid
+        )) {
+
+            return false;
+        }
+
+        TimeSecurityManager.Status status =
+                TimeSecurityManager.validateTime(
+                        context
+                );
+
+        if (status !=
+                TimeSecurityManager.Status.VALID) {
+
+            if (isCurrentReminderOwner(
+                    context,
+                    uid
+            )) {
+
+                DailyReminderScheduler
+                        .onTimeRestricted(context);
+            }
+
+            Log.w(
+
+                    TAG,
+
+                    "Reminder blocked: " + status.name()
+            );
+
+            return false;
+        }
+
+        return isCurrentReminderOwner(
+                context,
+                uid
+        );
+    }
+
+    // =====================================
+    // PROCESS WORKOUT REMINDER
+    // =====================================
+
+    private void handleWorkoutReminder(
+            Context context,
+            Intent intent) {
+
+        // =====================================
         // VERIFY REMINDER OWNER
+        // =====================================
 
         String reminderOwnerUid =
                 intent.getStringExtra(
-                        DailyReminderScheduler.EXTRA_USER_UID
+
+                        DailyReminderScheduler
+                                .EXTRA_USER_UID
                 );
 
-        if (!isCurrentReminderOwner(reminderOwnerUid)) {
+        if (!isCurrentReminderOwner(
 
-            return;
-        }
-
-        if (!OnboardingPreferences.isCompleted(context)) {
-
-            return;
-        }
-
-        int type = intent.getIntExtra(
-
-                DailyReminderScheduler.EXTRA_TYPE,
-
-                -1
-        );
-
-        long questDayMillis = intent.getLongExtra(
-
-                DailyReminderScheduler.EXTRA_QUEST_DAY,
-
-                -1L
-        );
-
-        if (type < DailyReminderScheduler.TYPE_PREPARE ||
-
-                type > DailyReminderScheduler.TYPE_DEADLINE ||
-
-                questDayMillis < 0L) {
-
-            return;
-        }
-
-        // Continue future reminder scheduling.
-
-        DailyReminderScheduler.scheduleNext(
                 context,
-                type
-        );
+
+                reminderOwnerUid
+        )) {
+
+            // Ignore alarms belonging to an
+            // old account or deleted account.
+
+            return;
+        }
+
+        if (!OnboardingPreferences.isCompleted(
+                context
+        )) {
+
+            return;
+        }
+
+        if (!hasValidDeviceTime(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
 
         if (!DailyGoalsPreferences
                 .areRemindersEnabled(context)) {
@@ -113,58 +285,193 @@ public class DailyReminderReceiver
             return;
         }
 
-        Calendar questDay =
-                Calendar.getInstance();
+        // =====================================
+        // READ SCHEDULED REMINDER INFORMATION
+        // =====================================
 
-        questDay.setTimeInMillis(
-                questDayMillis
-        );
+        int type =
+                intent.getIntExtra(
 
-        if (DailyQuestProgress.isCompletedOn(
-                context,
-                questDay)) {
+                        DailyReminderScheduler
+                                .EXTRA_TYPE,
 
-            return;
-        }
+                        -1
+                );
 
-        long now =
-                System.currentTimeMillis();
+        long questDayMillis =
+                intent.getLongExtra(
+
+                        DailyReminderScheduler
+                                .EXTRA_QUEST_DAY,
+
+                        -1L
+                );
+
+        long scheduledTrigger =
+                intent.getLongExtra(
+
+                        DailyReminderScheduler
+                                .EXTRA_TRIGGER_TIME,
+
+                        -1L
+                );
 
         long windowStart =
-                DailyReminderScheduler.getQuestTime(
+                intent.getLongExtra(
 
-                        context,
+                        DailyReminderScheduler
+                                .EXTRA_WINDOW_START,
 
-                        questDay,
-
-                        true
+                        -1L
                 );
 
         long windowEnd =
-                DailyReminderScheduler.getQuestTime(
+                intent.getLongExtra(
 
-                        context,
+                        DailyReminderScheduler
+                                .EXTRA_WINDOW_END,
 
-                        questDay,
+                        -1L
+                );
+
+        boolean maintenance =
+                intent.getBooleanExtra(
+
+                        DailyReminderScheduler
+                                .EXTRA_MAINTENANCE,
 
                         false
                 );
 
-        boolean maintenance =
-                DailyReminderScheduler
-                        .isMaintenance(context);
+        // =====================================
+        // VALIDATE REMINDER TYPE
+        // =====================================
+
+        if (type < DailyReminderScheduler.TYPE_PREPARE
+
+                || type > DailyReminderScheduler.TYPE_DEADLINE) {
+
+            return;
+        }
+
+        // Old application versions did not
+        // attach complete schedule metadata.
+        //
+        // Replace those alarms instead of
+        // delivering potentially outdated
+        // notifications.
+
+        if (questDayMillis <= 0L
+
+                || scheduledTrigger <= 0L
+
+                || windowStart <= 0L
+
+                || windowEnd <= windowStart) {
+
+            DailyReminderScheduler.refresh(
+                    context
+            );
+
+            return;
+        }
+
+        // =====================================
+        // VERIFY SCHEDULE CONSISTENCY
+        // =====================================
+
+        boolean currentReminder =
+                DailyReminderScheduler.isCurrentReminder(
+
+                        context,
+
+                        intent
+                );
+
+        if (!isCurrentReminderOwner(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
+
+        if (!hasValidDeviceTime(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
+
+        // =====================================
+        // RESTORE FUTURE REMINDER SCHEDULING
+        // =====================================
+
+        if (!currentReminder) {
+
+            // The current alarm may be outdated
+            // because of a completed quest,
+            // changed schedule, delayed delivery
+            // or transition to Maintenance Mode.
+
+            DailyReminderScheduler.refresh(
+                    context
+            );
+
+            return;
+        }
+
+        // Schedule the next occurrence before
+        // attempting notification delivery.
+        //
+        // Future reminders remain scheduled even
+        // when notification permission is denied.
+
+        DailyReminderScheduler.scheduleNext(
+
+                context,
+
+                type
+        );
+
+        if (!isCurrentReminderOwner(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
+
+        // =====================================
+        // FINAL TIME WINDOW CHECK
+        // =====================================
+
+        long now =
+                System.currentTimeMillis();
+
+        if (now < scheduledTrigger
+
+                || now >= windowEnd) {
+
+            return;
+        }
 
         String title;
 
         String message;
 
         // =====================================
-        // MAINTENANCE REMINDER
+        // MAINTENANCE MODE REMINDER
         // =====================================
 
         if (maintenance) {
-
-            // Ignore obsolete regular reminders.
 
             if (type !=
                     DailyReminderScheduler.TYPE_START) {
@@ -172,23 +479,7 @@ public class DailyReminderReceiver
                 return;
             }
 
-            if (now < windowStart ||
-                    now >= windowEnd) {
-
-                return;
-            }
-
-            long preferredTime =
-                    DailyReminderScheduler.getTriggerTime(
-
-                            context,
-
-                            questDay,
-
-                            type
-                    );
-
-            if (now < preferredTime) {
+            if (now < windowStart) {
 
                 return;
             }
@@ -206,28 +497,28 @@ public class DailyReminderReceiver
                             + "before midnight.";
 
             // =====================================
-            // REGULAR PREPARATION REMINDER
+            // PREPARATION REMINDER
             // =====================================
 
-        } else if (type ==
-                DailyReminderScheduler.TYPE_PREPARE) {
+        } else if (
+                type == DailyReminderScheduler.TYPE_PREPARE) {
 
-            if (now >= windowStart ||
-
-                    now < windowStart - 60 * 60_000L) {
+            if (now >= windowStart) {
 
                 return;
             }
 
-            long minutesUntil = Math.max(
+            long minutesUntil =
+                    Math.max(
 
-                    1L,
+                            1L,
 
-                    (windowStart - now + 59_999L)
-                            / 60_000L
-            );
+                            (windowStart - now + 59_999L)
+                                    / 60_000L
+                    );
 
-            title = "Get Ready for FitX!";
+            title =
+                    "Get Ready for FitX!";
 
             message =
                     "Your Daily Quest starts in "
@@ -243,17 +534,18 @@ public class DailyReminderReceiver
                             + " Get ready to move!";
 
             // =====================================
-            // REGULAR START REMINDER
+            // WORKOUT START REMINDER
             // =====================================
 
-        } else if (type ==
-                DailyReminderScheduler.TYPE_START) {
+        } else if (
+                type == DailyReminderScheduler.TYPE_START) {
 
-            if (now < windowStart ||
+            if (now < windowStart
 
-                    now > windowStart + 30 * 60_000L ||
+                    || now > windowStart
+                    + START_REMINDER_GRACE
 
-                    now >= windowEnd) {
+                    || now >= windowEnd) {
 
                 return;
             }
@@ -264,33 +556,50 @@ public class DailyReminderReceiver
             message =
                     "Your Daily Quest window has started. "
 
-                            + "Complete it to earn full XP!";
+                            + "Start your workout now to earn "
+
+                            + "25 XP and 1 trophy upon completion.";
 
             // =====================================
-            // REGULAR DEADLINE REMINDER
+            // WORKOUT DEADLINE REMINDER
             // =====================================
 
         } else {
 
             long deadlineTrigger =
-                    windowEnd - 60 * 60_000L;
 
-            if (now < deadlineTrigger ||
-                    now >= windowEnd) {
+                    windowEnd
+
+                            - DailyGoalsPreferences
+                            .DEADLINE_REMINDER_MINUTES
+
+                            * 60_000L;
+
+            if (now < deadlineTrigger
+
+                    || now >= windowEnd) {
 
                 return;
             }
 
-            long minutesLeft = Math.max(
+            long minutesLeft =
+                    Math.max(
 
-                    1L,
+                            1L,
 
-                    (windowEnd - now + 59_999L)
-                            / 60_000L
-            );
+                            (windowEnd - now + 59_999L)
+                                    / 60_000L
+                    );
 
             title =
                     "Daily Quest Deadline Approaching";
+
+            // Full reward eligibility depends
+            // on workout START time, not the
+            // preferred window's ending time.
+            //
+            // The workout must still finish
+            // within the same quest cycle.
 
             message =
                     "You have about "
@@ -303,76 +612,166 @@ public class DailyReminderReceiver
 
                             : " minutes")
 
-                            + " to finish your Daily Quest "
+                            + " left to start your workout "
 
-                            + "for full XP.";
+                            + "for the full XP and trophy reward.";
         }
 
         // =====================================
-        // NOTIFICATION PERMISSION
+        // DELIVER VALIDATED NOTIFICATION
         // =====================================
 
-        if (Build.VERSION.SDK_INT >= 33 &&
+        deliverNotification(
 
-                ContextCompat.checkSelfPermission(
+                context,
 
-                        context,
+                intent,
 
-                        Manifest.permission.POST_NOTIFICATIONS
+                reminderOwnerUid,
 
-                ) != PackageManager.PERMISSION_GRANTED) {
+                type,
 
-            return;
+                questDayMillis,
+
+                title,
+
+                message
+        );
+    }
+
+    // =====================================
+    // NOTIFICATION PERMISSION
+    // =====================================
+
+    private boolean canPostNotifications(
+            Context context) {
+
+        if (Build.VERSION.SDK_INT >= 33
+
+                && ContextCompat.checkSelfPermission(
+
+                context,
+
+                Manifest.permission.POST_NOTIFICATIONS
+
+        ) != PackageManager.PERMISSION_GRANTED) {
+
+            return false;
         }
 
         NotificationManagerCompat notifications =
-                NotificationManagerCompat.from(context);
+                NotificationManagerCompat.from(
+                        context
+                );
 
-        if (!notifications.areNotificationsEnabled()) {
+        return notifications.areNotificationsEnabled();
+    }
+
+    // =====================================
+    // NOTIFICATION CHANNEL AVAILABILITY
+    // =====================================
+
+    private boolean isNotificationChannelEnabled(
+            Context context) {
+
+        if (Build.VERSION.SDK_INT < 26) {
+
+            return true;
+        }
+
+        NotificationManager manager =
+                (NotificationManager)
+                        context.getSystemService(
+
+                                Context.NOTIFICATION_SERVICE
+                        );
+
+        if (manager == null) {
+
+            return false;
+        }
+
+        NotificationChannel channel =
+                manager.getNotificationChannel(
+                        CHANNEL_ID
+                );
+
+        return channel != null
+
+                && channel.getImportance()
+
+                != NotificationManager.IMPORTANCE_NONE;
+    }
+
+    // =====================================
+    // BUILD AND DELIVER NOTIFICATION
+    // =====================================
+
+    private void deliverNotification(
+            Context context,
+            Intent originalIntent,
+            String reminderOwnerUid,
+            int type,
+            long questDayMillis,
+            String title,
+            String message) {
+
+        if (!isCurrentReminderOwner(
+
+                context,
+
+                reminderOwnerUid
+        )) {
 
             return;
         }
 
-        createNotificationChannel(context);
+        if (!hasValidDeviceTime(
 
-        if (Build.VERSION.SDK_INT >= 26) {
+                context,
 
-            NotificationManager manager =
-                    (NotificationManager)
-                            context.getSystemService(
-                                    Context.NOTIFICATION_SERVICE
-                            );
+                reminderOwnerUid
+        )) {
 
-            if (manager != null) {
+            return;
+        }
 
-                NotificationChannel channel =
-                        manager.getNotificationChannel(
-                                CHANNEL_ID
-                        );
+        if (!canPostNotifications(context)) {
 
-                if (channel != null &&
+            return;
+        }
 
-                        channel.getImportance() ==
-                                NotificationManager.IMPORTANCE_NONE) {
+        createNotificationChannel(
+                context
+        );
 
-                    return;
-                }
-            }
+        if (!isNotificationChannelEnabled(
+                context
+        )) {
+
+            return;
         }
 
         // =====================================
-        // OPEN NOTIFICATION CENTER
+        // OPEN EXISTING NOTIFICATION CENTER
         // =====================================
 
         Intent openCenter =
                 new Intent(
+
                         context,
+
                         NotificationCenterActivity.class
                 );
+
         openCenter.putExtra(
-                DailyReminderScheduler.EXTRA_USER_UID,
+
+                DailyReminderScheduler
+                        .EXTRA_USER_UID,
+
                 reminderOwnerUid
         );
+
         openCenter.setFlags(
 
                 Intent.FLAG_ACTIVITY_NEW_TASK
@@ -392,80 +791,230 @@ public class DailyReminderReceiver
                         openCenter,
 
                         PendingIntent.FLAG_CANCEL_CURRENT
+
                                 | PendingIntent.FLAG_IMMUTABLE
                 );
 
+        // =====================================
+        // CREATE FITX NOTIFICATION
+        // =====================================
+
         NotificationCompat.Builder notification =
                 new NotificationCompat.Builder(
+
                         context,
+
                         CHANNEL_ID
                 )
 
                         .setSmallIcon(
+
                                 R.drawable.ic_fitx_notification
                         )
 
-                        .setContentTitle(title)
+                        .setContentTitle(
+                                title
+                        )
 
-                        .setContentText(message)
+                        .setContentText(
+                                message
+                        )
 
                         .setStyle(
+
                                 new NotificationCompat
                                         .BigTextStyle()
+
                                         .bigText(message)
                         )
 
                         .setColor(
-                                Color.rgb(83, 237, 141)
+
+                                Color.rgb(
+                                        83,
+                                        237,
+                                        141
+                                )
                         )
 
                         .setPriority(
-                                NotificationCompat.PRIORITY_DEFAULT
+
+                                NotificationCompat
+                                        .PRIORITY_DEFAULT
                         )
 
                         .setAutoCancel(true)
 
-                        .setContentIntent(openPendingIntent);
+                        .setContentIntent(
+                                openPendingIntent
+                        );
+
+        // =====================================
+        // FINAL SECURITY VALIDATION
+        // =====================================
+
+        if (!isCurrentReminderOwner(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
+
+        if (!hasValidDeviceTime(
+
+                context,
+
+                reminderOwnerUid
+        )) {
+
+            return;
+        }
+
+        if (!DailyReminderScheduler.isCurrentReminder(
+
+                context,
+
+                originalIntent
+        )) {
+
+            return;
+        }
+
+        if (!canPostNotifications(
+                context
+        )) {
+
+            return;
+        }
+
+        NotificationManagerCompat notifications =
+                NotificationManagerCompat.from(
+                        context
+                );
+
+        int notificationId =
+                NOTIFICATION_BASE + type;
+
         try {
 
-            if (!isCurrentReminderOwner(reminderOwnerUid)) {
+            if (!isCurrentReminderOwner(
+
+                    context,
+
+                    reminderOwnerUid
+            )) {
 
                 return;
             }
 
+            // =====================================
+            // DISPLAY NOTIFICATION
+            // =====================================
+
             notifications.notify(
-                    4000 + type,
+
+                    notificationId,
+
                     notification.build()
             );
 
-            FitXNotificationStore.addDeliveredForUser(
+            // Account may have changed while
+            // notification delivery was in progress.
+
+            if (!isCurrentReminderOwner(
+
                     context,
+
+                    reminderOwnerUid
+            )) {
+
+                notifications.cancel(
+                        notificationId
+                );
+
+                return;
+            }
+
+            if (!hasValidDeviceTime(
+
+                    context,
+
+                    reminderOwnerUid
+            )) {
+
+                notifications.cancel(
+                        notificationId
+                );
+
+                return;
+            }
+
+            // =====================================
+            // SAVE ACCOUNT-SPECIFIC HISTORY
+            // =====================================
+
+            FitXNotificationStore.addDeliveredForUser(
+
+                    context,
+
                     reminderOwnerUid,
+
                     type,
+
                     questDayMillis,
+
                     title,
+
                     message
             );
 
-        } catch (SecurityException ignored) {
+            // Prevent notifications from remaining
+            // visible after an account change.
+
+            if (!isCurrentReminderOwner(
+
+                    context,
+
+                    reminderOwnerUid
+            )) {
+
+                notifications.cancel(
+                        notificationId
+                );
+            }
+
+        } catch (SecurityException exception) {
 
             // Notification permission may have
-            // been revoked while posting.
+            // been revoked during delivery.
+
+            Log.w(
+
+                    TAG,
+
+                    "Notification permission unavailable",
+
+                    exception
+            );
+
+        } catch (RuntimeException exception) {
+
+            Log.e(
+
+                    TAG,
+
+                    "Unable to deliver workout notification",
+
+                    exception
+            );
         }
-    }
-    private boolean isCurrentReminderOwner(String ownerUid) {
-
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        return user != null
-                && user.isEmailVerified()
-                && ownerUid != null
-                && ownerUid.equals(user.getUid());
     }
 
     // =====================================
-    // NOTIFICATION CHANNEL
+    // CREATE NOTIFICATION CHANNEL
     // =====================================
 
     private void createNotificationChannel(
@@ -487,18 +1036,22 @@ public class DailyReminderReceiver
                 );
 
         channel.setDescription(
+
                 "Daily Quest workout reminders"
         );
 
         NotificationManager manager =
                 (NotificationManager)
                         context.getSystemService(
+
                                 Context.NOTIFICATION_SERVICE
                         );
 
         if (manager != null) {
 
-            manager.createNotificationChannel(channel);
+            manager.createNotificationChannel(
+                    channel
+            );
         }
     }
 }

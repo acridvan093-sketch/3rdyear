@@ -138,14 +138,14 @@ public class ActivityStepTracker implements SensorEventListener {
 // VALIDATE TRACKER ACCOUNT
 // =====================================
 
+
+
     public boolean isCurrentTrackerUser() {
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        return user != null
-                && user.isEmailVerified()
-                && trackerUserUid.equals(user.getUid());
+        return AccountDeletionState.isAccountActive(
+                context,
+                trackerUserUid
+        );
     }
     public ActivityStepTracker(Context context) {
 
@@ -1075,6 +1075,10 @@ public class ActivityStepTracker implements SensorEventListener {
         }
 
         synchronized (STORAGE_LOCK) {
+            if (!isCurrentTrackerUser()) {
+
+                return 0.0;
+            }
 
             long steps =
                     getStepsForDay(date);
@@ -1136,6 +1140,10 @@ public class ActivityStepTracker implements SensorEventListener {
         }
 
         synchronized (STORAGE_LOCK) {
+            if (!isCurrentTrackerUser()) {
+
+                return 0.0;
+            }
 
             long steps =
                     getStepsForDay(date);
@@ -1471,5 +1479,25 @@ public class ActivityStepTracker implements SensorEventListener {
                 "yyyy-MM-dd",
                 Locale.US
         ).format(date);
+    }
+    // =====================================
+// WAIT FOR ACTIVE STEP STORAGE UPDATES
+// =====================================
+
+    static void awaitStorageIdle() {
+
+        synchronized (STORAGE_LOCK) {
+
+            // Wait for existing step storage
+            // operations to finish.
+        }
+    }
+    // =====================================
+// CHECK SENSOR TRACKING STATUS
+// =====================================
+
+    public boolean isListening() {
+
+        return listening;
     }
 }

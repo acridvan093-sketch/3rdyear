@@ -1,4 +1,3 @@
-
 package com.ridvan.fitx;
 
 import android.content.Context;
@@ -7,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -24,13 +24,24 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
     private final ActivityStepTracker stepTracker;
 
+    private final String dashboardUserUid;
+
     private RecyclerView attachedRecyclerView;
 
     private LifecycleOwner lifecycleOwner;
 
+    private final Runnable activityUpdateListener =
+            this::refreshActivityCard;
+
+    private boolean observingActivity = false;
+
     private static final int CARD_MARGIN_DP = 10;
 
     private static final int CARD_COUNT = 2;
+
+    // =====================================
+    // DASHBOARD LIFECYCLE OBSERVER
+    // =====================================
 
     private final LifecycleEventObserver lifecycleObserver =
             new LifecycleEventObserver() {
@@ -42,22 +53,31 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
                     if (event == Lifecycle.Event.ON_RESUME) {
 
+                        if (!isCurrentDashboardUser()) {
+
+                            stopActivityUpdates();
+
+                            refreshDashboardCards();
+
+                            return;
+                        }
+
                         if (attachedRecyclerView != null) {
 
-                            stepTracker.start(
-                                    DashboardAdapter.this
-                                            ::refreshActivityCard
-                            );
+                            startActivityUpdates();
+
+                            StepTrackingManager.start(context);
                         }
 
                         refreshDashboardCards();
 
                     } else if (
-                            event == Lifecycle.Event.ON_PAUSE ||
-                                    event ==
-                                            Lifecycle.Event.ON_DESTROY) {
+                            event == Lifecycle.Event.ON_PAUSE
 
-                        stepTracker.stop();
+                                    || event ==
+                                    Lifecycle.Event.ON_DESTROY) {
+
+                        stopActivityUpdates();
                     }
                 }
             };
@@ -70,6 +90,13 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         this.context = context;
 
+        this.dashboardUserUid =
+                UserStorage.hasAuthenticatedUser()
+
+                        ? UserStorage.getCurrentUserId()
+
+                        : null;
+
         this.stepTracker =
                 new ActivityStepTracker(context);
 
@@ -77,6 +104,35 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
             lifecycleOwner = (LifecycleOwner) context;
         }
+    }
+
+    // =====================================
+    // ACCOUNT OWNERSHIP
+    // =====================================
+
+    private boolean isCurrentDashboardUser() {
+
+        return dashboardUserUid != null
+
+                && AccountDeletionState.isAccountActive(
+
+                context,
+
+                dashboardUserUid
+        );
+    }
+
+    // =====================================
+    // DEVICE TIME VALIDATION
+    // =====================================
+
+    private boolean hasValidDeviceTime() {
+
+        return isCurrentDashboardUser()
+
+                && TimeSecurityManager.canEarnRewards(
+                context
+        );
     }
 
     private int dpToPx(int dp) {
@@ -107,11 +163,13 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
             if (lifecycleOwner.getLifecycle()
                     .getCurrentState()
-                    .isAtLeast(Lifecycle.State.RESUMED)) {
+                    .isAtLeast(Lifecycle.State.RESUMED)
 
-                stepTracker.start(
-                        this::refreshActivityCard
-                );
+                    && isCurrentDashboardUser()) {
+
+                startActivityUpdates();
+
+                StepTrackingManager.start(context);
             }
         }
 
@@ -122,7 +180,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     public void onDetachedFromRecyclerView(
             @NonNull RecyclerView recyclerView) {
 
-        stepTracker.stop();
+        stopActivityUpdates();
 
         if (lifecycleOwner != null) {
 
@@ -136,10 +194,52 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     }
 
     // =====================================
-    // REFRESH CARDS
+    // OBSERVE ACTIVITY DATA
+    // =====================================
+
+    private void startActivityUpdates() {
+
+        if (observingActivity
+
+                || !isCurrentDashboardUser()) {
+
+            return;
+        }
+
+        observingActivity = true;
+
+        StepTrackingManager.addActivityListener(
+                activityUpdateListener
+        );
+    }
+
+    // =====================================
+    // STOP DASHBOARD UPDATES
+    // =====================================
+
+    private void stopActivityUpdates() {
+
+        observingActivity = false;
+
+        StepTrackingManager.removeActivityListener(
+                activityUpdateListener
+        );
+    }
+
+    // =====================================
+    // REFRESH ACTIVITY STATISTICS CARD
     // =====================================
 
     private void refreshActivityCard() {
+
+        if (!observingActivity
+
+                || !isCurrentDashboardUser()
+
+                || !stepTracker.isCurrentTrackerUser()) {
+
+            return;
+        }
 
         RecyclerView recyclerView =
                 attachedRecyclerView;
@@ -148,13 +248,23 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
             recyclerView.post(() -> {
 
-                if (attachedRecyclerView == recyclerView) {
+                if (observingActivity
+
+                        && attachedRecyclerView == recyclerView
+
+                        && isCurrentDashboardUser()
+
+                        && stepTracker.isCurrentTrackerUser()) {
 
                     notifyItemChanged(0);
                 }
             });
         }
     }
+
+    // =====================================
+    // REFRESH ALL DASHBOARD CARDS
+    // =====================================
 
     private void refreshDashboardCards() {
 
@@ -187,8 +297,11 @@ public class DashboardAdapter extends RecyclerView.Adapter<
             int viewType) {
 
         int layoutId =
+
                 viewType == 0
+
                         ? R.layout.card_activity_stats
+
                         : R.layout.card_freestyle;
 
         View card = LayoutInflater
@@ -211,10 +324,9 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         int margin = dpToPx(CARD_MARGIN_DP);
 
-        float density =
-                context.getResources()
-                        .getDisplayMetrics()
-                        .density;
+        float density = context.getResources()
+                .getDisplayMetrics()
+                .density;
 
         int availableDp =
                 Math.round(availableWidth / density);
@@ -234,15 +346,18 @@ public class DashboardAdapter extends RecyclerView.Adapter<
                             - (2 * margin);
         }
 
-        cardWidth =
-                Math.max(
-                        dpToPx(150),
-                        cardWidth
-                );
+        cardWidth = Math.max(
+
+                dpToPx(150),
+
+                cardWidth
+        );
 
         RecyclerView.LayoutParams params =
                 new RecyclerView.LayoutParams(
+
                         cardWidth,
+
                         ViewGroup.LayoutParams.MATCH_PARENT
                 );
 
@@ -259,13 +374,25 @@ public class DashboardAdapter extends RecyclerView.Adapter<
     }
 
     // =====================================
-    // BIND CARDS
+    // BIND DASHBOARD CARDS
     // =====================================
 
     @Override
     public void onBindViewHolder(
             @NonNull DashboardViewHolder holder,
             int position) {
+
+        if (!isCurrentDashboardUser()) {
+
+            clearUnavailableCard(
+
+                    holder.itemView,
+
+                    position
+            );
+
+            return;
+        }
 
         if (position == 0) {
 
@@ -275,51 +402,215 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
             bindFreestyle(holder.itemView);
         }
+
+        // Prevent old account information from
+        // remaining visible after an account change.
+
+        if (!isCurrentDashboardUser()) {
+
+            clearUnavailableCard(
+
+                    holder.itemView,
+
+                    position
+            );
+        }
     }
 
     // =====================================
-    // ACTIVITY STATS
+    // CLEAR UNAVAILABLE ACCOUNT DATA
     // =====================================
 
-    private void bindActivityStats(View card) {
+    private void clearUnavailableCard(
+            View card,
+            int position) {
 
-        int totalXp =
-                DailyQuestProgress.getTotalXp(context);
+        if (position == 0) {
 
-        int maxStreak =
-                DailyQuestProgress.getMaxStreak(context);
+            setText(
+                    card,
+                    R.id.xpEarnedStat,
+                    "—"
+            );
 
-        setText(
-                card,
-                R.id.xpEarnedStat,
-                totalXp + " XP"
-        );
-
-        setText(
-                card,
-                R.id.maxStreakStat,
-                maxStreak + " days"
-        );
-
-        // Display observed steps independently.
-
-        boolean hasStepData =
-                stepTracker.hasTodaySample();
-
-        if (hasStepData) {
+            setText(
+                    card,
+                    R.id.maxStreakStat,
+                    "—"
+            );
 
             setText(
                     card,
                     R.id.dailyStepsStat,
-                    NumberFormat.getIntegerInstance()
-                            .format(stepTracker.getTodaySteps())
+                    "—"
             );
+
+            setText(
+                    card,
+                    R.id.caloriesStat,
+                    "—"
+            );
+
+            View calorieView =
+                    card.findViewById(R.id.caloriesStat);
+
+            if (calorieView != null) {
+
+                calorieView.setContentDescription(
+                        "Calorie data unavailable"
+                );
+            }
+
+            View showMore =
+                    card.findViewById(
+                            R.id.activityShowMoreButton
+                    );
+
+            if (showMore != null) {
+
+                showMore.setEnabled(false);
+
+                showMore.setOnClickListener(null);
+            }
 
         } else {
 
             setText(
                     card,
+                    R.id.freestylePushupLabel,
+                    "Push-ups"
+            );
+
+            setText(
+                    card,
+                    R.id.maxPushupsStat,
+                    "—"
+            );
+
+            setText(
+                    card,
+                    R.id.maxSquatsStat,
+                    "—"
+            );
+
+            setText(
+                    card,
+                    R.id.maxPlankStat,
+                    "—"
+            );
+
+            View startButton =
+                    card.findViewById(
+                            R.id.startFreestyleButton
+                    );
+
+            if (startButton != null) {
+
+                startButton.setEnabled(false);
+
+                startButton.setAlpha(0.5f);
+
+                startButton.setOnClickListener(null);
+            }
+        }
+    }
+
+    // =====================================
+    // ACTIVITY STATISTICS
+    // =====================================
+
+    private void bindActivityStats(View card) {
+
+        if (!isCurrentDashboardUser()) {
+
+            clearUnavailableCard(card, 0);
+
+            return;
+        }
+
+        // Lifetime XP remains visible even
+        // during temporary clock restrictions.
+
+        int totalXp =
+                DailyQuestProgress.getTotalXp(context);
+
+        setText(
+
+                card,
+
+                R.id.xpEarnedStat,
+
+                totalXp + " XP"
+        );
+
+        // Avoid evaluating time-dependent streak
+        // information while the clock is invalid.
+
+        boolean validTime =
+                hasValidDeviceTime();
+
+        if (validTime) {
+
+            int maxStreak =
+                    DailyQuestProgress.getMaxStreak(
+                            context
+                    );
+
+            setText(
+
+                    card,
+
+                    R.id.maxStreakStat,
+
+                    maxStreak + " days"
+            );
+
+        } else {
+
+            setText(
+
+                    card,
+
+                    R.id.maxStreakStat,
+
+                    "—"
+            );
+        }
+
+        // =====================================
+        // DAILY STEP STATISTICS
+        // =====================================
+
+        boolean hasStepData =
+
+                validTime
+
+                        && stepTracker.isCurrentTrackerUser()
+
+                        && stepTracker.hasTodaySample();
+
+        if (hasStepData) {
+
+            setText(
+
+                    card,
+
                     R.id.dailyStepsStat,
+
+                    NumberFormat.getIntegerInstance()
+                            .format(
+                                    stepTracker.getTodaySteps()
+                            )
+            );
+
+        } else {
+
+            setText(
+
+                    card,
+
+                    R.id.dailyStepsStat,
+
                     "—"
             );
         }
@@ -328,25 +619,45 @@ public class DashboardAdapter extends RecyclerView.Adapter<
         // CENTRALIZED ACTIVE CALORIES
         // =====================================
 
+        boolean hasCalorieData = false;
+
         ActivityCaloriesManager.DailyCalories calories =
-                ActivityCaloriesManager.getTodayCalories(
-                        context,
-                        stepTracker
-                );
+                null;
 
-        boolean hasCalorieData =
-                ActivityCaloriesManager.hasTodayCalorieData(
-                        context,
-                        stepTracker
-                );
+        if (validTime
 
-        if (hasCalorieData) {
+                && isCurrentDashboardUser()
+
+                && stepTracker.isCurrentTrackerUser()) {
+
+            calories =
+                    ActivityCaloriesManager.getTodayCalories(
+
+                            context,
+
+                            stepTracker
+                    );
+
+            hasCalorieData =
+                    ActivityCaloriesManager.hasTodayCalorieData(
+
+                            context,
+
+                            stepTracker
+                    );
+        }
+
+        if (hasCalorieData && calories != null) {
 
             setText(
+
                     card,
+
                     R.id.caloriesStat,
+
                     NumberFormat.getIntegerInstance()
                             .format(
+
                                     calories
                                             .getRoundedTotalCalories()
                             )
@@ -355,30 +666,52 @@ public class DashboardAdapter extends RecyclerView.Adapter<
         } else {
 
             setText(
+
                     card,
+
                     R.id.caloriesStat,
+
                     "—"
             );
         }
 
-        // Accessibility information.
+        // =====================================
+        // CALORIE ACCESSIBILITY INFORMATION
+        // =====================================
 
         View calorieView =
                 card.findViewById(R.id.caloriesStat);
 
         if (calorieView != null) {
 
-            calorieView.setContentDescription(
-                    hasCalorieData
-                            ? "Estimated active calories: " +
-                            calories.getRoundedTotalCalories() +
-                              " kilocalories"
-                            : "Calorie data unavailable"
-            );
+            if (hasCalorieData && calories != null) {
+
+                calorieView.setContentDescription(
+
+                        "Estimated active calories: "
+
+                                + calories
+                                .getRoundedTotalCalories()
+
+                                + " kilocalories"
+                );
+
+            } else {
+
+                calorieView.setContentDescription(
+
+                        validTime
+
+                                ? "Calorie data unavailable"
+
+                                : "Calorie display temporarily "
+                                  + "restricted due to device time"
+                );
+            }
         }
 
         // =====================================
-        // SHOW MORE
+        // ACTIVITY DETAILS NAVIGATION
         // =====================================
 
         View showMore =
@@ -388,13 +721,32 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         if (showMore != null) {
 
+            showMore.setEnabled(true);
+
             showMore.setOnClickListener(view -> {
 
-                Intent intent =
-                        new Intent(
-                                context,
-                                ActivityDetailsActivity.class
-                        );
+                if (!isCurrentDashboardUser()) {
+
+                    refreshDashboardCards();
+
+                    return;
+                }
+
+                if (!hasValidDeviceTime()) {
+
+                    showTimeSecurityMessage();
+
+                    refreshDashboardCards();
+
+                    return;
+                }
+
+                Intent intent = new Intent(
+
+                        context,
+
+                        ActivityDetailsActivity.class
+                );
 
                 context.startActivity(intent);
             });
@@ -407,64 +759,127 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
     private void bindFreestyle(View card) {
 
-        // Retrieve today's assigned push-up variation.
+        if (!isCurrentDashboardUser()) {
 
-        String assignedPushupId =
-                FreestyleRecords.getAssignedPushupId(context);
+            clearUnavailableCard(card, 1);
 
-        String assignedPushupName =
-                FreestyleRecords.getExerciseName(
-                        assignedPushupId
-                );
+            return;
+        }
 
-        // Display the assigned exercise name.
+        boolean validTime =
+                hasValidDeviceTime();
+
+        // =====================================
+        // ASSIGNED PUSH-UP VARIATION
+        // =====================================
+
+        if (validTime) {
+
+            String assignedPushupId =
+                    FreestyleRecords.getAssignedPushupId(
+                            context
+                    );
+
+            String assignedPushupName =
+                    FreestyleRecords.getExerciseName(
+                            assignedPushupId
+                    );
+
+            setText(
+
+                    card,
+
+                    R.id.freestylePushupLabel,
+
+                    assignedPushupName
+            );
+
+            setText(
+
+                    card,
+
+                    R.id.maxPushupsStat,
+
+                    String.valueOf(
+
+                            FreestyleRecords.getBest(
+
+                                    context,
+
+                                    assignedPushupId
+                            )
+                    )
+            );
+
+        } else {
+
+            // Avoid evaluating a new assigned
+            // workout variation using invalid time.
+
+            setText(
+
+                    card,
+
+                    R.id.freestylePushupLabel,
+
+                    "Push-ups"
+            );
+
+            setText(
+
+                    card,
+
+                    R.id.maxPushupsStat,
+
+                    "—"
+            );
+        }
+
+        // =====================================
+        // SQUAT PERSONAL BEST
+        // =====================================
 
         setText(
+
                 card,
-                R.id.freestylePushupLabel,
-                assignedPushupName
-        );
 
-        // Display the corresponding personal best.
-
-        setText(
-                card,
-                R.id.maxPushupsStat,
-                String.valueOf(
-                        FreestyleRecords.getBest(
-                                context,
-                                assignedPushupId
-                        )
-                )
-        );
-
-        // Squat personal best.
-
-        setText(
-                card,
                 R.id.maxSquatsStat,
+
                 String.valueOf(
+
                         FreestyleRecords.getBest(
+
                                 context,
+
                                 FreestyleRecords.SQUATS
                         )
                 )
         );
 
-        // Plank personal best.
+        // =====================================
+        // PLANK PERSONAL BEST
+        // =====================================
 
         setText(
+
                 card,
+
                 R.id.maxPlankStat,
+
                 String.valueOf(
+
                         FreestyleRecords.getBest(
+
                                 context,
+
                                 FreestyleRecords.PLANK
                         )
                 )
         );
 
-        // Open the existing Freestyle carousel.
+        // =====================================
+        // FREESTYLE START BUTTON
+        // =====================================
 
         View startButton =
                 card.findViewById(
@@ -473,20 +888,76 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         if (startButton != null) {
 
+            startButton.setEnabled(true);
+
+            startButton.setAlpha(
+
+                    validTime ? 1f : 0.5f
+            );
+
+            startButton.setContentDescription(
+
+                    validTime
+
+                            ? "Start Freestyle workout"
+
+                            : "Freestyle temporarily restricted "
+                              + "due to device time"
+            );
+
             startButton.setOnClickListener(view -> {
+
+                // Revalidate account ownership
+                // before launching Freestyle.
+
+                if (!isCurrentDashboardUser()) {
+
+                    refreshDashboardCards();
+
+                    return;
+                }
+
+                // Revalidate actual device time.
+                // Never rely on the earlier UI state.
+
+                if (!hasValidDeviceTime()) {
+
+                    showTimeSecurityMessage();
+
+                    refreshDashboardCards();
+
+                    return;
+                }
 
                 if (context instanceof AppCompatActivity) {
 
                     AppCompatActivity activity =
                             (AppCompatActivity) context;
 
+                    if (activity.isFinishing()
+
+                            || activity.isDestroyed()
+
+                            || activity
+                            .getSupportFragmentManager()
+                            .isStateSaved()) {
+
+                        return;
+                    }
+
                     if (activity.getSupportFragmentManager()
+
                             .findFragmentByTag(
+
                                     "fitx_freestyle"
+
                             ) == null) {
 
                         new FreestyleDialog().show(
-                                activity.getSupportFragmentManager(),
+
+                                activity
+                                        .getSupportFragmentManager(),
+
                                 "fitx_freestyle"
                         );
                     }
@@ -494,6 +965,44 @@ public class DashboardAdapter extends RecyclerView.Adapter<
             });
         }
     }
+
+    // =====================================
+    // DEVICE TIME WARNING
+    // =====================================
+
+    private void showTimeSecurityMessage() {
+
+        if (!isCurrentDashboardUser()) {
+
+            return;
+        }
+
+        TimeSecurityManager.Status status =
+                TimeSecurityManager.validateTime(
+                        context
+                );
+
+        if (status == TimeSecurityManager.Status.VALID) {
+
+            return;
+        }
+
+        Toast.makeText(
+
+                context,
+
+                TimeSecurityManager.getStatusMessage(
+                        status
+                ),
+
+                Toast.LENGTH_LONG
+
+        ).show();
+    }
+
+    // =====================================
+    // SAFE TEXT BINDING
+    // =====================================
 
     private void setText(
             View card,
@@ -509,6 +1018,10 @@ public class DashboardAdapter extends RecyclerView.Adapter<
         }
     }
 
+    // =====================================
+    // RECYCLER VIEW CONFIGURATION
+    // =====================================
+
     @Override
     public int getItemViewType(int position) {
 
@@ -520,6 +1033,10 @@ public class DashboardAdapter extends RecyclerView.Adapter<
 
         return CARD_COUNT;
     }
+
+    // =====================================
+    // VIEW HOLDER
+    // =====================================
 
     static class DashboardViewHolder
             extends RecyclerView.ViewHolder {

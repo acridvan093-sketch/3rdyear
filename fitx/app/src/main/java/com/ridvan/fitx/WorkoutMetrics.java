@@ -480,12 +480,11 @@ public final class WorkoutMetrics {
     public synchronized void saveSession(
             Context context,
             String workoutMode) {
-        FirebaseUser currentUser =
-                FirebaseAuth.getInstance().getCurrentUser();
+        // VERIFY ACCOUNT BEFORE SAVING WORKOUT DATA
 
-        if (currentUser == null
-                || !sessionUserUid.equals(
-                currentUser.getUid()
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                sessionUserUid
         )) {
 
             stopAllExercises();
@@ -537,6 +536,13 @@ public final class WorkoutMetrics {
         // WorkoutMetrics instances in this process.
 
         synchronized (STORAGE_LOCK) {
+            if (!AccountDeletionState.isAccountActive(
+                    context,
+                    sessionUserUid
+            )) {
+
+                return;
+            }
 
             double previousCalories =
                     sanitizeCalories(
@@ -887,5 +893,16 @@ public final class WorkoutMetrics {
                 "yyyy-MM-dd",
                 Locale.US
         ).format(date);
+    }
+    // =====================================
+// WAIT FOR ACTIVE WORKOUT STORAGE UPDATES
+// =====================================
+
+    static void awaitStorageIdle() {
+
+        synchronized (STORAGE_LOCK) {
+            // Wait for an existing storage operation
+            // to leave the synchronized block.
+        }
     }
 }

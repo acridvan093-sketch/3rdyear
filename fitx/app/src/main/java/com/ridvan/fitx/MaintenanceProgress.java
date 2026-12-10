@@ -11,11 +11,10 @@ public final class MaintenanceProgress {
     private MaintenanceProgress() {
     }
 
-    // =====================================
-    // STORAGE
-    // =====================================
+    // ACCOUNT-SPECIFIC STORAGE
 
-    private static SharedPreferences prefs(Context context) {
+    private static SharedPreferences prefs(
+            Context context) {
 
         return UserStorage.getPreferences(
                 context,
@@ -30,34 +29,28 @@ public final class MaintenanceProgress {
         return plan.dateKey + "_" + exerciseId;
     }
 
-    // =====================================
     // DAILY EXERCISE TARGETS
-    // =====================================
 
     public static int getTarget(
             WorkoutPlanManager.DailyPlan plan,
             String exerciseId) {
 
-        if (plan == null ||
-                !plan.maintenance) {
+        if (plan == null || !plan.maintenance) {
 
             return 0;
         }
 
-        if (FitnessPreferences.SQUAT
-                .equals(exerciseId)) {
+        if (FitnessPreferences.SQUAT.equals(exerciseId)) {
 
             return plan.squat.getTotalTarget();
         }
 
-        if (FitnessPreferences.PUSHUP
-                .equals(exerciseId)) {
+        if (FitnessPreferences.PUSHUP.equals(exerciseId)) {
 
             return plan.pushUp.getTotalTarget();
         }
 
-        if (FitnessPreferences.PLANK
-                .equals(exerciseId)) {
+        if (FitnessPreferences.PLANK.equals(exerciseId)) {
 
             return plan.plank.getTotalTarget();
         }
@@ -65,9 +58,7 @@ public final class MaintenanceProgress {
         return 0;
     }
 
-    // =====================================
     // READ SAVED PROGRESS
-    // =====================================
 
     public static int getProgress(
             Context context,
@@ -77,29 +68,21 @@ public final class MaintenanceProgress {
         int target =
                 getTarget(plan, exerciseId);
 
-        if (target <= 0) {
+        if (target <= 0
+
+                || !UserStorage.hasAuthenticatedUser()) {
 
             return 0;
         }
 
         int progress = prefs(context).getInt(
-
-                getKey(
-                        plan,
-                        exerciseId
-                ),
-
+                getKey(plan, exerciseId),
                 0
         );
 
         return Math.max(
-
                 0,
-
-                Math.min(
-                        target,
-                        progress
-                )
+                Math.min(target, progress)
         );
     }
 
@@ -109,34 +92,83 @@ public final class MaintenanceProgress {
             String exerciseId) {
 
         return Math.max(
-
                 0,
 
-                getTarget(plan, exerciseId) -
+                getTarget(plan, exerciseId)
 
-                        getProgress(
-                                context,
-                                plan,
-                                exerciseId
-                        )
+                        - getProgress(
+                        context,
+                        plan,
+                        exerciseId
+                )
         );
     }
 
-    // =====================================
-    // SAVE VERIFIED PROGRESS
-    // =====================================
+    // SAVE VERIFIED MAINTENANCE PROGRESS
 
-    public static synchronized int
-    addVerifiedProgress(
+    public static int addVerifiedProgress(
             Context context,
             WorkoutPlanManager.DailyPlan plan,
             String exerciseId,
             int amount) {
 
-        if (plan == null ||
-                !plan.maintenance ||
-                !plan.isToday() ||
-                amount <= 0) {
+        if (plan == null
+
+                || !plan.maintenance
+
+                || amount <= 0
+
+                || !UserStorage.hasAuthenticatedUser()) {
+
+            return 0;
+        }
+
+        String uid =
+                UserStorage.getCurrentUserId();
+
+        return addVerifiedProgress(
+                context,
+                plan,
+                exerciseId,
+                amount,
+                uid
+        );
+    }
+
+    // EXPLICIT SESSION OWNER
+
+    public static int addVerifiedProgress(
+            Context context,
+            WorkoutPlanManager.DailyPlan plan,
+            String exerciseId,
+            int amount,
+            String uid) {
+
+        if (plan == null
+
+                || !plan.maintenance
+
+                || amount <= 0) {
+
+            return 0;
+        }
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return 0;
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return 0;
+        }
+
+        if (!plan.isCurrentCycle(context)) {
 
             return 0;
         }
@@ -164,115 +196,186 @@ public final class MaintenanceProgress {
             return 0;
         }
 
-        int current = getProgress(
-                context,
-                plan,
-                exerciseId
-        );
+        synchronized (MaintenanceProgress.class) {
 
-        int accepted = Math.min(
+            if (!AccountDeletionState.isAccountActive(
+                    context,
+                    uid
+            )) {
 
-                amount,
+                return 0;
+            }
 
-                target - current
-        );
+            if (!TimeSecurityManager.canEarnRewards(
+                    context
+            )) {
 
-        if (accepted <= 0) {
+                return 0;
+            }
 
-            return 0;
-        }
+            if (!plan.isCurrentCycle(context)) {
 
-        boolean saved = prefs(context).edit()
+                return 0;
+            }
 
-                .putInt(
+            SharedPreferences preferences =
+                    UserStorage.getPreferencesForUser(
+                            context,
+                            PREFS,
+                            uid
+                    );
 
-                        getKey(
-                                plan,
-                                exerciseId
-                        ),
+            String progressKey =
+                    getKey(plan, exerciseId);
 
-                        current + accepted
-                )
-
-                .commit();
-
-        if (!saved) {
-
-            throw new IllegalStateException(
-                    "Unable to save maintenance progress"
+            int current = preferences.getInt(
+                    progressKey,
+                    0
             );
-        }
 
-        return accepted;
+            current = Math.max(
+                    0,
+                    Math.min(target, current)
+            );
+
+            int accepted = Math.min(
+                    amount,
+                    target - current
+            );
+
+            if (accepted <= 0) {
+
+                return 0;
+            }
+
+            // FINAL VALIDATION BEFORE WRITING
+
+            if (!TimeSecurityManager.canEarnRewards(
+                    context
+            )) {
+
+                return 0;
+            }
+
+            if (!AccountDeletionState.isAccountActive(
+                    context,
+                    uid
+            )) {
+
+                return 0;
+            }
+
+            boolean saved = preferences.edit()
+
+                    .putInt(
+                            progressKey,
+                            current + accepted
+                    )
+
+                    .commit();
+
+            if (!saved) {
+
+                throw new IllegalStateException(
+                        "Unable to save maintenance progress"
+                );
+            }
+
+            return accepted;
+        }
     }
 
-    // =====================================
     // INDIVIDUAL EXERCISE COMPLETION
-    // =====================================
 
     public static boolean isExerciseComplete(
             Context context,
             WorkoutPlanManager.DailyPlan plan,
             String exerciseId) {
 
-        return getTarget(
+        return getTarget(plan, exerciseId) > 0
+
+                && getRemaining(
+                context,
                 plan,
                 exerciseId
-        ) > 0 &&
-
-                getRemaining(
-                        context,
-                        plan,
-                        exerciseId
-                ) == 0;
+        ) == 0;
     }
 
-    // =====================================
     // COMPLETE DAILY TARGETS
-    // =====================================
 
     public static boolean isReady(
             Context context,
             WorkoutPlanManager.DailyPlan plan) {
 
-        return plan != null &&
-                plan.maintenance &&
-                plan.isToday() &&
+        if (plan == null
 
-                WorkoutPlanManager.isActivePlan(
-                        context,
-                        plan
-                ) &&
+                || !plan.maintenance
 
-                isExerciseComplete(
-                        context,
-                        plan,
-                        FitnessPreferences.SQUAT
-                ) &&
+                || !UserStorage.hasAuthenticatedUser()) {
 
-                isExerciseComplete(
-                        context,
-                        plan,
-                        FitnessPreferences.PUSHUP
-                ) &&
+            return false;
+        }
 
-                isExerciseComplete(
-                        context,
-                        plan,
-                        FitnessPreferences.PLANK
-                );
+        String uid =
+                UserStorage.getCurrentUserId();
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return false;
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return false;
+        }
+
+        return plan.isCurrentCycle(context)
+
+                && WorkoutPlanManager.isActivePlan(
+                context,
+                plan
+        )
+
+                && isExerciseComplete(
+                context,
+                plan,
+                FitnessPreferences.SQUAT
+        )
+
+                && isExerciseComplete(
+                context,
+                plan,
+                FitnessPreferences.PUSHUP
+        )
+
+                && isExerciseComplete(
+                context,
+                plan,
+                FitnessPreferences.PLANK
+        )
+
+                && AccountDeletionState.isAccountActive(
+                context,
+                uid
+        );
     }
 
-    // =====================================
-    // CHECK EXISTING DAILY PROGRESS
-    // =====================================
+    // CHECK EXISTING PROGRESS
 
     public static boolean hasProgress(
             Context context,
             WorkoutPlanManager.DailyPlan plan) {
 
-        if (plan == null ||
-                !plan.maintenance) {
+        if (plan == null
+
+                || !plan.maintenance
+
+                || !UserStorage.hasAuthenticatedUser()) {
 
             return false;
         }
@@ -281,13 +384,9 @@ public final class MaintenanceProgress {
                 plan.getExercises()) {
 
             if (getProgress(
-
                     context,
-
                     plan,
-
                     exercise.exerciseId
-
             ) > 0) {
 
                 return true;
@@ -297,43 +396,35 @@ public final class MaintenanceProgress {
         return false;
     }
 
-    // =====================================
-    // HOME DISPLAY
-    // =====================================
+    // PROGRESS DISPLAY
 
     public static String getProgressLabel(
             Context context,
             WorkoutPlanManager.DailyPlan plan,
             String exerciseId) {
 
-        int completed = getProgress(
-                context,
-                plan,
-                exerciseId
-        );
+        int completed =
+                getProgress(
+                        context,
+                        plan,
+                        exerciseId
+                );
 
-        int target = getTarget(
-                plan,
-                exerciseId
-        );
+        int target =
+                getTarget(plan, exerciseId);
 
         String unit =
-                FitnessPreferences.PLANK
-                        .equals(exerciseId)
+                FitnessPreferences.PLANK.equals(exerciseId)
 
                         ? " sec"
 
                         : " reps";
 
-        return completed +
-                " / " +
-                target +
-                unit;
+        return completed
+                + " / "
+                + target
+                + unit;
     }
-
-    // =====================================
-    // PROGRESS PERCENTAGE
-    // =====================================
 
     public static int getProgressPercentage(
             Context context,
@@ -348,17 +439,21 @@ public final class MaintenanceProgress {
             return 0;
         }
 
-        int progress = getProgress(
-                context,
-                plan,
-                exerciseId
-        );
+        int progress =
+                getProgress(
+                        context,
+                        plan,
+                        exerciseId
+                );
 
         return Math.min(
                 100,
-                Math.round(
-                        progress * 100f / target
-                )
+                Math.round(progress * 100f / target)
         );
+    }
+
+    // ACCOUNT DELETION STORAGE BARRIER
+
+    public static synchronized void awaitStorageIdle() {
     }
 }

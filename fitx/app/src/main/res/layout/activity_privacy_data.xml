@@ -61,7 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:text="LOCAL STORAGE"
+                android:text="DATA &amp; STORAGE"
                 android:letterSpacing="0.12"
                 android:textColor="@color/fitx_green"
                 android:textSize="12sp"
@@ -93,6 +93,35 @@
                     android:text="Your profile, workout progress, and saved preferences."
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/privacyOnlineDataRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Online Data &amp; Leaderboard   ›"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Understand what information FitX synchronizes online."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="13sp" />
+
             </LinearLayout>
 
             <!-- CAMERA & PERMISSIONS -->
@@ -141,6 +170,44 @@
                     android:text="Tap to manage access in Android Settings."
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/privacyActivityPermissionRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Activity Recognition   ›"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/privacyActivityStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Checking activity access..."
+                    android:textColor="@color/fitx_green"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Manage permission for step and activity tracking."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
             </LinearLayout>
 
             <LinearLayout
@@ -274,6 +341,46 @@
                     android:text="Opens Android Settings to erase the app's locally stored data."
                     android:textColor="@color/fitx_text_secondary"
                     android:textSize="13sp" />
+            </LinearLayout>
+            <!-- ACCOUNT MANAGEMENT -->
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:text="ACCOUNT MANAGEMENT"
+                android:letterSpacing="0.12"
+                android:textColor="#FF7777"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/privacyDeleteAccountRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_fitx_settings_card"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Delete Account   ›"
+                    android:textColor="#FF7777"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Permanently remove your FitX account and associated information."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="13sp" />
+
             </LinearLayout>
 
             <!-- PRIVACY INFORMATION -->

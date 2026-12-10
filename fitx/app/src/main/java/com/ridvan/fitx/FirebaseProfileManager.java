@@ -105,6 +105,14 @@ public final class FirebaseProfileManager {
         }
 
         final String uid = user.getUid();
+        // BLOCK SYNCHRONIZATION DURING ACCOUNT DELETION
+
+        if (AccountDeletionState.isDeleting(app, uid)) {
+
+            Log.d(TAG, "Profile synchronization blocked");
+
+            return;
+        }
 
         if (!OnboardingPreferences.isCompleted(app)) {
             return;
@@ -226,8 +234,9 @@ public final class FirebaseProfileManager {
         if (activeUploads.contains(uid)) {
             return;
         }
+        if (!isCurrentUser(uid)
+                || AccountDeletionState.isDeleting(app, uid)) {
 
-        if (!isCurrentUser(uid)) {
             return;
         }
 
@@ -268,6 +277,14 @@ public final class FirebaseProfileManager {
                     synchronized (FirebaseProfileManager.class) {
 
                         activeUploads.remove(uid);
+
+                        // IGNORE CALLBACKS DURING ACCOUNT DELETION
+
+                        if (AccountDeletionState.isDeleting(app, uid)
+                                || !isCurrentUser(uid)) {
+
+                            return;
+                        }
 
                         if (task.isSuccessful()) {
 

@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- PERMISSIONS -->
+    <!-- BACKGROUND ACTIVITY TRACKING -->
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
 
     <uses-permission
         android:name="android.permission.CAMERA" />
@@ -30,7 +37,8 @@
         android:required="true" />
 
     <application
-        android:allowBackup="true"
+        android:name=".FitXApplication"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -39,17 +47,25 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fitx">
 
+        <!-- CONTINUOUS BACKGROUND STEP TRACKING -->
+
+        <service
+            android:name=".StepTrackingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="health"
+            android:stopWithTask="false" />
+
         <!-- MAIN ACTIVITY -->
+        <activity
+            android:name=".AccountDeletionRecoveryActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:screenOrientation="portrait"
-            android:windowSoftInputMode="adjustResize">
-
-
-        </activity>
-
+            android:windowSoftInputMode="adjustResize" />
         <!-- DAILY QUEST CAMERA -->
 
         <activity
@@ -132,6 +148,7 @@
             android:exported="true"
             android:theme="@style/Theme.FitX.Splash">
 
+
             <intent-filter>
 
                 <action android:name="android.intent.action.MAIN" />
@@ -189,6 +206,22 @@
             </intent-filter>
 
         </receiver>
+        <!-- RESTORE BACKGROUND ACTIVITY TRACKING -->
+
+        <receiver
+            android:name=".StepTrackingBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+
+            <intent-filter>
+
+                <action
+                    android:name="android.intent.action.BOOT_COMPLETED" />
+
+            </intent-filter>
+
+        </receiver>
+
 
 
     </application>

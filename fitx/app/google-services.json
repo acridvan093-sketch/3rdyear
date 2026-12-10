@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "170341954382-qopjoqubc2b84v839po1crg0rtmer418.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ridvan.fitx",
+            "certificate_hash": "e58fcbee64ae69019fd1f831692badd24cb690c2"
+          }
+        },
+        {
           "client_id": "170341954382-5m2lgr9vrk551g4fai85rgr137s4asq8.apps.googleusercontent.com",
           "client_type": 3
         }

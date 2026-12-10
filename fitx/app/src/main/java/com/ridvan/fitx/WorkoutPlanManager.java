@@ -96,7 +96,6 @@ public final class WorkoutPlanManager {
 
         public final int sets;
         public final int targetPerSet;
-
         public final int completedQuests;
 
         public final boolean timed;
@@ -227,6 +226,7 @@ public final class WorkoutPlanManager {
             int total = 0;
 
             for (int target : targets) {
+
                 total += target;
             }
 
@@ -240,7 +240,8 @@ public final class WorkoutPlanManager {
                 return "Fitness reassessment required";
             }
 
-            String unit = timed ? " sec" : " reps";
+            String unit =
+                    timed ? " sec" : " reps";
 
             boolean equal = true;
 
@@ -249,17 +250,22 @@ public final class WorkoutPlanManager {
                 if (target != targetPerSet) {
 
                     equal = false;
+
                     break;
                 }
             }
 
             if (equal) {
 
-                return sets +
-                        (sets == 1
-                                ? " set × "
-                                : " sets × ") +
-                        targetPerSet + unit;
+                return sets
+
+                        + (sets == 1
+                        ? " set × "
+                        : " sets × ")
+
+                        + targetPerSet
+
+                        + unit;
             }
 
             StringBuilder result =
@@ -268,9 +274,12 @@ public final class WorkoutPlanManager {
             result.append(sets)
                     .append(" sets: ");
 
-            for (int i = 0; i < targets.length; i++) {
+            for (int i = 0;
+                 i < targets.length;
+                 i++) {
 
                 if (i > 0) {
+
                     result.append(" + ");
                 }
 
@@ -288,6 +297,7 @@ public final class WorkoutPlanManager {
     public static final class DailyPlan {
 
         public final String dateKey;
+
         public final long level;
 
         public final boolean maintenance;
@@ -305,11 +315,15 @@ public final class WorkoutPlanManager {
                 ExercisePlan plank) {
 
             this.dateKey = dateKey;
+
             this.level = level;
+
             this.maintenance = maintenance;
 
             this.squat = squat;
+
             this.pushUp = pushUp;
+
             this.plank = plank;
         }
 
@@ -327,8 +341,9 @@ public final class WorkoutPlanManager {
             for (ExercisePlan exercise :
                     getExercises()) {
 
-                if (exercise.requiresAlternative() ||
-                        exercise.getTotalTarget() <= 0) {
+                if (exercise.requiresAlternative()
+
+                        || exercise.getTotalTarget() <= 0) {
 
                     return false;
                 }
@@ -337,9 +352,32 @@ public final class WorkoutPlanManager {
             return true;
         }
 
+        // LEGACY CALENDAR-DAY CHECK
+
         public boolean isToday() {
 
             return dateKey.equals(todayKey());
+        }
+
+        // SECURE QUEST CYCLE CHECK
+
+        public boolean isCurrentCycle(
+                Context context) {
+
+            if (!TimeSecurityManager.canEarnRewards(
+                    context
+            )) {
+
+                return false;
+            }
+
+            String currentCycleKey =
+                    QuestCycleManager.getCurrentCycleKey(
+                            context,
+                            maintenance
+                    );
+
+            return dateKey.equals(currentCycleKey);
         }
     }
 
@@ -347,13 +385,15 @@ public final class WorkoutPlanManager {
     // STORAGE AND DATE HELPERS
     // =====================================
 
-    private static SharedPreferences prefs(Context context) {
+    private static SharedPreferences prefs(
+            Context context) {
 
         return UserStorage.getPreferences(
                 context,
                 PREFS
         );
     }
+
     public static String todayKey() {
 
         return new SimpleDateFormat(
@@ -369,7 +409,8 @@ public final class WorkoutPlanManager {
 
         String[] values = date.split("-");
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar =
+                Calendar.getInstance();
 
         calendar.clear();
 
@@ -393,14 +434,20 @@ public final class WorkoutPlanManager {
     public static boolean isMaintenanceUnlocked(
             Context context) {
 
-        return getCurrentLevel(context) >=
-                MAINTENANCE_LEVEL;
+        return getCurrentLevel(context)
+                >= MAINTENANCE_LEVEL;
     }
 
     public static boolean isMaintenanceToday(
             Context context) {
 
         return getDailyPlan(context).maintenance;
+    }
+
+    public static String getCurrentQuestKey(
+            Context context) {
+
+        return getDailyPlan(context).dateKey;
     }
 
     // =====================================
@@ -487,8 +534,13 @@ public final class WorkoutPlanManager {
                 pushups > MAX_DAILY_PUSHUPS ||
 
                 plankSeconds < 1 ||
-                plankSeconds >
-                        MAX_DAILY_PLANK_SECONDS) {
+                plankSeconds > MAX_DAILY_PLANK_SECONDS) {
+
+            return false;
+        }
+
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
 
             return false;
         }
@@ -597,13 +649,19 @@ public final class WorkoutPlanManager {
                         .equals(previousTrack);
 
         boolean ready =
-                FitnessPreferences.YES.equals(ability) ||
-                        isStandardPushupReady(context);
+                FitnessPreferences.YES.equals(ability)
 
-        if (level >= PUSHUP_TRANSITION_LEVEL &&
-                ready &&
-                (previousKnee || previousTransition ||
-                        isStandardPushupReady(context))) {
+                        || isStandardPushupReady(context);
+
+        if (level >= PUSHUP_TRANSITION_LEVEL
+
+                && ready
+
+                && (previousKnee
+
+                || previousTransition
+
+                || isStandardPushupReady(context))) {
 
             return Track.PUSHUP_TRANSITION;
         }
@@ -624,8 +682,9 @@ public final class WorkoutPlanManager {
             Context context,
             long level) {
 
-        if (level >= ADVANCED_PLANK_LEVEL &&
-                isAdvancedPlankReady(context)) {
+        if (level >= ADVANCED_PLANK_LEVEL
+
+                && isAdvancedPlankReady(context)) {
 
             return Track.PLANK_ADVANCED;
         }
@@ -707,11 +766,10 @@ public final class WorkoutPlanManager {
 
                 Track previousSquat =
                         FitnessPreferences.YES.equals(
-                                FitnessPreferences
-                                        .getAbility(
-                                                context,
-                                                FitnessPreferences.SQUAT
-                                        )
+                                FitnessPreferences.getAbility(
+                                        context,
+                                        FitnessPreferences.SQUAT
+                                )
                         )
 
                                 ? Track.SQUAT_BEGINNER
@@ -728,8 +786,7 @@ public final class WorkoutPlanManager {
                         2,
                         Math.max(
                                 1,
-                                squatFoundation
-                                        .targetPerSet - 1
+                                squatFoundation.targetPerSet - 1
                         )
                 );
 
@@ -770,11 +827,10 @@ public final class WorkoutPlanManager {
 
                 Track previousPlank =
                         FitnessPreferences.YES.equals(
-                                FitnessPreferences
-                                        .getAbility(
-                                                context,
-                                                FitnessPreferences.PLANK
-                                        )
+                                FitnessPreferences.getAbility(
+                                        context,
+                                        FitnessPreferences.PLANK
+                                )
                         )
 
                                 ? Track.PLANK_BEGINNER
@@ -791,8 +847,7 @@ public final class WorkoutPlanManager {
                         2,
                         Math.max(
                                 1,
-                                plankFoundation
-                                        .targetPerSet - 1
+                                plankFoundation.targetPerSet - 1
                         )
                 );
 
@@ -879,6 +934,7 @@ public final class WorkoutPlanManager {
              i++) {
 
             if (i > 0) {
+
                 result.append(",");
             }
 
@@ -902,6 +958,7 @@ public final class WorkoutPlanManager {
                     saved.split("\\|", -1);
 
             if (values.length != 3) {
+
                 return null;
             }
 
@@ -934,6 +991,7 @@ public final class WorkoutPlanManager {
                         Integer.parseInt(numbers[i]);
 
                 if (targets[i] <= 0) {
+
                     return null;
                 }
             }
@@ -962,8 +1020,7 @@ public final class WorkoutPlanManager {
                 )
         );
 
-        if (saved != null &&
-                saved.track == track) {
+        if (saved != null && saved.track == track) {
 
             return saved;
         }
@@ -997,7 +1054,9 @@ public final class WorkoutPlanManager {
             case PUSHUP_BEGINNER_STANDARD:
 
                 return level < 10
+
                         ? 10
+
                         : MAX_PUSHUPS_PER_SET;
 
             case PUSHUP_TRANSITION:
@@ -1134,6 +1193,7 @@ public final class WorkoutPlanManager {
         int[] targets = new int[sets];
 
         int base = total / sets;
+
         int remainder = total % sets;
 
         for (int i = 0; i < sets; i++) {
@@ -1162,8 +1222,9 @@ public final class WorkoutPlanManager {
 
         int[] targets = plan.getTargets();
 
-        if (targets.length == 0 ||
-                completed % QUESTS_PER_INCREASE != 0) {
+        if (targets.length == 0
+
+                || completed % QUESTS_PER_INCREASE != 0) {
 
             return new ExercisePlan(
                     plan.track,
@@ -1172,9 +1233,7 @@ public final class WorkoutPlanManager {
             );
         }
 
-        // Advanced plank:
-        // Start with 60 seconds.
-        // Later introduce a shorter second set.
+        // ADVANCED PLANK PROGRESSION
 
         if (plan.track == Track.PLANK_ADVANCED) {
 
@@ -1218,24 +1277,22 @@ public final class WorkoutPlanManager {
             }
         }
 
-        // Introduce an extra set only after:
-        // 1. Reaching the per-set ceiling.
-        // 2. Unlocking the necessary level milestone.
+        // INTRODUCE AN ADDITIONAL SET
 
-        if (allSetsAtLimit &&
-                total < totalCap &&
-                plan.sets <
-                        allowedSets(plan, level)) {
+        if (allSetsAtLimit
 
-            int newSets = plan.sets + 1;
+                && total < totalCap
+
+                && plan.sets < allowedSets(plan, level)) {
+
+            int newSets =
+                    plan.sets + 1;
 
             int redistributedTarget =
                     (total + newSets - 1) / newSets;
 
             int newTotal = Math.min(
-
                     totalCap,
-
                     redistributedTarget * newSets
             );
 
@@ -1246,19 +1303,21 @@ public final class WorkoutPlanManager {
 
         } else {
 
-            // Increase each set by one rep or second.
+            // INCREASE EACH SET
 
             for (int i = 0;
                  i < targets.length;
                  i++) {
 
                 if (total >= totalCap) {
+
                     break;
                 }
 
                 if (targets[i] < perSetCap) {
 
                     targets[i]++;
+
                     total++;
                 }
             }
@@ -1287,7 +1346,6 @@ public final class WorkoutPlanManager {
         );
 
         ExercisePlan squat = decode(
-
                 preferences.getString(
                         "plan_squat",
                         null
@@ -1295,7 +1353,6 @@ public final class WorkoutPlanManager {
         );
 
         ExercisePlan pushup = decode(
-
                 preferences.getString(
                         "plan_pushup",
                         null
@@ -1303,23 +1360,24 @@ public final class WorkoutPlanManager {
         );
 
         ExercisePlan plank = decode(
-
                 preferences.getString(
                         "plan_plank",
                         null
                 )
         );
 
-        if (date.isEmpty() ||
-                squat == null ||
-                pushup == null ||
-                plank == null) {
+        if (date.isEmpty()
+
+                || squat == null
+
+                || pushup == null
+
+                || plank == null) {
 
             return null;
         }
 
         return new DailyPlan(
-
                 date,
 
                 preferences.getLong(
@@ -1339,15 +1397,52 @@ public final class WorkoutPlanManager {
     }
 
     // =====================================
-    // LOCK TODAY'S PLAN WHEN STARTED
+    // SECURE DAILY PLAN STORAGE
     // =====================================
 
     private static boolean savePlan(
             Context context,
             DailyPlan plan) {
 
+        if (plan == null
+
+                || !UserStorage.hasAuthenticatedUser()) {
+
+            return false;
+        }
+
+        String uid =
+                UserStorage.getCurrentUserId();
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return false;
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return false;
+        }
+
+        if (!plan.isCurrentCycle(context)) {
+
+            return false;
+        }
+
+        SharedPreferences preferences =
+                UserStorage.getPreferencesForUser(
+                        context,
+                        PREFS,
+                        uid
+                );
+
         SharedPreferences.Editor editor =
-                prefs(context).edit()
+                preferences.edit()
 
                         .putString(
                                 "plan_date",
@@ -1382,11 +1477,17 @@ public final class WorkoutPlanManager {
         if (!plan.maintenance) {
 
             editor.putString(
-
                     "last_pushup_track",
-
                     plan.pushUp.track.name()
             );
+        }
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return false;
         }
 
         return editor.commit();
@@ -1400,24 +1501,52 @@ public final class WorkoutPlanManager {
             Context context,
             DailyPlan plan) {
 
-        if (plan == null ||
-                plan.maintenance ||
-                !plan.canStart()) {
+        if (plan == null
+
+                || plan.maintenance
+
+                || !plan.canStart()
+
+                || !UserStorage.hasAuthenticatedUser()) {
+
+            return false;
+        }
+
+        String uid =
+                UserStorage.getCurrentUserId();
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return false;
+        }
+
+        // PREVENT PROGRESSION DURING
+        // INVALID DEVICE TIME
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
 
             return false;
         }
 
         if (!DailyQuestProgress.isCompletedOn(
-
                 context,
-
-                calendarForDate(plan.dateKey))) {
+                calendarForDate(plan.dateKey)
+        )) {
 
             return false;
         }
 
         SharedPreferences preferences =
-                prefs(context);
+                UserStorage.getPreferencesForUser(
+                        context,
+                        PREFS,
+                        uid
+                );
 
         String settledDate =
                 preferences.getString(
@@ -1425,12 +1554,19 @@ public final class WorkoutPlanManager {
                         ""
                 );
 
-        if (plan.dateKey.equals(settledDate)) {
+        // NEVER SETTLE THE SAME OR AN OLDER PLAN
+
+        if (!settledDate.isEmpty()
+
+                && plan.dateKey.compareTo(
+                settledDate
+        ) <= 0) {
 
             return false;
         }
 
-        long level = getCurrentLevel(context);
+        long level =
+                getCurrentLevel(context);
 
         SharedPreferences.Editor editor =
                 preferences.edit();
@@ -1442,19 +1578,32 @@ public final class WorkoutPlanManager {
                     advance(exercise, level);
 
             editor.putString(
-
                     "track_" + exercise.track.name(),
-
                     encode(next)
             );
         }
 
         editor.putString(
-
                 "last_settled_date",
-
                 plan.dateKey
         );
+
+        // FINAL SECURITY CHECK
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return false;
+        }
+
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                uid
+        )) {
+
+            return false;
+        }
 
         if (!editor.commit()) {
 
@@ -1471,6 +1620,13 @@ public final class WorkoutPlanManager {
             Context context,
             DailyPlan plan) {
 
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return false;
+        }
+
         DailyPlan saved =
                 readSavedPlan(context);
 
@@ -1482,79 +1638,63 @@ public final class WorkoutPlanManager {
         return settlePlan(context, saved);
     }
 
+    // =====================================
+    // COMPARE WORKOUT PLANS
+    // =====================================
+
     private static boolean samePlan(
             DailyPlan first,
             DailyPlan second) {
 
-        return first != null &&
-                second != null &&
+        return first != null
 
-                first.dateKey.equals(second.dateKey) &&
+                && second != null
 
-                first.maintenance == second.maintenance &&
+                && first.dateKey.equals(second.dateKey)
 
-                encode(first.squat)
-                        .equals(encode(second.squat)) &&
+                && first.level == second.level
 
-                encode(first.pushUp)
-                        .equals(encode(second.pushUp)) &&
+                && first.maintenance == second.maintenance
 
-                encode(first.plank)
-                        .equals(encode(second.plank));
+                && encode(first.squat)
+                .equals(encode(second.squat))
+
+                && encode(first.pushUp)
+                .equals(encode(second.pushUp))
+
+                && encode(first.plank)
+                .equals(encode(second.plank));
     }
 
     public static synchronized boolean isActivePlan(
             Context context,
             DailyPlan plan) {
 
-        return plan != null &&
-                plan.isToday() &&
+        return plan != null
 
-                samePlan(
-                        readSavedPlan(context),
-                        plan
-                );
+                && plan.isCurrentCycle(context)
+
+                && samePlan(
+                readSavedPlan(context),
+                plan
+        );
     }
 
     // =====================================
-    // GENERATE TODAY'S PLAN
+    // GENERATE A WORKOUT PLAN WITHOUT SAVING
     // =====================================
 
-    public static synchronized DailyPlan getDailyPlan(
-            Context context) {
-
-        String today = todayKey();
-
-        DailyPlan saved =
-                readSavedPlan(context);
-
-        if (saved != null) {
-
-            if (today.equals(saved.dateKey)) {
-
-                return saved;
-            }
-
-            // Recover progression if the app closed
-            // after awarding XP but before settling
-            // the completed workout.
-
-            settlePlan(context, saved);
-        }
-
-        long level = getCurrentLevel(context);
-
-        boolean maintenance =
-                level >= MAINTENANCE_LEVEL;
+    private static DailyPlan generatePlan(
+            Context context,
+            String cycleKey,
+            long level,
+            boolean maintenance) {
 
         if (maintenance) {
 
             return new DailyPlan(
-
-                    today,
-
+                    cycleKey,
                     level,
-
                     true,
 
                     initialPlan(
@@ -1575,11 +1715,8 @@ public final class WorkoutPlanManager {
         }
 
         return new DailyPlan(
-
-                today,
-
+                cycleKey,
                 level,
-
                 false,
 
                 readTrack(
@@ -1609,20 +1746,201 @@ public final class WorkoutPlanManager {
     }
 
     // =====================================
+    // READ-ONLY PLAN DURING INVALID TIME
+    // =====================================
+
+    private static DailyPlan getRestrictedPlan(
+            Context context,
+            DailyPlan saved) {
+
+        // Preserve the existing locked plan.
+        // Do not settle or replace it.
+
+        if (saved != null) {
+
+            return saved;
+        }
+
+        long level =
+                getCurrentLevel(context);
+
+        boolean maintenance =
+                level >= MAINTENANCE_LEVEL;
+
+        long lastValidTime =
+                TimeSecurityManager.getLastValidTime(
+                        context
+                );
+
+        Calendar reference =
+                Calendar.getInstance();
+
+        if (lastValidTime > 0L) {
+
+            reference.setTimeInMillis(lastValidTime);
+        }
+
+        if (!maintenance) {
+
+            int currentMinutes =
+
+                    reference.get(Calendar.HOUR_OF_DAY) * 60
+
+                            + reference.get(Calendar.MINUTE);
+
+            if (currentMinutes <
+                    DailyGoalsPreferences.getStartTime(
+                            context
+                    )) {
+
+                reference.add(
+                        Calendar.DAY_OF_YEAR,
+                        -1
+                );
+            }
+        }
+
+        String cycleKey =
+                QuestCycleManager.getDateKey(
+                        reference
+                );
+
+        // Read-only preview for the home screen.
+        // Starting it is prohibited while time
+        // validation fails.
+
+        return generatePlan(
+                context,
+                cycleKey,
+                level,
+                maintenance
+        );
+    }
+
+    // =====================================
+    // GET ACTIVE DAILY PLAN
+    // =====================================
+
+    public static synchronized DailyPlan getDailyPlan(
+            Context context) {
+
+        if (!UserStorage.hasAuthenticatedUser()) {
+
+            throw new IllegalStateException(
+                    "No authenticated workout account"
+            );
+        }
+
+        DailyPlan saved =
+                readSavedPlan(context);
+
+        // INVALID CLOCK:
+        // Do not perform progression settlement,
+        // schedule activation or plan replacement.
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return getRestrictedPlan(
+                    context,
+                    saved
+            );
+        }
+
+        // PRESERVE THE CURRENT LOCKED PLAN
+
+        if (saved != null) {
+
+            if (saved.isCurrentCycle(context)) {
+
+                return saved;
+            }
+
+            // Recover progression if FitX closed
+            // after rewarding XP but before
+            // saving exercise progression.
+
+            settlePlan(context, saved);
+        }
+
+        long level =
+                getCurrentLevel(context);
+
+        boolean maintenance =
+                level >= MAINTENANCE_LEVEL;
+
+        String cycleKey =
+                QuestCycleManager.getCurrentCycleKey(
+                        context,
+                        maintenance
+                );
+
+        return generatePlan(
+                context,
+                cycleKey,
+                level,
+                maintenance
+        );
+    }
+
+    // =====================================
     // START AND LOCK DAILY PLAN
     // =====================================
 
     public static synchronized DailyPlan startDailyPlan(
             Context context) {
 
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
+
+            throw new IllegalStateException(
+                    "Workout account unavailable"
+            );
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            throw new IllegalStateException(
+                    TimeSecurityManager.getStatusMessage(
+                            context
+                    )
+            );
+        }
+
         DailyPlan plan =
                 getDailyPlan(context);
 
-        if (!plan.canStart() ||
+        if (!plan.canStart()
 
-                DailyQuestProgress.isCompletedToday(
+                || !plan.isCurrentCycle(context)) {
+
+            return plan;
+        }
+
+        // PREVENT REOPENING COMPLETED
+        // OR PREVIOUSLY PASSED QUEST CYCLES
+
+        String lastCompleted =
+                DailyQuestProgress.getLastCompletedCycleKey(
                         context
-                )) {
+                );
+
+        if (!lastCompleted.isEmpty()
+
+                && plan.dateKey.compareTo(
+                lastCompleted
+        ) <= 0) {
+
+            return plan;
+        }
+
+        if (DailyQuestProgress.isCompletedOn(
+                context,
+                calendarForDate(plan.dateKey)
+        )) {
 
             return plan;
         }
@@ -1638,5 +1956,12 @@ public final class WorkoutPlanManager {
         }
 
         return plan;
+    }
+
+    // =====================================
+    // ACCOUNT DELETION STORAGE BARRIER
+    // =====================================
+
+    public static synchronized void awaitStorageIdle() {
     }
 }

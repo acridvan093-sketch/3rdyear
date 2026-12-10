@@ -95,7 +95,8 @@ public final class FitXNotificationStore {
             String title,
             String message) {
 
-        if (!UserStorage.hasAuthenticatedUser()) {
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
 
             return;
         }
@@ -118,9 +119,10 @@ public final class FitXNotificationStore {
             String title,
             String message) {
 
-        if (!UserStorage.hasAuthenticatedUser()
-                || !userUid.equals(
-                UserStorage.getCurrentUserId())) {
+        if (!AccountDeletionState.isAccountActive(
+                context,
+                userUid
+        )) {
 
             return;
         }
@@ -317,11 +319,11 @@ public final class FitXNotificationStore {
     public static synchronized void markAllRead(
             Context context) {
 
-        if (!UserStorage.hasAuthenticatedUser()) {
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
 
             return;
         }
-
         SharedPreferences preferences =
                 prefs(context);
 
@@ -372,8 +374,8 @@ public final class FitXNotificationStore {
 
     public static synchronized void clearHistory(
             Context context) {
-
-        if (!UserStorage.hasAuthenticatedUser()) {
+        if (!AccountDeletionState
+                .isCurrentAccountActive(context)) {
 
             return;
         }

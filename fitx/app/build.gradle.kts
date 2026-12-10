@@ -104,16 +104,21 @@ dependencies {
     // FIREBASE
     // =====================================
 
+// =====================================
+// FIREBASE
+// =====================================
+
+
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.firestore)
 
-    // Firebase Authentication
-
+// Authentication
     implementation(libs.firebase.auth)
 
-    // Cloud Firestore
-
+// Cloud Firestore
     implementation(libs.firebase.firestore)
+
+// App Check
+    implementation(libs.firebase.appcheck.playintegrity)
     // =====================================
     // GOOGLE SIGN-IN
     // =====================================
@@ -125,6 +130,9 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     //SPLASH SCREEN
     implementation(libs.androidx.core.splashscreen)
+    // OPEN SOURCE LICENSES
+
+    implementation("com.google.android.gms:play-services-oss-licenses:17.2.2")
 
     // =====================================
     // TESTING

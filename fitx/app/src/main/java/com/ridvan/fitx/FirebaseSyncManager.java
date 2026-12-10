@@ -12,6 +12,11 @@ import androidx.annotation.NonNull;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.concurrent.TimeUnit;
 
 public final class FirebaseSyncManager {
 
@@ -26,6 +31,7 @@ public final class FirebaseSyncManager {
             networkCallback;
 
     private static boolean initialized = false;
+    private static boolean checkingAccountStatus = false;
 
     private static final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -140,9 +146,16 @@ public final class FirebaseSyncManager {
     // SYNCHRONIZE CURRENT ACCOUNT
     // =====================================
 
+// =====================================
+// SYNCHRONIZE CURRENT ACCOUNT
+// =====================================
+
     private static void synchronize() {
 
-        if (appContext == null) {
+        Context app = appContext;
+
+        if (app == null || checkingAccountStatus) {
+
             return;
         }
 
@@ -151,38 +164,87 @@ public final class FirebaseSyncManager {
                         .getCurrentUser();
 
         if (user == null || !user.isEmailVerified()) {
+
             return;
         }
 
-        if (!OnboardingPreferences.isCompleted(
-                appContext
-        )) {
+        final String uid = user.getUid();
+
+        if (AccountDeletionState.isDeleting(app, uid)) {
+
             return;
         }
 
-        Log.d(
-                TAG,
-                "Checking pending synchronization"
-        );
+        if (!OnboardingPreferences.isCompleted(app)) {
 
-        // PUBLIC PROFILE
+            return;
+        }
 
-        // PUBLIC PROFILE
+        if (!NetworkUtils.hasInternet(app)) {
 
-        FirebaseProfileManager.syncProfile(
-                appContext
-        );
+            return;
+        }
 
-// WEEKLY LEADERBOARD
+        checkingAccountStatus = true;
 
-        FirebaseLeaderboardManager.syncLeaderboard(
-                appContext
-        );
+        AccountDeletionManager
+                .checkServerDeletionState(app, uid)
 
-        // WEEKLY LEADERBOARD
-        // Will be connected in the next phase.
+                .addOnCompleteListener(task -> {
+
+                    checkingAccountStatus = false;
+
+                    FirebaseUser currentUser =
+                            FirebaseAuth.getInstance()
+                                    .getCurrentUser();
+
+                    if (appContext == null
+                            || currentUser == null
+                            || !uid.equals(
+                            currentUser.getUid()
+                    )) {
+
+                        return;
+                    }
+
+                    if (!task.isSuccessful()) {
+
+                        Log.w(
+                                TAG,
+                                "Unable to verify account status",
+                                task.getException()
+                        );
+
+                        return;
+                    }
+
+                    if (Boolean.TRUE.equals(
+                            task.getResult()
+                    ) || AccountDeletionState.isDeleting(
+                            app,
+                            uid
+                    )) {
+
+                        DailyReminderScheduler
+                                .onUserLogout(app);
+
+                        ActivityCaloriesManager
+                                .resetForAccountChange();
+
+                        shutdown();
+
+                        return;
+                    }
+
+                    // ACCOUNT VERIFIED AS ACTIVE
+
+                    FirebaseProfileManager
+                            .syncProfile(app);
+
+                    FirebaseLeaderboardManager
+                            .syncLeaderboard(app);
+                });
     }
-
     // =====================================
     // RELEASE NETWORK MONITOR
     // =====================================
@@ -219,5 +281,116 @@ public final class FirebaseSyncManager {
         connectivityManager = null;
 
         appContext = null;
+    }
+    // =====================================
+// PAUSE AND DRAIN SYNC BEFORE DELETION
+// =====================================
+
+    static Task<Void> prepareForAccountDeletion(
+            Context context,
+            String uid) {
+
+        Context app = context.getApplicationContext();
+
+        // REQUIRE MAIN THREAD
+
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+
+            return Tasks.forException(
+                    new IllegalStateException(
+                            "Deletion preparation must run on the main thread"
+                    )
+            );
+        }
+
+        // VERIFY ACCOUNT OWNERSHIP
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user == null
+                || !user.isEmailVerified()
+                || uid == null
+                || !uid.equals(user.getUid())) {
+
+            return Tasks.forException(
+                    new IllegalStateException(
+                            "Invalid account for deletion"
+                    )
+            );
+        }
+
+        // PERSIST DELETION STATE
+
+        if (!AccountDeletionState.beginDeletion(app, uid)) {
+
+            return Tasks.forException(
+                    new IllegalStateException(
+                            "Unable to save account deletion state"
+                    )
+            );
+        }
+
+        // STOP AUTOMATIC SYNCHRONIZATION
+
+        shutdown();
+
+        // WAIT FOR ACTIVE SYNC METHODS TO FINISH
+        // SUBMITTING ANY ALREADY-STARTED WRITES
+
+        synchronized (FirebaseProfileManager.class) {
+            // Synchronization barrier.
+        }
+
+        synchronized (FirebaseLeaderboardManager.class) {
+            // Synchronization barrier.
+        }
+
+        // WAIT FOR EXISTING FIRESTORE WRITES
+        return Tasks.withTimeout(
+
+                        FirebaseFirestore.getInstance()
+                                .waitForPendingWrites(),
+
+                        30L,
+
+                        TimeUnit.SECONDS
+                )
+
+                .continueWithTask(task -> {
+
+                    if (!task.isSuccessful()) {
+
+                        Exception error = task.getException();
+
+                        return Tasks.<Void>forException(
+                                error != null
+                                        ? error
+                                        : new IllegalStateException(
+                                        "Pending synchronization failed"
+                                )
+                        );
+                    }
+
+                    FirebaseUser currentUser =
+                            FirebaseAuth.getInstance()
+                                    .getCurrentUser();
+
+                    if (currentUser == null
+                            || !uid.equals(currentUser.getUid())
+                            || !AccountDeletionState.isDeleting(
+                            app,
+                            uid
+                    )) {
+
+                        return Tasks.<Void>forException(
+                                new IllegalStateException(
+                                        "Account changed during deletion preparation"
+                                )
+                        );
+                    }
+
+                    return Tasks.<Void>forResult(null);
+                });
     }
 }

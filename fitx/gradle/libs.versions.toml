@@ -17,6 +17,7 @@ firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 
 splashscreen = "1.0.1"
+ossLicenses = "17.2.2"
 
 
 [libraries]
@@ -58,6 +59,8 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
+# Firebase App Check
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
 
 
 

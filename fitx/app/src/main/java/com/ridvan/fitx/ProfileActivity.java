@@ -92,6 +92,8 @@ public class ProfileActivity extends AppCompatActivity {
 
     private static final String STATE_PROFILE_UID =
             "profile_user_uid";
+    private static final Object PHOTO_STORAGE_LOCK =
+            new Object();
 
 
     // GALLERY PHOTO PICKER
@@ -674,8 +676,31 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void openCamera() {
 
-        File cameraDirectory =
-                new File(getCacheDir(), "profile_camera");
+        if (!isCurrentProfileUser()) {
+
+            return;
+        }
+
+        File cameraDirectory;
+
+        try {
+
+            cameraDirectory =
+                    UserStorage.getUserCameraDirectory(
+                            this,
+                            profileUserUid
+                    );
+
+        } catch (IllegalStateException exception) {
+
+            Toast.makeText(
+                    this,
+                    "Could not prepare camera storage",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
 
         if (!cameraDirectory.exists()
                 && !cameraDirectory.mkdirs()) {
@@ -764,14 +789,13 @@ public class ProfileActivity extends AppCompatActivity {
                 || !isCurrentProfileUser()) {
 
             if (cameraTemporaryFile != null) {
-
                 cameraTemporaryFile.delete();
             }
 
             return;
         }
 
-        // Capture the owner before starting the thread.
+        // Capture the original account owner.
 
         final String ownerUid = profileUserUid;
 
@@ -783,116 +807,144 @@ public class ProfileActivity extends AppCompatActivity {
 
             File temporaryPhoto = null;
 
-            try {
-
-                // Create temporary storage inside
-                // this account's private directory.
-
-                temporaryPhoto = File.createTempFile(
-                        "fitx_profile_pending_",
-                        ".jpg",
-                        UserStorage.getUserDirectory(
-                                this,
-                                ownerUid
-                        )
-                );
-
-                Bitmap bitmap = decodePhoto(sourceUri);
+            synchronized (PHOTO_STORAGE_LOCK) {
 
                 try {
 
-                    try (FileOutputStream output =
-                                 new FileOutputStream(
-                                         temporaryPhoto
-                                 )) {
+                    // VERIFY ACCOUNT BEFORE PROCESSING
 
-                        boolean compressed = bitmap.compress(
-                                Bitmap.CompressFormat.JPEG,
-                                88,
-                                output
+                    if (!AccountDeletionState.isAccountActive(
+                            this,
+                            ownerUid
+                    )) {
+
+                        throw new IOException(
+                                "Account is no longer active"
                         );
+                    }
 
-                        if (!compressed) {
+                    // CREATE ACCOUNT-SPECIFIC TEMPORARY FILE
 
-                            throw new IOException(
-                                    "Image compression failed"
+                    temporaryPhoto = File.createTempFile(
+                            "fitx_profile_pending_",
+                            ".jpg",
+                            UserStorage.getUserDirectory(
+                                    this,
+                                    ownerUid
+                            )
+                    );
+
+                    Bitmap bitmap = decodePhoto(sourceUri);
+
+                    try {
+
+                        try (FileOutputStream output =
+                                     new FileOutputStream(
+                                             temporaryPhoto
+                                     )) {
+
+                            boolean compressed = bitmap.compress(
+                                    Bitmap.CompressFormat.JPEG,
+                                    88,
+                                    output
                             );
+
+                            if (!compressed) {
+
+                                throw new IOException(
+                                        "Image compression failed"
+                                );
+                            }
+                        }
+
+                    } finally {
+
+                        bitmap.recycle();
+                    }
+
+                    // RECHECK ACCOUNT BEFORE SAVING
+
+                    if (!AccountDeletionState.isAccountActive(
+                            this,
+                            ownerUid
+                    )) {
+
+                        throw new IOException(
+                                "Profile photo save cancelled"
+                        );
+                    }
+
+                    // SAVE TO ORIGINAL OWNER'S DIRECTORY
+
+                    File destination =
+                            UserStorage.getUserFile(
+                                    this,
+                                    PHOTO_FILENAME,
+                                    ownerUid
+                            );
+
+                    if (!temporaryPhoto.renameTo(destination)) {
+
+                        try (
+                                InputStream input =
+                                        new FileInputStream(
+                                                temporaryPhoto
+                                        );
+
+                                OutputStream output =
+                                        new FileOutputStream(
+                                                destination
+                                        )
+                        ) {
+
+                            byte[] buffer = new byte[8192];
+
+                            int count;
+
+                            while ((count = input.read(buffer))
+                                    != -1) {
+
+                                output.write(
+                                        buffer,
+                                        0,
+                                        count
+                                );
+                            }
                         }
                     }
+
+                    saved = true;
+
+                } catch (Exception exception) {
+
+                    Log.e(
+                            "FitXProfile",
+                            "Unable to save profile picture",
+                            exception
+                    );
 
                 } finally {
 
-                    bitmap.recycle();
-                }
+                    // CLEAN UP TEMPORARY FILES
 
-                // Always save to the original owner's
-                // directory, even if the session changes.
+                    if (temporaryPhoto != null) {
+                        temporaryPhoto.delete();
+                    }
 
-                File destination =
-                        UserStorage.getUserFile(
-                                this,
-                                PHOTO_FILENAME,
-                                ownerUid
-                        );
-
-                if (!temporaryPhoto.renameTo(destination)) {
-
-                    try (
-                            InputStream input =
-                                    new FileInputStream(
-                                            temporaryPhoto
-                                    );
-
-                            OutputStream output =
-                                    new FileOutputStream(
-                                            destination
-                                    )
-                    ) {
-
-                        byte[] buffer = new byte[8192];
-
-                        int count;
-
-                        while ((count = input.read(buffer))
-                                != -1) {
-
-                            output.write(
-                                    buffer,
-                                    0,
-                                    count
-                            );
-                        }
+                    if (cameraTemporaryFile != null) {
+                        cameraTemporaryFile.delete();
                     }
                 }
 
-                saved = true;
+            } // END PHOTO_STORAGE_LOCK
 
-            } catch (Exception exception) {
-
-                Log.e(
-                        "FitXProfile",
-                        "Unable to save profile picture",
-                        exception
-                );
-
-            } finally {
-
-                if (temporaryPhoto != null) {
-
-                    temporaryPhoto.delete();
-                }
-
-                if (cameraTemporaryFile != null) {
-
-                    cameraTemporaryFile.delete();
-                }
-            }
-
-            boolean photoSaved = saved;
+            final boolean photoSaved = saved;
 
             runOnUiThread(() -> {
 
                 savingPhoto = false;
+
+                // VERIFY ACCOUNT BEFORE UPDATING UI
 
                 if (isFinishing()
                         || isDestroyed()
@@ -930,13 +982,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private boolean isCurrentProfileUser() {
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        return user != null
-                && user.isEmailVerified()
-                && profileUserUid != null
-                && profileUserUid.equals(user.getUid());
+        return AccountDeletionState.isAccountActive(
+                this,
+                profileUserUid
+        );
     }
     // DECODE AND RESIZE PRIVATE PHOTO
 
@@ -1419,5 +1468,16 @@ public class ProfileActivity extends AppCompatActivity {
                     return insets;
                 }
         );
+    }
+    // =====================================
+// WAIT FOR PENDING PHOTO PROCESSING
+// =====================================
+
+    static void awaitPhotoStorageIdle() {
+
+        synchronized (PHOTO_STORAGE_LOCK) {
+            // Wait for existing photo processing
+            // and temporary file cleanup to finish.
+        }
     }
 }

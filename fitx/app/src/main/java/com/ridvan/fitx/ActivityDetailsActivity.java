@@ -23,7 +23,10 @@ import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import android.content.res.ColorStateList;
+import android.widget.Toast;
 
+import androidx.appcompat.widget.SwitchCompat;
 public class ActivityDetailsActivity extends AppCompatActivity {
 
     private static final int ACTIVITY_PERMISSION_REQUEST = 220;
@@ -47,7 +50,15 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     private View permissionPanel;
 
     private boolean showingCalories = false;
+    private final Runnable activityUpdateListener =
+            this::onActivityDataChanged;
 
+    private boolean observingActivity = false;
+    private SwitchCompat backgroundTrackingSwitch;
+
+    private TextView backgroundTrackingStatus;
+
+    private boolean updatingTrackingSwitch = false;
     // =====================================
     // INITIALIZATION
     // =====================================
@@ -96,8 +107,22 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         enableTrackingButton =
                 findViewById(R.id.activityEnableTracking);
 
+        // BACKGROUND TRACKING CONTROLS
+
+        backgroundTrackingSwitch =
+                findViewById(R.id.backgroundTrackingSwitch);
+
+        backgroundTrackingStatus =
+                findViewById(R.id.backgroundTrackingStatus);
+
+        setupBackgroundTrackingControls();
+
+        // BACK BUTTON
+
         findViewById(R.id.activityDetailsBack)
                 .setOnClickListener(view -> finish());
+
+        // STEPS TAB
 
         stepsTab.setOnClickListener(view -> {
 
@@ -106,6 +131,8 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             refreshScreen();
         });
 
+        // CALORIES TAB
+
         caloriesTab.setOnClickListener(view -> {
 
             showingCalories = true;
@@ -113,9 +140,13 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             refreshScreen();
         });
 
+        // ACTIVITY PERMISSION BUTTON
+
         enableTrackingButton.setOnClickListener(
                 view -> requestActivityPermission()
         );
+
+        // WINDOW INSETS
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.activityDetailsRoot),
@@ -148,24 +179,64 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
         super.onResume();
 
-        stepTracker.start(this::refreshScreen);
+        if (!stepTracker.isCurrentTrackerUser()) {
+
+            finish();
+
+            return;
+        }
+
+        observingActivity = true;
+
+        StepTrackingManager.addActivityListener(
+                activityUpdateListener
+        );
+
+        StepTrackingManager.start(this);
 
         refreshScreen();
     }
-
     @Override
     protected void onPause() {
 
-        stepTracker.stop();
+        observingActivity = false;
+
+        StepTrackingManager.removeActivityListener(
+                activityUpdateListener
+        );
 
         super.onPause();
     }
-
     // =====================================
     // REFRESH SCREEN
     // =====================================
+    // =====================================
+// HANDLE BACKGROUND ACTIVITY UPDATES
+// =====================================
+
+    private void onActivityDataChanged() {
+
+        if (!observingActivity
+                || isFinishing()
+                || isDestroyed()
+                || !stepTracker.isCurrentTrackerUser()) {
+
+            return;
+        }
+
+        updateWeeklyGraph();
+
+        updateStatus();
+
+        refreshBackgroundTrackingControls();
+    }
 
     private void refreshScreen() {
+
+        if (!stepTracker.isCurrentTrackerUser()) {
+
+            return;
+        }
 
         updatePermissionPanel();
 
@@ -174,6 +245,8 @@ public class ActivityDetailsActivity extends AppCompatActivity {
         updateWeeklyGraph();
 
         updateStatus();
+
+        refreshBackgroundTrackingControls();
     }
 
     // =====================================
@@ -435,6 +508,13 @@ public class ActivityDetailsActivity extends AppCompatActivity {
                     "Step tracking is disabled until you allow " +
                             "Physical Activity permission."
             );
+        } else if (!StepTrackingManager
+                .isTrackingEnabled(this)) {
+
+            statusText.setText(
+                    "Background step tracking is paused. "
+                            + "Your recorded activity remains available."
+            );
 
         } else if (!stepTracker.hasTodaySample()) {
 
@@ -488,28 +568,41 @@ public class ActivityDetailsActivity extends AppCompatActivity {
     // =====================================
     // REQUEST PERMISSION
     // =====================================
+// =====================================
+// REQUEST ACTIVITY RECOGNITION PERMISSION
+// =====================================
 
     private void requestActivityPermission() {
 
-        if (!stepTracker.hasSensor()) {
+        if (!stepTracker.isCurrentTrackerUser()
+                || !stepTracker.hasSensor()) {
+
             return;
         }
 
         if (Build.VERSION.SDK_INT >=
-                Build.VERSION_CODES.Q &&
-                !stepTracker.hasPermission()) {
+                Build.VERSION_CODES.Q
+
+                && !stepTracker.hasPermission()) {
 
             ActivityCompat.requestPermissions(
+
                     this,
+
                     new String[]{
+
                             Manifest.permission.ACTIVITY_RECOGNITION
                     },
+
                     ACTIVITY_PERMISSION_REQUEST
             );
 
         } else {
 
-            stepTracker.start(this::refreshScreen);
+            StepTrackingManager.setTrackingEnabled(
+                    this,
+                    true
+            );
 
             refreshScreen();
         }
@@ -522,21 +615,205 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             @NonNull int[] grantResults) {
 
         super.onRequestPermissionsResult(
+
                 requestCode,
+
                 permissions,
+
                 grantResults
         );
 
         if (requestCode == ACTIVITY_PERMISSION_REQUEST) {
 
-            if (grantResults.length > 0 &&
-                    grantResults[0] ==
-                            PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.length > 0
 
-                stepTracker.start(this::refreshScreen);
+                    && grantResults[0] ==
+                    PackageManager.PERMISSION_GRANTED) {
+
+                if (stepTracker.isCurrentTrackerUser()) {
+
+                    StepTrackingManager.setTrackingEnabled(
+                            this,
+                            true
+                    );                }
             }
 
             refreshScreen();
+        }
+    }
+    @Override
+    protected void onDestroy() {
+
+        observingActivity = false;
+
+        StepTrackingManager.removeActivityListener(
+                activityUpdateListener
+        );
+
+        super.onDestroy();
+    }
+    // =====================================
+// SETUP BACKGROUND TRACKING CONTROLS
+// =====================================
+
+    private void setupBackgroundTrackingControls() {
+
+        int[][] states = new int[][]{
+
+                new int[]{android.R.attr.state_checked},
+
+                new int[]{}
+        };
+
+        int[] thumbColors = new int[]{
+
+                Color.parseColor("#141618"),
+
+                Color.parseColor("#D4D4D4")
+        };
+
+        int[] trackColors = new int[]{
+
+                Color.parseColor("#53ED8D"),
+
+                Color.parseColor("#55595B")
+        };
+
+        backgroundTrackingSwitch.setThumbTintList(
+
+                new ColorStateList(
+                        states,
+                        thumbColors
+                )
+        );
+
+        backgroundTrackingSwitch.setTrackTintList(
+
+                new ColorStateList(
+                        states,
+                        trackColors
+                )
+        );
+
+        backgroundTrackingSwitch
+                .setOnCheckedChangeListener(
+                        (buttonView, isChecked) -> {
+
+                            if (updatingTrackingSwitch
+                                    || !stepTracker.isCurrentTrackerUser()) {
+
+                                return;
+                            }
+
+                            if (isChecked && !stepTracker.hasPermission()) {
+
+                                refreshBackgroundTrackingControls();
+
+                                requestActivityPermission();
+
+                                return;
+                            }
+
+                            boolean saved =
+                                    StepTrackingManager.setTrackingEnabled(
+                                            this,
+                                            isChecked
+                                    );
+
+                            if (!saved) {
+
+                                Toast.makeText(
+                                        this,
+                                        "Unable to update tracking preference",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+
+                            refreshScreen();
+                        });
+
+        refreshBackgroundTrackingControls();
+    }
+    // =====================================
+// REFRESH BACKGROUND TRACKING CONTROLS
+// =====================================
+
+    private void refreshBackgroundTrackingControls() {
+
+        if (backgroundTrackingSwitch == null
+                || backgroundTrackingStatus == null) {
+
+            return;
+        }
+
+        boolean hasSensor =
+                stepTracker.hasSensor();
+
+        boolean hasPermission =
+                stepTracker.hasPermission();
+
+        boolean trackingEnabled =
+                StepTrackingManager.isTrackingEnabled(this);
+
+        updatingTrackingSwitch = true;
+
+        try {
+
+            backgroundTrackingSwitch.setEnabled(
+                    hasSensor
+                            && stepTracker.isCurrentTrackerUser()
+            );
+
+            backgroundTrackingSwitch.setChecked(
+                    hasSensor
+                            && hasPermission
+                            && trackingEnabled
+            );
+
+        } finally {
+
+            updatingTrackingSwitch = false;
+        }
+
+        if (!hasSensor) {
+
+            backgroundTrackingStatus.setText(
+                    "Step tracking unavailable on this device"
+            );
+
+            backgroundTrackingStatus.setTextColor(
+                    Color.parseColor("#A3A3A3")
+            );
+
+        } else if (!hasPermission) {
+
+            backgroundTrackingStatus.setText(
+                    "Physical Activity permission required"
+            );
+
+            backgroundTrackingStatus.setTextColor(
+                    Color.parseColor("#A3A3A3")
+            );
+
+        } else if (trackingEnabled) {
+
+            backgroundTrackingStatus.setText(
+                    "Background tracking enabled"
+            );
+
+            backgroundTrackingStatus.setTextColor(
+                    Color.parseColor("#53ED8D")
+            );
+
+        } else {
+
+            backgroundTrackingStatus.setText(
+                    "Background tracking paused"
+            );
+
+            backgroundTrackingStatus.setTextColor(
+                    Color.parseColor("#A3A3A3")
+            );
         }
     }
 }

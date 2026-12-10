@@ -2,6 +2,7 @@
 
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/activityDetailsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -21,7 +22,9 @@
             android:paddingTop="16dp"
             android:paddingBottom="36dp">
 
-            <!-- HEADER -->
+            <!-- =====================================
+                 HEADER
+                 ===================================== -->
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -61,13 +64,84 @@
                 android:textSize="14sp"
                 android:lineSpacingExtra="3dp" />
 
-            <!-- PERMISSION / SENSOR NOTICE -->
+            <!-- =====================================
+                 BACKGROUND STEP TRACKING
+                 ===================================== -->
+
+            <LinearLayout
+                android:id="@+id/backgroundTrackingCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_fitx_glass_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Background Tracking"
+                            android:textColor="@color/fitx_text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Track your daily steps even when FitX is not open."
+                            android:textColor="@color/fitx_text_secondary"
+                            android:textSize="12sp"
+                            android:lineSpacingExtra="2dp" />
+
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/backgroundTrackingSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="14dp"
+                        android:checked="false"
+                        android:contentDescription="Background step tracking"
+                        android:saveEnabled="false"
+                        app:showText="false" />
+
+                </LinearLayout>
+
+                <!-- TRACKING STATUS -->
+
+                <TextView
+                    android:id="@+id/backgroundTrackingStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Checking tracking status..."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <!-- =====================================
+                 PERMISSION / SENSOR NOTICE
+                 ===================================== -->
 
             <LinearLayout
                 android:id="@+id/activityPermissionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_fitx_glass_card"
                 android:orientation="vertical"
                 android:padding="18dp"
@@ -93,7 +167,7 @@
                 <TextView
                     android:id="@+id/activityEnableTracking"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_fitx_glass_tile"
                     android:backgroundTint="@color/fitx_green"
@@ -107,12 +181,14 @@
 
             </LinearLayout>
 
-            <!-- WEEKLY PERFORMANCE CARD -->
+            <!-- =====================================
+                 WEEKLY PERFORMANCE CARD
+                 ===================================== -->
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="18dp"
                 android:background="@drawable/bg_fitx_glass_card"
                 android:orientation="vertical"
                 android:padding="18dp">
@@ -137,7 +213,7 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="22dp"
                     android:orientation="horizontal">
 
@@ -238,7 +314,9 @@
 
             </LinearLayout>
 
-            <!-- DATA STATUS -->
+            <!-- =====================================
+                 DATA STATUS
+                 ===================================== -->
 
             <TextView
                 android:id="@+id/activityDetailsStatus"

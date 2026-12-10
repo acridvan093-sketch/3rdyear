@@ -64,6 +64,7 @@ public class AuthActivity extends AppCompatActivity {
     private boolean passwordVisible = false;
     private boolean isLoading = false;
     private boolean navigating = false;
+    private boolean checkingDeletionState = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -117,10 +118,27 @@ public class AuthActivity extends AppCompatActivity {
     // PERSISTENT LOGIN
     // =====================================
 
+    // =====================================
+// PERSISTENT LOGIN AND DELETION RECOVERY
+// =====================================
+
     @Override
     protected void onStart() {
 
         super.onStart();
+
+        if (navigating || checkingDeletionState) {
+
+            return;
+        }
+
+        if (AccountDeletionManager
+                .needsLocalRecovery(this)) {
+
+            openDeletionRecovery();
+
+            return;
+        }
 
         if (firebaseAuth.getCurrentUser() != null) {
 
@@ -616,52 +634,152 @@ public class AuthActivity extends AppCompatActivity {
     // =====================================
 // AUTHENTICATED USER ROUTING
 // =====================================
+// =====================================
+// AUTHENTICATED USER ROUTING
+// =====================================
 
     private void openHome() {
 
-        if (navigating) {
+        if (navigating
+                || checkingDeletionState
+                || isFinishing()
+                || isDestroyed()) {
+
             return;
         }
 
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        // CHECK PENDING LOCAL CLEANUP
+
+        if (AccountDeletionManager
+                .needsLocalRecovery(this)) {
+
+            openDeletionRecovery();
+
+            return;
+        }
+
+        FirebaseUser user =
+                firebaseAuth.getCurrentUser();
 
         if (user == null) {
+
             return;
         }
 
-        navigating = true;
+        final String uid = user.getUid();
 
-        Intent intent;
+        // CHECK LOCAL ACCOUNT DELETION STATE
 
-        if (user.isEmailVerified()) {
+        if (AccountDeletionState.isDeleting(
+                this,
+                uid
+        )) {
 
-            // Verified account:
-            // Continue directly to FitX.
+            openDeletionRecovery();
 
-            intent = new Intent(
-                    AuthActivity.this,
+            return;
+        }
+
+        // REQUIRE EMAIL VERIFICATION
+
+        if (!user.isEmailVerified()) {
+
+            navigateToAccountScreen(
+                    VerifyEmailActivity.class
+            );
+
+            return;
+        }
+
+        // PRESERVE OFFLINE-FIRST FUNCTIONALITY
+
+        if (!NetworkUtils.hasInternet(this)) {
+
+            navigateToAccountScreen(
                     MainActivity.class
             );
 
-        } else {
-
-            // Unverified account:
-            // Complete email verification first.
-
-            intent = new Intent(
-                    AuthActivity.this,
-                    VerifyEmailActivity.class
-            );
+            return;
         }
 
-        intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
+        // CHECK SERVER-SIDE DELETION STATE
 
-        startActivity(intent);
+        checkingDeletionState = true;
 
-        finish();
+        setLoading(true);
+
+        AccountDeletionManager
+                .checkServerDeletionState(this, uid)
+
+                .addOnCompleteListener(task -> {
+
+                    checkingDeletionState = false;
+
+                    if (isFinishing() || isDestroyed()) {
+
+                        return;
+                    }
+
+                    setLoading(false);
+
+                    FirebaseUser currentUser =
+                            firebaseAuth.getCurrentUser();
+
+                    if (currentUser == null
+                            || !uid.equals(
+                            currentUser.getUid()
+                    )) {
+
+                        return;
+                    }
+
+                    // CHECK WHETHER DELETION IS PENDING
+
+                    if (AccountDeletionState.isDeleting(
+                            this,
+                            uid
+                    )) {
+
+                        openDeletionRecovery();
+
+                        return;
+                    }
+
+                    if (task.isSuccessful()) {
+
+                        if (Boolean.TRUE.equals(
+                                task.getResult()
+                        )) {
+
+                            openDeletionRecovery();
+
+                            return;
+                        }
+
+                        navigateToAccountScreen(
+                                MainActivity.class
+                        );
+
+                    } else {
+
+                        // Preserve access if the connection
+                        // was lost during the server check.
+
+                        if (!NetworkUtils.hasInternet(this)) {
+
+                            navigateToAccountScreen(
+                                    MainActivity.class
+                            );
+
+                            return;
+                        }
+
+                        showMessage(
+                                "Unable to verify account status. "
+                                        + "Please reopen FitX and retry."
+                        );
+                    }
+                });
     }
 
 
@@ -692,5 +810,47 @@ public class AuthActivity extends AppCompatActivity {
         }
 
         super.onDestroy();
+    }
+    // =====================================
+// OPEN ACCOUNT DELETION RECOVERY
+// =====================================
+
+    private void openDeletionRecovery() {
+
+        navigateToAccountScreen(
+                AccountDeletionRecoveryActivity.class
+        );
+    }
+
+
+// =====================================
+// CENTRALIZED ACCOUNT NAVIGATION
+// =====================================
+
+    private void navigateToAccountScreen(
+            Class<?> destination) {
+
+        if (navigating
+                || isFinishing()
+                || isDestroyed()) {
+
+            return;
+        }
+
+        navigating = true;
+
+        Intent intent = new Intent(
+                this,
+                destination
+        );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        finish();
     }
 }

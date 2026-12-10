@@ -1,13 +1,12 @@
 package com.ridvan.fitx;
 
 import android.content.Context;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-
+import android.os.SystemClock;
 
 public final class WorkoutSessionManager {
 
     private final Context context;
+
     private final String sessionUserUid;
 
     private final WorkoutPlanManager.DailyPlan plan;
@@ -15,47 +14,78 @@ public final class WorkoutSessionManager {
     private final WorkoutPlanManager.ExercisePlan[]
             exercises;
 
-    // Workout position.
+    // WORKOUT POSITION
 
     private int exerciseIndex = 0;
-    private int setIndex = 0;
 
-    // Current set or exercise progress.
+    private int setIndex = 0;
 
     private int progress = 0;
 
-    // Last cumulative value received from detector.
-
     private int lastDetectorCount = 0;
-
-    // Session-only totals:
-    // Squats, push-ups and plank seconds.
 
     private final int[] sessionProgress =
             new int[3];
 
     private boolean finished = false;
 
-    // =====================================
+    // SESSION TIMING
+
+    private final long sessionStartTimeMillis;
+
+    private final long sessionStartElapsedMillis;
+
+    private final boolean startedWithinWorkoutWindow;
+
+    private static final long MAX_CLOCK_DIFFERENCE =
+            TimeSecurityManager.MAX_CLOCK_DIFFERENCE;
+
+    private volatile boolean clockManipulationDetected =
+            false;
+
     // CONSTRUCTOR
-    // =====================================
 
     public WorkoutSessionManager(
             Context context,
             WorkoutPlanManager.DailyPlan plan) {
-        sessionUserUid = UserStorage.getCurrentUserId();
 
-        if (plan == null ||
-                !plan.canStart() ||
-                !plan.isToday()) {
+        this.context =
+                context.getApplicationContext();
+
+        this.sessionUserUid =
+                UserStorage.getCurrentUserId();
+
+        if (!isCurrentSessionUser()) {
+
+            throw new IllegalStateException(
+                    "No active verified workout account"
+            );
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                this.context
+        )) {
+
+            throw new IllegalStateException(
+                    TimeSecurityManager.getStatusMessage(
+                            this.context
+                    )
+            );
+        }
+
+        if (plan == null
+
+                || !plan.canStart()
+
+                || !plan.isCurrentCycle(this.context)) {
 
             throw new IllegalArgumentException(
-                    "Invalid workout plan"
+                    "Invalid or expired workout plan"
             );
         }
 
         if (!WorkoutPlanManager.isActivePlan(
-                context,
+                this.context,
                 plan
         )) {
 
@@ -65,42 +95,146 @@ public final class WorkoutSessionManager {
         }
 
         if (DailyQuestProgress.isCompletedToday(
-                context
+                this.context
         )) {
 
             throw new IllegalStateException(
-                    "Today's Daily Quest is complete"
+                    "Current Daily Quest is complete"
             );
         }
-
-        this.context =
-                context.getApplicationContext();
 
         this.plan = plan;
 
         this.exercises =
                 plan.getExercises();
 
+        this.sessionStartTimeMillis =
+                System.currentTimeMillis();
+
+        this.sessionStartElapsedMillis =
+                SystemClock.elapsedRealtime();
+
+        this.startedWithinWorkoutWindow =
+
+                plan.maintenance
+
+                        || DailyGoalsPreferences
+                        .isWithinWorkoutWindow(
+                                this.context,
+                                sessionStartTimeMillis
+                        );
+
+        if (isExpired()) {
+
+            throw new IllegalStateException(
+                    getExpirationReason()
+            );
+        }
+
         skipCompletedMaintenanceExercises();
     }
+
+    // SESSION ACCOUNT VALIDATION
+
     public boolean isCurrentSessionUser() {
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        return user != null
-                && user.isEmailVerified()
-                && sessionUserUid.equals(user.getUid());
+        return AccountDeletionState.isAccountActive(
+                context,
+                sessionUserUid
+        );
     }
 
-    // =====================================
+    public String getSessionUserUid() {
+
+        return sessionUserUid;
+    }
+
     // WORKOUT INFORMATION
-    // =====================================
 
     public WorkoutPlanManager.DailyPlan getPlan() {
 
         return plan;
     }
+
+    public long getSessionStartTimeMillis() {
+
+        return sessionStartTimeMillis;
+    }
+
+    public long getSessionStartElapsedMillis() {
+
+        return sessionStartElapsedMillis;
+    }
+
+    public boolean startedWithinWorkoutWindow() {
+
+        return startedWithinWorkoutWindow;
+    }
+
+    public int getExpectedQuestXp() {
+
+        return startedWithinWorkoutWindow
+
+                ? DailyGoalsPreferences.ON_TIME_XP
+
+                : DailyGoalsPreferences.OUTSIDE_WINDOW_XP;
+    }
+
+    // MONOTONIC TIME VALIDATION
+
+    public long getSessionElapsedMillis() {
+
+        return Math.max(
+                0L,
+                SystemClock.elapsedRealtime()
+                        - sessionStartElapsedMillis
+        );
+    }
+
+    public long getExpectedCurrentTimeMillis() {
+
+        return sessionStartTimeMillis
+                + getSessionElapsedMillis();
+    }
+
+    public long getClockDifferenceMillis() {
+
+        return System.currentTimeMillis()
+                - getExpectedCurrentTimeMillis();
+    }
+
+    public boolean hasClockManipulationDetected() {
+
+        if (clockManipulationDetected) {
+
+            return true;
+        }
+
+        long currentElapsed =
+                SystemClock.elapsedRealtime();
+
+        if (currentElapsed <
+                sessionStartElapsedMillis) {
+
+            clockManipulationDetected = true;
+
+            return true;
+        }
+
+        long difference =
+                getClockDifferenceMillis();
+
+        if (difference > MAX_CLOCK_DIFFERENCE
+
+                || difference < -MAX_CLOCK_DIFFERENCE) {
+
+            clockManipulationDetected = true;
+        }
+
+        return clockManipulationDetected;
+    }
+
+    // SESSION EXPIRATION
 
     public boolean isMaintenance() {
 
@@ -109,8 +243,24 @@ public final class WorkoutSessionManager {
 
     public boolean isExpired() {
 
-        return !isCurrentSessionUser()
-                || !plan.isToday();
+        if (!isCurrentSessionUser()) {
+
+            return true;
+        }
+
+        if (hasClockManipulationDetected()) {
+
+            return true;
+        }
+
+        if (!TimeSecurityManager.canEarnRewards(
+                context
+        )) {
+
+            return true;
+        }
+
+        return !plan.isCurrentCycle(context);
     }
 
     public boolean isFinished() {
@@ -118,11 +268,14 @@ public final class WorkoutSessionManager {
         return finished;
     }
 
+    // CURRENT EXERCISE
+
     public WorkoutPlanManager.ExercisePlan
     currentExercise() {
 
-        if (finished ||
-                exerciseIndex >= exercises.length) {
+        if (finished
+
+                || exerciseIndex >= exercises.length) {
 
             return null;
         }
@@ -147,11 +300,12 @@ public final class WorkoutSessionManager {
         WorkoutPlanManager.ExercisePlan exercise =
                 currentExercise();
 
-        return exercise != null &&
+        return exercise != null
 
-                exercise.variation ==
-                        WorkoutPlanManager
-                                .Variation.KNEE_PUSHUPS;
+                && exercise.variation ==
+
+                WorkoutPlanManager
+                        .Variation.KNEE_PUSHUPS;
     }
 
     public boolean isPlank() {
@@ -161,9 +315,7 @@ public final class WorkoutSessionManager {
         );
     }
 
-    // =====================================
-    // CURRENT SET INFORMATION
-    // =====================================
+    // CURRENT SET
 
     public int getCurrentSetNumber() {
 
@@ -204,9 +356,7 @@ public final class WorkoutSessionManager {
         return exercise.getTarget(setIndex);
     }
 
-    // =====================================
     // CURRENT PROGRESS
-    // =====================================
 
     public int getCurrentProgress() {
 
@@ -214,14 +364,12 @@ public final class WorkoutSessionManager {
 
             return 0;
         }
+
         if (isMaintenance()) {
 
             return MaintenanceProgress.getProgress(
-
                     context,
-
                     plan,
-
                     getCurrentExerciseId()
             );
         }
@@ -232,18 +380,13 @@ public final class WorkoutSessionManager {
     public int getCurrentRemaining() {
 
         return Math.max(
-
                 0,
-
-                getCurrentTarget() -
-
-                        getCurrentProgress()
+                getCurrentTarget()
+                        - getCurrentProgress()
         );
     }
 
-    // =====================================
     // SESSION PROGRESS
-    // =====================================
 
     private int indexForExercise(
             String exerciseId) {
@@ -304,16 +447,16 @@ public final class WorkoutSessionManager {
         );
     }
 
-    // =====================================
     // RECEIVE DETECTOR COUNTS
-    // =====================================
 
     public int acceptDetectorCount(
             int detectorCount) {
 
-        if (finished ||
-                isExpired() ||
-                detectorCount < 0) {
+        if (finished
+
+                || isExpired()
+
+                || detectorCount < 0) {
 
             return 0;
         }
@@ -330,9 +473,7 @@ public final class WorkoutSessionManager {
                 getCurrentRemaining();
 
         int requested = Math.min(
-
                 remaining,
-
                 difference
         );
 
@@ -348,13 +489,9 @@ public final class WorkoutSessionManager {
             accepted =
                     MaintenanceProgress
                             .addVerifiedProgress(
-
                                     context,
-
                                     plan,
-
                                     getCurrentExerciseId(),
-
                                     requested
                             );
 
@@ -376,39 +513,44 @@ public final class WorkoutSessionManager {
         return accepted;
     }
 
-    // =====================================
-    // RESET DETECTOR BASELINE
-    // =====================================
-
     public void resetDetectorBaseline() {
 
         lastDetectorCount = 0;
     }
 
-    // =====================================
-    // CURRENT SET COMPLETION
-    // =====================================
+    // TARGET COMPLETION
 
     public boolean isCurrentTargetComplete() {
 
-        return !finished &&
+        return !finished
 
-                getCurrentTarget() > 0 &&
+                && !isExpired()
 
-                getCurrentProgress() >=
-                        getCurrentTarget();
+                && getCurrentTarget() > 0
+
+                && getCurrentProgress()
+                >= getCurrentTarget();
     }
 
-    // =====================================
-    // MOVE TO NEXT REGULAR SET
-    // =====================================
+    // REGULAR SET TRANSITION
 
     public boolean finishCurrentSet() {
 
-        if (finished ||
-                isExpired() ||
-                isMaintenance() ||
-                !isCurrentTargetComplete()) {
+        if (finished
+
+                || isExpired()
+
+                || isMaintenance()
+
+                || !isCurrentTargetComplete()) {
+
+            return false;
+        }
+
+        WorkoutPlanManager.ExercisePlan exercise =
+                currentExercise();
+
+        if (exercise == null) {
 
             return false;
         }
@@ -418,9 +560,6 @@ public final class WorkoutSessionManager {
         progress = 0;
 
         lastDetectorCount = 0;
-
-        WorkoutPlanManager.ExercisePlan exercise =
-                currentExercise();
 
         if (setIndex >= exercise.sets) {
 
@@ -437,21 +576,18 @@ public final class WorkoutSessionManager {
         return true;
     }
 
-    // =====================================
-    // MAINTENANCE STOP BUTTON
-    // =====================================
+    // MAINTENANCE EXERCISE TRANSITION
 
     public boolean stopCurrentExercise() {
 
-        if (finished ||
-                !isMaintenance() ||
-                isExpired()) {
+        if (finished
+
+                || !isMaintenance()
+
+                || isExpired()) {
 
             return false;
         }
-
-        // Verified progress has already been saved.
-        // Move directly to the next exercise.
 
         exerciseIndex++;
 
@@ -466,26 +602,19 @@ public final class WorkoutSessionManager {
         return true;
     }
 
-    // =====================================
-    // SKIP COMPLETED MAINTENANCE EXERCISES
-    // =====================================
-
     private void skipCompletedMaintenanceExercises() {
 
         if (isMaintenance()) {
 
-            while (exerciseIndex < exercises.length &&
+            while (exerciseIndex < exercises.length
 
-                    MaintenanceProgress
-                            .isExerciseComplete(
-
-                                    context,
-
-                                    plan,
-
-                                    exercises[exerciseIndex]
-                                            .exerciseId
-                            )) {
+                    && MaintenanceProgress
+                    .isExerciseComplete(
+                            context,
+                            plan,
+                            exercises[exerciseIndex]
+                                    .exerciseId
+                    )) {
 
                 exerciseIndex++;
             }
@@ -497,11 +626,6 @@ public final class WorkoutSessionManager {
         }
     }
 
-    // =====================================
-    // END SESSION WITHOUT LOSING
-    // SAVED MAINTENANCE PROGRESS
-    // =====================================
-
     public void endMaintenanceSession() {
 
         if (isMaintenance()) {
@@ -510,9 +634,7 @@ public final class WorkoutSessionManager {
         }
     }
 
-    // =====================================
     // DAILY QUEST COMPLETION
-    // =====================================
 
     public boolean isDailyQuestComplete() {
 
@@ -524,9 +646,7 @@ public final class WorkoutSessionManager {
         if (isMaintenance()) {
 
             return MaintenanceProgress.isReady(
-
                     context,
-
                     plan
             );
         }
@@ -540,8 +660,8 @@ public final class WorkoutSessionManager {
              i < exercises.length;
              i++) {
 
-            if (sessionProgress[i] <
-                    exercises[i].getTotalTarget()) {
+            if (sessionProgress[i]
+                    < exercises[i].getTotalTarget()) {
 
                 return false;
             }
@@ -550,11 +670,49 @@ public final class WorkoutSessionManager {
         return true;
     }
 
-    // =====================================
+    // EXPIRATION MESSAGE
+
+    public String getExpirationReason() {
+
+        if (!isCurrentSessionUser()) {
+
+            return "Your workout account is no longer active.";
+        }
+
+        if (hasClockManipulationDetected()) {
+
+            return "A device time change was detected. "
+                    + "Restore the correct time "
+                    + "and restart your workout.";
+        }
+
+        TimeSecurityManager.Status status =
+                TimeSecurityManager.validateTime(
+                        context
+                );
+
+        if (status != TimeSecurityManager.Status.VALID) {
+
+            return TimeSecurityManager
+                    .getStatusMessage(status);
+        }
+
+        if (!plan.isCurrentCycle(context)) {
+
+            return "Your Daily Quest cycle has ended.";
+        }
+
+        return "";
+    }
+
     // CAMERA COUNTER TEXT
-    // =====================================
 
     public String getCounterText() {
+
+        if (isExpired()) {
+
+            return getExpirationReason();
+        }
 
         if (finished) {
 
@@ -567,6 +725,11 @@ public final class WorkoutSessionManager {
 
         WorkoutPlanManager.ExercisePlan exercise =
                 currentExercise();
+
+        if (exercise == null) {
+
+            return "";
+        }
 
         String unit =
                 exercise.timed ? " sec" : "";
@@ -613,25 +776,34 @@ public final class WorkoutSessionManager {
                 + unit;
     }
 
-    // =====================================
     // NEXT EXERCISE LABEL
-    // =====================================
 
     public String getNextExerciseLabel() {
+
+        if (isExpired()) {
+
+            return getExpirationReason();
+        }
 
         if (finished) {
 
             return "Workout complete";
         }
 
-        if (isMaintenance()) {
+        WorkoutPlanManager.ExercisePlan exercise =
+                currentExercise();
 
-            return currentExercise()
-                    .getDisplayName();
+        if (exercise == null) {
+
+            return "";
         }
 
-        return currentExercise()
-                .getDisplayName()
+        if (isMaintenance()) {
+
+            return exercise.getDisplayName();
+        }
+
+        return exercise.getDisplayName()
 
                 + " · Set "
 
@@ -642,11 +814,10 @@ public final class WorkoutSessionManager {
                 + getTotalSets();
     }
 
-    // =====================================
     // WORKOUT SUMMARY
-    // =====================================
 
     public String getSummaryText() {
+
         if (!isCurrentSessionUser()) {
 
             return "";
@@ -663,18 +834,19 @@ public final class WorkoutSessionManager {
                     exercises[i];
 
             String unit =
-                    exercise.timed ? " sec" : " reps";
+                    exercise.timed
+
+                            ? " sec"
+
+                            : " reps";
 
             int dailyProgress =
                     isMaintenance()
 
                             ? MaintenanceProgress
                               .getProgress(
-
                                       context,
-
                                       plan,
-
                                       exercise.exerciseId
                               )
 
