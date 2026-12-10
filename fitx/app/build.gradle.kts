@@ -18,7 +18,6 @@ android {
     }
 
     defaultConfig {
-
         applicationId = "com.ridvan.fitx"
 
         minSdk = 24
@@ -26,9 +25,9 @@ android {
         //noinspection OldTargetApi
         targetSdk = 36
 
-        versionCode = 1
+        versionCode = 2
 
-        versionName = "1.0"
+        versionName = "1.0.0-alpha"
 
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
