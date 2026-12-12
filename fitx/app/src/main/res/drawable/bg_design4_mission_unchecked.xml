@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- REFLECTIVE SILVER RIM -->
+
+    <item>
+
+        <shape android:shape="oval">
+
+            <gradient
+                android:angle="315"
+                android:startColor="#B3DCE1E5"
+                android:centerColor="#60707880"
+                android:endColor="#998F969C" />
+
+        </shape>
+
+    </item>
+
+
+    <!-- DARK GLASS CENTER -->
+
+    <item
+        android:left="1.5dp"
+        android:top="1.5dp"
+        android:right="1.5dp"
+        android:bottom="1.5dp">
+
+        <shape android:shape="oval">
+
+            <gradient
+                android:angle="270"
+                android:startColor="#292D31"
+                android:centerColor="#141618"
+                android:endColor="#08090B" />
+
+        </shape>
+
+    </item>
+
+</layer-list>

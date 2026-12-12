@@ -1,22 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
+<selector
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Disabled: first 10 seconds -->
+    <!-- DISABLED STATE -->
 
     <item android:state_enabled="false">
+
         <shape android:shape="rectangle">
-            <solid android:color="#626262" />
-            <corners android:radius="14dp" />
+
+            <gradient
+                android:angle="270"
+                android:startColor="#36393D"
+                android:centerColor="#25272A"
+                android:endColor="#141618" />
+
+            <corners android:radius="30dp" />
+
+            <stroke
+                android:width="1dp"
+                android:color="#55595E" />
+
         </shape>
+
     </item>
 
-    <!-- Enabled: after 10 seconds -->
 
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#FF7900" />
-            <corners android:radius="14dp" />
-        </shape>
-    </item>
+    <!-- ENABLED STATE -->
+
+    <item
+        android:drawable="@drawable/bg_fitx_green_button" />
 
 </selector>

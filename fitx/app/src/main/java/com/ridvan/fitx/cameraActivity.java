@@ -588,7 +588,7 @@ public class cameraActivity extends AppCompatActivity {
 
         beginSpoken = true;
 
-        speak("Begin.");
+        speak("Ready. Begin.");
     }
 
     private void announceRep(int count) {
@@ -1674,7 +1674,7 @@ public class cameraActivity extends AppCompatActivity {
 
         updateRestUi(0L);
 
-        speakAfterCurrent("Take your rest.");
+        speakAfterCurrent("Take a short break.");
 
         restHandler.post(restTicker);
     }
@@ -1826,7 +1826,7 @@ public class cameraActivity extends AppCompatActivity {
 
             lastBadFormSpokenAt = now;
 
-            speak("Correct your posture.");
+            speak("Adjust your form.");
         }
     }
 
@@ -2033,11 +2033,11 @@ public class cameraActivity extends AppCompatActivity {
 
         if (questComplete) {
 
-            speakAfterCurrent("Workout complete.");
+            speakAfterCurrent("Excellent work. Daily mission complete.");
 
         } else if (maintenanceMode && !expired) {
 
-            speakAfterCurrent("Session complete.");
+            speakAfterCurrent("Session complete. Your progress is saved..");
 
         } else {
 

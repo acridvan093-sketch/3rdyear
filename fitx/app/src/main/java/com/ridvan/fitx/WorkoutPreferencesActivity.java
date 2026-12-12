@@ -26,9 +26,7 @@ public class WorkoutPreferencesActivity
 
     // Fitness assessment.
 
-    private TextView squatExperienceText;
-    private TextView pushupExperienceText;
-    private TextView plankExperienceText;
+    private TextView fitnessLevelText;
 
     // Readiness settings.
 
@@ -91,14 +89,8 @@ public class WorkoutPreferencesActivity
         restSelectionSummary =
                 findViewById(R.id.restSelectionSummary);
 
-        squatExperienceText =
-                findViewById(R.id.squatExperienceText);
-
-        pushupExperienceText =
-                findViewById(R.id.pushupExperienceText);
-
-        plankExperienceText =
-                findViewById(R.id.plankExperienceText);
+        fitnessLevelText =
+                findViewById(R.id.fitnessLevelText);
 
         readinessSection =
                 findViewById(R.id.readinessSection);
@@ -263,39 +255,13 @@ public class WorkoutPreferencesActivity
     }
 
     // =====================================
-    // FITNESS EXPERIENCE
+    // OVERALL FITNESS ASSESSMENT
     // =====================================
 
     private void refreshFitnessExperience() {
 
-        squatExperienceText.setText(
-
-                FitnessPreferences.getExperienceLabel(
-
-                        this,
-
-                        FitnessPreferences.SQUAT
-                )
-        );
-
-        pushupExperienceText.setText(
-
-                FitnessPreferences.getExperienceLabel(
-
-                        this,
-
-                        FitnessPreferences.PUSHUP
-                )
-        );
-
-        plankExperienceText.setText(
-
-                FitnessPreferences.getExperienceLabel(
-
-                        this,
-
-                        FitnessPreferences.PLANK
-                )
+        fitnessLevelText.setText(
+                FitnessSettingsDialogs.getOverallFitnessLabel(this)
         );
     }
 

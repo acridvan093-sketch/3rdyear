@@ -9,6 +9,8 @@ import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
 import java.util.Locale;
+import java.util.Set;
+import android.speech.tts.Voice;
 
 public class VoiceAssistant {
 
@@ -16,6 +18,10 @@ public class VoiceAssistant {
 
     private static final long DUPLICATE_INTERVAL_MS = 400L;
 
+    private static final float COACH_SPEECH_RATE = 0.95f;
+    private static final float COACH_PITCH = 0.96f;
+
+    private static final long PENDING_MESSAGE_TIMEOUT_MS = 3000L;
     private final Context context;
 
     private final Handler mainHandler =
@@ -32,6 +38,11 @@ public class VoiceAssistant {
     private String lastMessage = "";
 
     private long lastSpokenAt = 0L;
+    private String pendingMessage = null;
+
+    private int pendingQueueMode = TextToSpeech.QUEUE_FLUSH;
+
+    private long pendingMessageAt = 0L;
 
     // =====================================
     // CONSTRUCTOR
@@ -85,18 +96,156 @@ public class VoiceAssistant {
                             return;
                         }
 
-                        textToSpeech.setSpeechRate(1.0f);
+                        selectPreferredVoice();
 
-                        textToSpeech.setPitch(1.0f);
+                        textToSpeech.setSpeechRate(COACH_SPEECH_RATE);
+
+                        textToSpeech.setPitch(COACH_PITCH);
 
                         setupSpeechListener();
 
                         initialized = true;
 
                         Log.i(TAG, "VOICE_READY");
+
+                        playPendingMessage();
                     })
             );
         });
+    }
+    // =====================================
+// PREFERRED OFFLINE ENGLISH VOICE
+// =====================================
+
+    private void selectPreferredVoice() {
+
+        if (textToSpeech == null) {
+            return;
+        }
+
+        try {
+
+            Set<Voice> voices = textToSpeech.getVoices();
+
+            if (voices == null || voices.isEmpty()) {
+                return;
+            }
+
+            Voice bestVoice = null;
+
+            for (Voice voice : voices) {
+
+                if (voice == null
+                        || voice.getLocale() == null) {
+
+                    continue;
+                }
+
+                if (!"en".equalsIgnoreCase(
+                        voice.getLocale().getLanguage())) {
+
+                    continue;
+                }
+
+                // Prefer the existing US English accent.
+
+                if (!"US".equalsIgnoreCase(
+                        voice.getLocale().getCountry())) {
+
+                    continue;
+                }
+
+                // Avoid voices requiring internet access.
+
+                if (voice.isNetworkConnectionRequired()) {
+
+                    continue;
+                }
+
+                // Avoid voices that still require downloading.
+
+                if (voice.getFeatures() != null
+                        && voice.getFeatures().contains(
+                        TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
+
+                    continue;
+                }
+
+                if (bestVoice == null
+
+                        || voice.getQuality()
+                        > bestVoice.getQuality()
+
+                        || (voice.getQuality()
+                        == bestVoice.getQuality()
+
+                        && voice.getLatency()
+                        < bestVoice.getLatency())) {
+
+                    bestVoice = voice;
+                }
+            }
+
+            if (bestVoice != null) {
+
+                int result =
+                        textToSpeech.setVoice(bestVoice);
+
+                if (result == TextToSpeech.SUCCESS) {
+
+                    Log.i(
+                            TAG,
+                            "SELECTED_VOICE: "
+                                    + bestVoice.getName()
+                                    + " | Quality: "
+                                    + bestVoice.getQuality()
+                    );
+                }
+
+            } else {
+
+                Log.i(
+                        TAG,
+                        "Using default English voice"
+                );
+            }
+
+        } catch (RuntimeException exception) {
+
+            Log.w(
+                    TAG,
+                    "Preferred voice selection failed",
+                    exception
+            );
+        }
+    }
+
+// =====================================
+// PLAY PENDING INSTRUCTION
+// =====================================
+
+    private void playPendingMessage() {
+
+        if (pendingMessage == null) {
+            return;
+        }
+
+        String message = pendingMessage;
+
+        int queueMode = pendingQueueMode;
+
+        long age =
+                SystemClock.elapsedRealtime()
+                        - pendingMessageAt;
+
+        pendingMessage = null;
+
+        pendingMessageAt = 0L;
+
+        if (age <= PENDING_MESSAGE_TIMEOUT_MS) {
+
+            speakInternal(message, queueMode);
+        }
     }
 
     // =====================================
@@ -185,10 +334,7 @@ public class VoiceAssistant {
             String message,
             int queueMode) {
 
-        if (released ||
-                !initialized ||
-                textToSpeech == null ||
-                message == null) {
+        if (released || message == null) {
 
             return;
         }
@@ -196,6 +342,19 @@ public class VoiceAssistant {
         String cleanMessage = message.trim();
 
         if (cleanMessage.isEmpty()) {
+
+            return;
+        }
+
+        if (!initialized || textToSpeech == null) {
+
+            pendingMessage = cleanMessage;
+
+            pendingQueueMode = queueMode;
+
+            pendingMessageAt =
+                    SystemClock.elapsedRealtime();
+
             return;
         }
 
@@ -261,6 +420,12 @@ public class VoiceAssistant {
             lastMessage = "";
 
             lastSpokenAt = 0L;
+
+            pendingMessage = null;
+
+            pendingMessageAt = 0L;
+
+            pendingQueueMode = TextToSpeech.QUEUE_FLUSH;
         });
     }
 
@@ -294,6 +459,12 @@ public class VoiceAssistant {
             lastMessage = "";
 
             lastSpokenAt = 0L;
+
+            pendingMessage = null;
+
+            pendingMessageAt = 0L;
+
+            pendingQueueMode = TextToSpeech.QUEUE_FLUSH;
 
             mainHandler.removeCallbacksAndMessages(null);
 

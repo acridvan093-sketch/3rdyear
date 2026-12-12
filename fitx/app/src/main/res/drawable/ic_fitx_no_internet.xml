@@ -1,54 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="180dp"
     android:height="180dp"
     android:viewportWidth="180"
     android:viewportHeight="180">
 
-    <!-- Outer circle -->
+    <!-- OUTER BLACK GLASS CIRCLE -->
 
     <path
-        android:fillColor="#16231B"
-        android:strokeColor="#304A39"
-        android:strokeWidth="1.5"
-        android:pathData="M90,8 A82,82 0,1 1,90,172 A82,82 0,1 1,90,8 Z" />
+        android:pathData="M90,8 A82,82 0,1 1,90 172 A82,82 0,1 1,90 8 Z"
+        android:strokeColor="#809FA6AD"
+        android:strokeWidth="1.5">
 
-    <!-- Inner circle -->
+        <aapt:attr name="android:fillColor">
+
+            <gradient
+                android:type="linear"
+                android:startX="90"
+                android:startY="8"
+                android:endX="90"
+                android:endY="172">
+
+                <item
+                    android:offset="0.0"
+                    android:color="#292D31" />
+
+                <item
+                    android:offset="0.5"
+                    android:color="#101214" />
+
+                <item
+                    android:offset="1.0"
+                    android:color="#08090B" />
+
+            </gradient>
+
+        </aapt:attr>
+
+    </path>
+
+
+    <!-- INNER GLASS CIRCLE -->
 
     <path
-        android:fillColor="#202623"
-        android:pathData="M90,22 A68,68 0,1 1,90,158 A68,68 0,1 1,90,22 Z" />
+        android:fillColor="#101214"
+        android:strokeColor="#33FFFFFF"
+        android:strokeWidth="1"
+        android:pathData="M90,22 A68,68 0,1 1,90 158 A68,68 0,1 1,90 22 Z" />
 
-    <!-- Wi-Fi waves -->
+
+    <!-- OUTER WIFI WAVE -->
 
     <path
+        android:fillColor="#00000000"
         android:strokeColor="#39744F"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:pathData="M39,69 Q90,24 141,69" />
 
+
+    <!-- INNER WIFI WAVES -->
+
     <path
+        android:fillColor="#00000000"
         android:strokeColor="#53ED8D"
         android:strokeWidth="8"
         android:strokeLineCap="round"
         android:pathData="M55,88 Q90,57 125,88 M72,108 Q90,91 108,108" />
 
-    <!-- Wi-Fi dot -->
+
+    <!-- WIFI DOT -->
 
     <path
         android:fillColor="#53ED8D"
-        android:pathData="M90,120 A6,6 0,1 1,90,132 A6,6 0,1 1,90,120 Z" />
+        android:pathData="M90,120 A6,6 0,1 1,90 132 A6,6 0,1 1,90 120 Z" />
 
-    <!-- Disconnected slash -->
+
+    <!-- DISCONNECTION SLASH UNDERLAY -->
 
     <path
-        android:strokeColor="#202623"
+        android:fillColor="#00000000"
+        android:strokeColor="#101214"
         android:strokeWidth="18"
         android:strokeLineCap="round"
         android:pathData="M37,37 L143,143" />
 
+
+    <!-- MINT DISCONNECTION SLASH -->
+
     <path
+        android:fillColor="#00000000"
         android:strokeColor="#53ED8D"
         android:strokeWidth="7"
         android:strokeLineCap="round"

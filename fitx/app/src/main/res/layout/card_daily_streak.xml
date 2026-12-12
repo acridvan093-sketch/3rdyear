@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="22dp"
+    app:cardCornerRadius="24dp"
     app:cardElevation="0dp">
 
     <LinearLayout
@@ -24,35 +24,23 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:text="Daily Streak"
+                android:textColor="@color/fitx_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Weekly Streak"
-                    android:textColor="@color/fitx_text_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Build your habit, one day at a time"
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="11sp" />
-
-            </LinearLayout>
-
-            <ImageView
-                android:layout_width="25dp"
-                android:layout_height="25dp"
-                android:src="@drawable/ic_fitx_flame_green"
-                android:contentDescription="Weekly streak" />
+            <TextView
+                android:id="@+id/dailyStreakCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0 days"
+                android:textColor="@color/fitx_green"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
         </LinearLayout>
 
@@ -61,7 +49,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <!-- MONDAY -->
@@ -70,11 +58,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -85,13 +73,13 @@
 
                 <TextView
                     android:id="@+id/streakMonday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
-
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
             </LinearLayout>
 
             <!-- TUESDAY -->
@@ -101,11 +89,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -116,12 +104,13 @@
 
                 <TextView
                     android:id="@+id/streakTuesday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 
@@ -132,12 +121,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -147,12 +135,13 @@
 
                 <TextView
                     android:id="@+id/streakWednesday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 
@@ -163,12 +152,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -178,12 +166,13 @@
 
                 <TextView
                     android:id="@+id/streakThursday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 
@@ -194,11 +183,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -209,12 +198,13 @@
 
                 <TextView
                     android:id="@+id/streakFriday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 
@@ -225,12 +215,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
-
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -240,12 +229,13 @@
 
                 <TextView
                     android:id="@+id/streakSaturday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 
@@ -256,11 +246,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp">
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -271,12 +261,13 @@
 
                 <TextView
                     android:id="@+id/streakSunday"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="○"
-                    android:textColor="@color/fitx_text_muted"
-                    android:textSize="19sp" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="5dp"
+                    android:background="@drawable/bg_design4_mission_unchecked"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@android:color/transparent" />
 
             </LinearLayout>
 

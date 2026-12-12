@@ -1,45 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- FITX DESIGN 3 TIME PICKER THEME -->
+    <!-- DESIGN 4: TIME PICKER THEME -->
 
     <style
         name="FitXTimePickerTheme"
         parent="@android:style/Theme.Material.Dialog.Alert">
 
-        <item name="android:colorAccent">#53ED8D</item>
-        <item name="android:colorControlActivated">#53ED8D</item>
-
-        <item name="android:windowBackground">#242A27</item>
-
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#B5C0B9</item>
-
-        <item name="android:colorControlNormal">#A5B3AA</item>
-
-    </style>
-
-    <!-- FITX DESIGN 3 PROFILE PHOTO DIALOG -->
-
-    <style
-        name="FitXPhotoDialogTheme"
-        parent="ThemeOverlay.AppCompat.Dialog.Alert">
-
-        <item name="colorAccent">@color/fitx_green</item>
-        <item name="android:colorAccent">@color/fitx_green</item>
+        <item name="android:colorAccent">
+            @color/fitx_green
+        </item>
 
         <item name="android:colorControlActivated">
             @color/fitx_green
         </item>
 
-        <item name="android:colorControlHighlight">
-            #3353ED8D
+        <item name="android:colorControlNormal">
+            @color/fitx_text_secondary
         </item>
 
-        <item name="android:windowBackground">#242A27</item>
+        <item name="android:colorControlHighlight">
+            @color/fitx_green_glass
+        </item>
 
-        <item name="android:textColorPrimary">#FFFFFF</item>
-        <item name="android:textColorSecondary">#B5C0B9</item>
+        <item name="android:windowBackground">
+            @color/fitx_card
+        </item>
+
+        <item name="android:colorBackground">
+            @color/fitx_surface
+        </item>
+
+        <item name="android:textColorPrimary">
+            @color/fitx_text_primary
+        </item>
+
+        <item name="android:textColorSecondary">
+            @color/fitx_text_secondary
+        </item>
+
+        <item name="android:fontFamily">
+            sans-serif
+        </item>
+
+        <item name="android:windowLightStatusBar">
+            false
+        </item>
+
+        <item name="android:forceDarkAllowed">
+            false
+        </item>
+
+    </style>
+
+
+    <!-- DESIGN 4: PROFILE PHOTO DIALOG -->
+
+    <style
+        name="FitXPhotoDialogTheme"
+        parent="ThemeOverlay.AppCompat.Dialog.Alert">
+
+        <item name="colorAccent">
+            @color/fitx_green
+        </item>
+
+        <item name="android:colorAccent">
+            @color/fitx_green
+        </item>
+
+        <item name="colorControlActivated">
+            @color/fitx_green
+        </item>
+
+        <item name="android:colorControlActivated">
+            @color/fitx_green
+        </item>
+
+        <item name="colorControlHighlight">
+            @color/fitx_green_glass
+        </item>
+
+        <item name="android:colorControlHighlight">
+            @color/fitx_green_glass
+        </item>
+
+        <item name="android:windowBackground">
+            @color/fitx_card
+        </item>
+
+        <item name="android:colorBackground">
+            @color/fitx_surface
+        </item>
+
+        <item name="android:textColorPrimary">
+            @color/fitx_text_primary
+        </item>
+
+        <item name="android:textColorSecondary">
+            @color/fitx_text_secondary
+        </item>
+
+        <item name="android:fontFamily">
+            sans-serif
+        </item>
+
+        <item name="android:forceDarkAllowed">
+            false
+        </item>
 
     </style>
 

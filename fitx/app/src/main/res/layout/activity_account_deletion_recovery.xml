@@ -1,88 +1,189 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<ScrollView
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#141618"
-    android:fillViewport="true">
+    android:background="@color/fitx_background">
 
-    <LinearLayout
-        android:id="@+id/recoveryRoot"
+    <!-- ===================================== -->
+    <!-- DESIGN 4 BACKGROUND -->
+    <!-- ===================================== -->
+
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="28dp">
+        android:layout_height="match_parent"
+        android:src="@drawable/bg_design4_background"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:clickable="false"
+        android:focusable="false" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="FITX"
-            android:textColor="#53ED8D"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.15" />
+    <!-- SILVER GLASS REFLECTIONS -->
 
-        <TextView
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/bg_design4_reflections"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <!-- ===================================== -->
+    <!-- SCROLLABLE RECOVERY CONTENT -->
+    <!-- ===================================== -->
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:overScrollMode="never"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:id="@+id/recoveryRoot"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
+            android:orientation="vertical"
             android:gravity="center"
-            android:text="Account Deletion"
-            android:textColor="#FFFFFF"
-            android:textSize="25sp"
-            android:textStyle="bold" />
+            android:padding="24dp">
 
-        <TextView
-            android:id="@+id/recoveryDescription"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:text="Your previous account deletion was interrupted. Complete the remaining steps to finish removing your account."
-            android:textColor="#A3A3A3"
-            android:textSize="15sp" />
+            <!-- ===================================== -->
+            <!-- ACCOUNT RECOVERY GLASS CARD -->
+            <!-- ===================================== -->
 
-        <ProgressBar
-            android:id="@+id/recoveryProgress"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginTop="28dp"
-            android:indeterminateTint="#53ED8D"
-            android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_fitx_glass_card"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:paddingTop="32dp"
+                android:paddingBottom="24dp">
 
-        <TextView
-            android:id="@+id/recoveryStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:textColor="#A3A3A3"
-            android:textSize="14sp" />
+                <!-- ===================================== -->
+                <!-- RECOVERY TITLE -->
+                <!-- ===================================== -->
 
-        <Button
-            android:id="@+id/recoveryContinueButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="30dp"
-            android:backgroundTint="#53ED8D"
-            android:text="Continue Deletion"
-            android:textColor="#141618"
-            android:textStyle="bold"
-            android:textAllCaps="false" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="Account Deletion"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="26sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="-0.025" />
 
-        <Button
-            android:id="@+id/recoveryExitButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="#242729"
-            android:text="Sign Out"
-            android:textColor="#FFFFFF"
-            android:textAllCaps="false" />
+                <!-- ===================================== -->
+                <!-- RECOVERY DESCRIPTION -->
+                <!-- ===================================== -->
 
-    </LinearLayout>
+                <TextView
+                    android:id="@+id/recoveryDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Your previous account deletion was interrupted. Complete the remaining steps to delete your account."
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="14sp" />
 
-</ScrollView>
+                <!-- ===================================== -->
+                <!-- RECOVERY PROGRESS -->
+                <!-- ===================================== -->
+
+                <ProgressBar
+                    android:id="@+id/recoveryProgress"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="24dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/fitx_green"
+                    android:visibility="gone" />
+
+                <!-- ===================================== -->
+                <!-- RECOVERY STATUS -->
+                <!-- ===================================== -->
+
+                <TextView
+                    android:id="@+id/recoveryStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:background="@drawable/bg_fitx_glass_tile"
+                    android:gravity="center"
+                    android:minHeight="46dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:text="Deletion incomplete"
+                    android:textColor="@color/fitx_text_secondary"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:accessibilityLiveRegion="polite" />
+
+                <!-- ===================================== -->
+                <!-- CONTINUE DELETION -->
+                <!-- ===================================== -->
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/recoveryContinueButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="22dp"
+                    android:background="@drawable/bg_auth_primary"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Continue Deletion"
+                    android:textColor="@color/fitx_text_on_green"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:letterSpacing="0"
+                    android:stateListAnimator="@null"
+                    android:elevation="0dp" />
+
+                <!-- ===================================== -->
+                <!-- SIGN OUT -->
+                <!-- ===================================== -->
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/recoveryExitButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_auth_secondary"
+                    android:backgroundTint="@null"
+                    app:backgroundTint="@null"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Sign Out"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="15sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:letterSpacing="0"
+                    android:stateListAnimator="@null"
+                    android:elevation="0dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</FrameLayout>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- MUTED SILVER OUTER RIM -->
+
+    <item>
+
+        <shape android:shape="rectangle">
+
+            <gradient
+                android:angle="315"
+                android:startColor="#809A9DA1"
+                android:centerColor="#40494D51"
+                android:endColor="#606F7378" />
+
+            <corners android:radius="24dp" />
+
+        </shape>
+
+    </item>
+
+
+    <!-- DESATURATED GLASS SURFACE -->
+
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+
+        <shape android:shape="rectangle">
+
+            <gradient
+                android:angle="270"
+                android:startColor="#36393D"
+                android:centerColor="#25272A"
+                android:endColor="#141618" />
+
+            <corners android:radius="23dp" />
+
+        </shape>
+
+    </item>
+
+
+    <!-- MUTED INTERNAL REFLECTION -->
+
+    <item
+        android:left="2dp"
+        android:top="2dp"
+        android:right="2dp"
+        android:bottom="2dp">
+
+        <shape android:shape="rectangle">
+
+            <gradient
+                android:angle="315"
+                android:startColor="#1AFFFFFF"
+                android:centerColor="#00FFFFFF"
+                android:endColor="#08FFFFFF" />
+
+            <corners android:radius="22dp" />
+
+        </shape>
+
+    </item>
+
+
+    <!-- INNER GLASS EDGE -->
+
+    <item
+        android:left="2dp"
+        android:top="2dp"
+        android:right="2dp"
+        android:bottom="2dp">
+
+        <shape android:shape="rectangle">
+
+            <solid android:color="#00000000" />
+
+            <corners android:radius="22dp" />
+
+            <stroke
+                android:width="1dp"
+                android:color="#1AFFFFFF" />
+
+        </shape>
+
+    </item>
+
+</layer-list>

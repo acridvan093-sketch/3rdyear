@@ -10,16 +10,32 @@
     android:background="@color/fitx_background"
     tools:context=".MainActivity">
 
-    <!-- DESIGN 3 BACKGROUND IMAGE -->
+    <!-- DESIGN 4 BACKGROUND -->
 
     <ImageView
         android:id="@+id/fitxBackgroundImage"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:src="@drawable/fitx_design3_background"
-        android:scaleType="centerCrop"
-        android:alpha="0.58"
+        android:src="@drawable/bg_design4_background"
+        android:scaleType="fitXY"
         android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- SILVER REFLECTIONS -->
+
+    <ImageView
+        android:id="@+id/fitxBackgroundReflections"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:src="@drawable/bg_design4_reflections"
+        android:scaleType="fitXY"
+        android:clickable="false"
+        android:focusable="false"
         android:importantForAccessibility="no"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -48,7 +64,7 @@
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
             android:orientation="vertical"
-            android:paddingBottom="28dp">
+            android:paddingBottom="12dp">
 
             <!-- FITX HEADER -->
 
@@ -64,7 +80,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FIT"
+                    android:text="Fit"
                     android:textColor="@color/fitx_text_primary"
                     android:textSize="30sp"
                     android:textStyle="bold" />
@@ -82,33 +98,11 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <!-- STREAK -->
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp">
 
-                    <ImageView
-                        android:layout_width="25dp"
-                        android:layout_height="25dp"
-                        android:src="@drawable/ic_fitx_flame_green"
-                        android:contentDescription="Daily streak" />
 
-                    <TextView
-                        android:id="@+id/headerStreakCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="0"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
 
-                </LinearLayout>
+
 
                 <!-- NOTIFICATION CENTER -->
 
@@ -154,7 +148,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
-                android:layout_marginTop="22dp"
+                android:layout_marginTop="12dp"
                 android:background="@android:color/transparent"
                 android:clickable="true"
                 android:focusable="true"
@@ -239,7 +233,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -267,13 +261,14 @@
                     android:id="@+id/xpprogressBar"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
-                    android:layout_height="7dp"
-                    android:layout_marginTop="9dp"
+                    android:layout_height="9dp"
+                    android:layout_marginTop="8dp"
                     android:max="100"
                     android:progress="0"
                     android:indeterminate="false"
-                    android:progressTint="@color/fitx_green"
-                    android:progressBackgroundTint="#46504A" />
+                    android:progressDrawable="@drawable/bg_design4_xp_progress"
+                    android:progressTint="@null"
+                    android:progressBackgroundTint="@null" />
 
                 <!-- DAILY QUEST SCHEDULE STATUS -->
 
@@ -281,26 +276,81 @@
                     android:id="@+id/dailyWindowStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Daily Quest starts at 6:00 AM"
+                    android:layout_marginTop="10dp"
+                    android:text="Daily Mission starts at 6:00 AM"
                     android:textColor="@color/fitx_green"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:gravity="center_vertical" />
 
             </LinearLayout>
 
-            <!-- DAILY QUEST -->
+            <!-- DAILY MISSION AND FREESTYLE -->
 
-            <include
-                android:id="@+id/dailyQuestCard"
-                layout="@layout/card_daily_quest"
+            <HorizontalScrollView
+                android:id="@+id/missionCarousel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:layout_marginTop="24dp" />
+                android:layout_marginTop="18dp"
+                android:scrollbars="none"
+                android:overScrollMode="never"
+                android:clipToPadding="false"
+                android:fillViewport="false">
 
-            <!-- WEEKLY STREAK -->
+                <LinearLayout
+                    android:id="@+id/missionCarouselContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <!-- PAGE 1: DAILY MISSION -->
+
+                    <include
+                        android:id="@+id/dailyQuestCard"
+                        layout="@layout/card_daily_quest"
+                        android:layout_width="300dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="12dp" />
+
+                    <!-- PAGE 2: FREESTYLE -->
+
+                    <include
+                        android:id="@+id/freestyleCard"
+                        layout="@layout/card_freestyle"
+                        android:layout_width="300dp"
+                        android:layout_height="match_parent" />
+
+                </LinearLayout>
+
+            </HorizontalScrollView>
+
+            <!-- SWIPE INDICATORS -->
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/missionIndicator"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_design4_mission_checked" />
+
+                <View
+                    android:id="@+id/freestyleIndicator"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_design4_mission_unchecked" />
+
+            </LinearLayout>
+
+            <!-- DAILY STREAK -->
 
             <include
                 android:id="@+id/dailyStreakCard"
@@ -309,398 +359,24 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="18dp"
                 android:layout_marginEnd="18dp"
-                android:layout_marginTop="12dp" />
+                android:layout_marginTop="6dp" />
 
-            <!-- ACTIVITY STATS AND FREESTYLE CAROUSEL -->
+            <!-- ACTIVITY STATS -->
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/dashboardRecyclerView"
+            <include
+                android:id="@+id/activityStatsCard"
+                layout="@layout/card_activity_stats"
                 android:layout_width="match_parent"
-                android:layout_height="240dp"
-                android:layout_marginTop="14dp"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginTop="12dp" />
 
         </LinearLayout>
 
     </ScrollView>
 
-    <!-- ======================================= -->
-    <!-- SETTINGS SCREEN                         -->
-    <!-- ======================================= -->
 
-    <LinearLayout
-        android:id="@+id/settingsPlaceholder"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@android:color/transparent"
-        android:orientation="vertical"
-        android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottomNavigationBar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <ScrollView
-            android:id="@+id/settingsScrollView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:clipToPadding="false"
-            android:overScrollMode="ifContentScrolls"
-            android:background="@android:color/transparent">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:paddingTop="28dp"
-                android:paddingBottom="32dp">
-
-                <!-- SETTINGS HEADER -->
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Settings"
-                    android:textColor="@color/fitx_text_primary"
-                    android:textSize="30sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Personalize your FitX experience"
-                    android:textColor="@color/fitx_text_secondary"
-                    android:textSize="14sp" />
-
-                <!-- PROFILE CARD -->
-
-                <LinearLayout
-                    android:id="@+id/settingsProfileRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="100dp"
-                    android:layout_marginTop="28dp"
-                    android:background="@drawable/bg_fitx_settings_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/settingsProfileImage"
-                        android:layout_width="58dp"
-                        android:layout_height="58dp"
-                        android:background="@drawable/bg_fitx_settings_icon"
-                        android:padding="13dp"
-                        android:src="@android:drawable/ic_menu_myplaces"
-                        app:tint="@color/fitx_green"
-                        android:contentDescription="Profile avatar" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="16dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Profile"
-                            android:textColor="@color/fitx_text_primary"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="5dp"
-                            android:text="Username, avatar and progress"
-                            android:textColor="@color/fitx_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="›"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="28sp" />
-
-                </LinearLayout>
-
-                <!-- PREFERENCES SECTION -->
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
-                    android:layout_marginBottom="12dp"
-                    android:text="PREFERENCES"
-                    android:textColor="@color/fitx_green"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12" />
-
-                <!-- WORKOUT PREFERENCES -->
-
-                <LinearLayout
-                    android:id="@+id/settingsWorkoutRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="84dp"
-                    android:background="@drawable/bg_fitx_settings_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_fitx_settings_icon"
-                        android:padding="10dp"
-                        android:src="@android:drawable/ic_menu_recent_history"
-                        app:tint="@color/fitx_green"
-                        android:contentDescription="Workout preferences" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Workout Preferences"
-                            android:textColor="@color/fitx_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Rest duration"
-                            android:textColor="@color/fitx_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="›"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="26sp" />
-
-                </LinearLayout>
-
-                <!-- DAILY GOALS AND REMINDERS -->
-
-                <LinearLayout
-                    android:id="@+id/settingsGoalsRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="84dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_fitx_settings_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_fitx_settings_icon"
-                        android:padding="10dp"
-                        android:src="@android:drawable/ic_menu_my_calendar"
-                        app:tint="@color/fitx_green"
-                        android:contentDescription="Daily goals and reminders" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Daily Goals &amp; Reminders"
-                            android:textColor="@color/fitx_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Goals and workout reminders"
-                            android:textColor="@color/fitx_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="›"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="26sp" />
-
-                </LinearLayout>
-
-                <!-- GENERAL SECTION -->
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
-                    android:layout_marginBottom="12dp"
-                    android:text="GENERAL"
-                    android:textColor="@color/fitx_green"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12" />
-
-                <!-- PRIVACY AND DATA -->
-
-                <LinearLayout
-                    android:id="@+id/settingsPrivacyRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="84dp"
-                    android:background="@drawable/bg_fitx_settings_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_fitx_settings_icon"
-                        android:padding="10dp"
-                        android:src="@android:drawable/ic_lock_lock"
-                        app:tint="@color/fitx_green"
-                        android:contentDescription="Privacy and data" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Privacy &amp; Data"
-                            android:textColor="@color/fitx_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Your information and data"
-                            android:textColor="@color/fitx_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="›"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="26sp" />
-
-                </LinearLayout>
-
-                <!-- ABOUT FITX -->
-
-                <LinearLayout
-                    android:id="@+id/settingsAboutRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="84dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_fitx_settings_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_fitx_settings_icon"
-                        android:padding="10dp"
-                        android:src="@android:drawable/ic_menu_info_details"
-                        app:tint="@color/fitx_green"
-                        android:contentDescription="About FitX" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="About FitX"
-                            android:textColor="@color/fitx_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="App information and version"
-                            android:textColor="@color/fitx_text_secondary"
-                            android:textSize="12sp" />
-
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="›"
-                        android:textColor="@color/fitx_green"
-                        android:textSize="26sp" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </ScrollView>
-
-    </LinearLayout>
 
     <!-- ======================================= -->
     <!-- SHARED THREE-ITEM BOTTOM NAVIGATION     -->

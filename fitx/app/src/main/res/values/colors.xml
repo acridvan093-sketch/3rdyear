@@ -1,32 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- STANDARD COLORS -->
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- DESIGN 3: MOSTLY BLACK -->
-    <color name="fitx_background">#0C0F0E</color>
-    <color name="fitx_card">#252B28</color>
-    <color name="fitx_surface">#202623</color>
-    <color name="fitx_surface_alt">#292F2C</color>
 
-    <!-- GREEN ACCENTS -->
+    <!-- DESIGN 4: GLOSSY BLACK -->
+
+    <color name="fitx_background">#000000</color>
+    <color name="fitx_card">#101214</color>
+    <color name="fitx_surface">#090A0C</color>
+    <color name="fitx_surface_alt">#191B1E</color>
+
+
+    <!-- GLASS SURFACE GRADIENT -->
+
+    <color name="fitx_glass_top">#34383C</color>
+    <color name="fitx_glass_center">#111315</color>
+    <color name="fitx_glass_bottom">#08090B</color>
+
+    <color name="fitx_glass_transparent">#B3101214</color>
+    <color name="fitx_glass_overlay">#6617191C</color>
+
+
+    <!-- SILVER REFLECTIONS -->
+
+    <color name="fitx_glass_border">#668F969C</color>
+    <color name="fitx_glass_border_bright">#B3DCE1E5</color>
+    <color name="fitx_glass_border_dark">#333C4146</color>
+
+    <color name="fitx_reflection_white">#CCFFFFFF</color>
+    <color name="fitx_reflection_silver">#668F969C</color>
+    <color name="fitx_reflection_soft">#26FFFFFF</color>
+    <color name="fitx_reflection_faint">#0DFFFFFF</color>
+
+
+    <!-- MINT GREEN ACCENTS -->
+
     <color name="fitx_green">#53ED8D</color>
-    <color name="fitx_green_bright">#6CF5A1</color>
+    <color name="fitx_green_bright">#8AFFB5</color>
     <color name="fitx_green_dark">#28D96C</color>
 
+    <color name="fitx_green_gloss_top">#9AFFC1</color>
+    <color name="fitx_green_gloss_bottom">#32E979</color>
+    <color name="fitx_green_glass">#2653ED8D</color>
+    <color name="fitx_green_glow">#4053ED8D</color>
+    <color name="fitx_green_selected">#10291C</color>
+
+
     <!-- TEXT -->
-    <color name="fitx_text_primary">#F5F7F5</color>
-    <color name="fitx_text_secondary">#ADB5B0</color>
-    <color name="fitx_text_muted">#858D87</color>
 
-    <!-- GLASS EFFECT -->
-    <color name="fitx_glass_border">#607C7067</color>
+    <color name="fitx_text_primary">#FFFFFF</color>
+    <color name="fitx_text_secondary">#B8BDC3</color>
+    <color name="fitx_text_muted">#898E95</color>
+    <color name="fitx_text_disabled">#65686D</color>
+    <color name="fitx_text_on_green">#07110B</color>
 
-    <!-- KEEP THESE FOR EXISTING REFERENCES -->
+
+    <!-- COMPLETED AND LOCKED MISSION -->
+
+    <color name="fitx_locked_background">#CC191B1E</color>
+    <color name="fitx_locked_glass_top">#36393D</color>
+    <color name="fitx_locked_glass_bottom">#141618</color>
+    <color name="fitx_locked_border">#55595E</color>
+    <color name="fitx_locked_overlay">#B3000000</color>
+
+
+    <!-- NAVIGATION -->
+
+    <color name="fitx_navigation_background">#E60B0D0F</color>
+    <color name="fitx_navigation_selected">#53ED8D</color>
+    <color name="fitx_navigation_unselected">#92979E</color>
+
+
+    <!-- PROGRESS INDICATORS -->
+
+    <color name="fitx_progress_track">#272B2F</color>
+    <color name="fitx_progress_start">#32E979</color>
+    <color name="fitx_progress_end">#8AFFB5</color>
+
+
+    <!-- STATUS COLORS -->
+
+    <color name="fitx_success">#53ED8D</color>
+    <color name="fitx_error">#FF6269</color>
+    <color name="fitx_warning">#FFCB70</color>
+
+
+    <!-- LEADERBOARD ACCENTS -->
+
+    <color name="fitx_gold">#E8C56C</color>
+    <color name="fitx_silver">#C0C7CE</color>
+    <color name="fitx_bronze">#C38D68</color>
+
+
+    <!-- EXISTING RESOURCE COMPATIBILITY -->
+
     <color name="fitx_orange">#FF7900</color>
     <color name="fitx_orange_soft">#F97316</color>
-    <color name="fitx_border">#454545</color>
-    <color name="fitx_logo_background">#141618</color>
+    <color name="fitx_border">#45494D</color>
+    <color name="fitx_logo_background">#000000</color>
 
 </resources>

@@ -2,12 +2,12 @@ package com.ridvan.fitx;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
+
 import android.graphics.drawable.ColorDrawable;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
+
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -23,27 +23,7 @@ import androidx.core.content.ContextCompat;
 
 public final class FitnessSettingsDialogs {
 
-    private static final String[] EXPERIENCE_LABELS = {
-            "Select experience",
-            "Beginner",
-            "Intermediate"
-    };
 
-    private static final String[] EXPERIENCE_VALUES = {
-            FitnessPreferences.NOT_SET,
-            FitnessPreferences.BEGINNER,
-            FitnessPreferences.INTERMEDIATE
-    };
-
-    private static final String[] ABILITY_LABELS = {
-            "Yes", "No", "Not sure"
-    };
-
-    private static final String[] ABILITY_VALUES = {
-            FitnessPreferences.YES,
-            FitnessPreferences.NO,
-            FitnessPreferences.UNSURE
-    };
 
     private FitnessSettingsDialogs() {
     }
@@ -256,8 +236,9 @@ public final class FitnessSettingsDialogs {
                     }
                 });
     }
-
-    // FITNESS REASSESSMENT
+// =====================================
+// OVERALL FITNESS REASSESSMENT
+// =====================================
 
     public static void showFitnessDialog(
             Context context,
@@ -267,172 +248,35 @@ public final class FitnessSettingsDialogs {
 
         content.addView(createText(
                 context,
-                "Update your current exercise experience.",
-                14,
-                R.color.fitx_text_secondary
+                "How comfortable are you with squats, "
+                        + "push-ups and plank?",
+                16,
+                R.color.fitx_text_primary
         ));
-
-        Assessment squat = createAssessment(
-                context,
-                content,
-                FitnessPreferences.SQUAT,
-                "Squats",
-                "Can you perform at least one squat with proper form?"
-        );
-
-        Assessment pushup = createAssessment(
-                context,
-                content,
-                FitnessPreferences.PUSHUP,
-                "Push-ups",
-                "Can you perform at least one clean push-up?"
-        );
-
-        Assessment plank = createAssessment(
-                context,
-                content,
-                FitnessPreferences.PLANK,
-                "Plank",
-                "Can you hold a plank for at least five seconds?"
-        );
-
-        ScrollView scrollView = new ScrollView(context);
-        scrollView.addView(content);
-
-        AlertDialog dialog = createDialog(
-                context,
-                "Reassess Fitness Ability",
-                scrollView
-        );
-
-        dialog.show();
-        styleDialogButtons(context, dialog);
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(view -> {
-
-                    if (!validate(context, squat)
-                            || !validate(context, pushup)
-                            || !validate(context, plank)) {
-
-                        return;
-                    }
-
-                    boolean saved =
-                            FitnessPreferences.saveExerciseAssessments(
-                                    context,
-                                    squat.getExperience(),
-                                    pushup.getExperience(),
-                                    plank.getExperience(),
-                                    squat.getAbility(),
-                                    pushup.getAbility(),
-                                    plank.getAbility()
-                            );
-
-                    if (!saved) {
-                        showSaveError(context);
-                        return;
-                    }
-
-                    dialog.dismiss();
-
-                    if (onSaved != null) {
-                        onSaved.run();
-                    }
-                });
-    }
-
-    // CREATE INDIVIDUAL EXERCISE QUESTION
-
-    private static Assessment createAssessment(
-            Context context,
-            LinearLayout parent,
-            String exercise,
-            String name,
-            String question) {
-
-        Assessment assessment = new Assessment();
-        assessment.name = name;
-
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.VERTICAL);
-
-        card.setBackgroundResource(
-                R.drawable.bg_fitx_settings_card
-        );
-
-        int padding = dp(context, 16);
-
-        card.setPadding(padding, padding, padding, padding);
-
-        LinearLayout.LayoutParams cardParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-
-        cardParams.topMargin = dp(context, 14);
-
-        parent.addView(card, cardParams);
-
-        TextView title = createText(
-                context,
-                name,
-                17,
-                R.color.fitx_text_primary
-        );
-
-        title.setTypeface(null, Typeface.BOLD);
-
-        card.addView(title);
-
-        Spinner spinner = new Spinner(
-                context,
-                Spinner.MODE_DROPDOWN
-        );
-
-        configureSpinner(
-                context,
-                spinner,
-                EXPERIENCE_LABELS
-        );
-
-        spinner.setContentDescription(name + " experience");
-
-        card.addView(
-                spinner,
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        dp(context, 54)
-                )
-        );
-
-        assessment.spinner = spinner;
-
-        LinearLayout abilityPanel = new LinearLayout(context);
-
-        abilityPanel.setOrientation(LinearLayout.VERTICAL);
-        abilityPanel.setVisibility(View.GONE);
-
-        card.addView(abilityPanel);
-
-        TextView questionText = createText(
-                context,
-                question,
-                14,
-                R.color.fitx_text_primary
-        );
-
-        abilityPanel.addView(questionText);
 
         RadioGroup radioGroup = new RadioGroup(context);
 
         radioGroup.setOrientation(RadioGroup.VERTICAL);
 
-        abilityPanel.addView(radioGroup);
+        content.addView(radioGroup);
 
-        assessment.radioGroup = radioGroup;
-        assessment.radioIds = new int[ABILITY_LABELS.length];
+        String[] descriptions = {
+                "Beginner\nI find these exercises difficult.",
+
+                "Intermediate\nI can perform these exercises "
+                        + "with basic confidence.",
+
+                "Pro\nI can perform these exercises "
+                        + "comfortably with proper form."
+        };
+
+        String[] levels = {
+                FitnessPreferences.BEGINNER,
+                FitnessPreferences.INTERMEDIATE,
+                FitnessPreferences.PRO
+        };
+
+        int[] radioIds = new int[levels.length];
 
         ColorStateList radioTint = new ColorStateList(
                 new int[][]{
@@ -445,20 +289,34 @@ public final class FitnessSettingsDialogs {
                 }
         );
 
-        for (int i = 0; i < ABILITY_LABELS.length; i++) {
+        String savedLevel = getOverallFitnessLevel(context);
+
+        for (int i = 0; i < levels.length; i++) {
 
             RadioButton button = new RadioButton(context);
 
             button.setId(View.generateViewId());
-            button.setText(ABILITY_LABELS[i]);
-            button.setTextSize(14);
+
+            button.setText(descriptions[i]);
+
+            button.setTextSize(15);
 
             button.setTextColor(
                     color(context, R.color.fitx_text_primary)
             );
 
-            button.setMinHeight(dp(context, 44));
             button.setButtonTintList(radioTint);
+
+            button.setMinHeight(dp(context, 76));
+
+            button.setPadding(
+                    dp(context, 8),
+                    dp(context, 10),
+                    dp(context, 8),
+                    dp(context, 10)
+            );
+
+            radioIds[i] = button.getId();
 
             radioGroup.addView(
                     button,
@@ -468,116 +326,219 @@ public final class FitnessSettingsDialogs {
                     )
             );
 
-            assessment.radioIds[i] = button.getId();
-        }
+            if (levels[i].equals(savedLevel)) {
 
-        spinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id) {
-
-                        abilityPanel.setVisibility(
-                                FitnessPreferences.BEGINNER.equals(
-                                        assessment.getExperience()
-                                )
-                                        ? View.VISIBLE
-                                        : View.GONE
-                        );
-                    }
-
-                    @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
-
-                        abilityPanel.setVisibility(View.GONE);
-                    }
-                }
-        );
-
-        // Restore saved experience.
-
-        String savedExperience =
-                FitnessPreferences.getExperience(
-                        context,
-                        exercise
-                );
-
-        int selectedPosition = 0;
-
-        for (int i = 0; i < EXPERIENCE_VALUES.length; i++) {
-
-            if (EXPERIENCE_VALUES[i].equals(savedExperience)) {
-                selectedPosition = i;
-                break;
+                radioGroup.check(radioIds[i]);
             }
         }
 
-        spinner.setSelection(selectedPosition);
+        content.addView(createText(
+                context,
+                "Changes will not reset your XP or current level.",
+                13,
+                R.color.fitx_text_secondary
+        ));
 
-        // Restore saved beginner answer.
+        ScrollView scrollView = new ScrollView(context);
 
-        String savedAbility =
-                FitnessPreferences.getAbility(
-                        context,
-                        exercise
-                );
+        scrollView.addView(content);
 
-        for (int i = 0; i < ABILITY_VALUES.length; i++) {
-
-            if (ABILITY_VALUES[i].equals(savedAbility)) {
-                radioGroup.check(assessment.radioIds[i]);
-                break;
-            }
-        }
-
-        abilityPanel.setVisibility(
-                FitnessPreferences.BEGINNER.equals(savedExperience)
-                        ? View.VISIBLE
-                        : View.GONE
+        AlertDialog dialog = createDialog(
+                context,
+                "Reassess Fitness Level",
+                scrollView
         );
 
-        return assessment;
+        dialog.show();
+
+        styleDialogButtons(context, dialog);
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+
+                    int checkedId =
+                            radioGroup.getCheckedRadioButtonId();
+
+                    int selectedIndex = -1;
+
+                    for (int i = 0; i < radioIds.length; i++) {
+
+                        if (radioIds[i] == checkedId) {
+
+                            selectedIndex = i;
+
+                            break;
+                        }
+                    }
+
+                    if (selectedIndex == -1) {
+
+                        Toast.makeText(
+                                context,
+                                "Select your fitness level",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        return;
+                    }
+
+                    String experience;
+                    String ability;
+
+                    if (selectedIndex == 0) {
+
+                        // Beginner.
+
+                        experience = FitnessPreferences.BEGINNER;
+
+                        ability = FitnessPreferences.NO;
+
+                    } else if (selectedIndex == 1) {
+
+                        // Intermediate.
+
+                        experience = FitnessPreferences.BEGINNER;
+
+                        ability = FitnessPreferences.YES;
+
+                    } else {
+
+                        // Pro.
+
+                        experience = FitnessPreferences.INTERMEDIATE;
+
+                        ability = FitnessPreferences.NOT_ASKED;
+                    }
+
+                    boolean saved =
+                            FitnessPreferences.saveExerciseAssessments(
+                                    context,
+
+                                    experience,
+                                    experience,
+                                    experience,
+
+                                    ability,
+                                    ability,
+                                    ability
+                            );
+
+                    if (!saved) {
+
+                        showSaveError(context);
+
+                        return;
+                    }
+
+                    dialog.dismiss();
+
+                    if (onSaved != null) {
+
+                        onSaved.run();
+                    }
+                });
     }
 
-    // VALIDATION
+// =====================================
+// RETRIEVE OVERALL FITNESS LEVEL
+// =====================================
 
-    private static boolean validate(
-            Context context,
-            Assessment assessment) {
+    public static String getOverallFitnessLevel(
+            Context context) {
 
-        if (FitnessPreferences.NOT_SET.equals(
-                assessment.getExperience())) {
+        String[] exercises = {
+                FitnessPreferences.SQUAT,
+                FitnessPreferences.PUSHUP,
+                FitnessPreferences.PLANK
+        };
 
-            Toast.makeText(
-                    context,
-                    "Select your experience for " + assessment.name,
-                    Toast.LENGTH_SHORT
-            ).show();
+        int beginnerCount = 0;
 
-            return false;
+        int intermediateCount = 0;
+
+        int proCount = 0;
+
+        for (String exercise : exercises) {
+
+            String experience =
+                    FitnessPreferences.getExperience(
+                            context,
+                            exercise
+                    );
+
+            String ability =
+                    FitnessPreferences.getAbility(
+                            context,
+                            exercise
+                    );
+
+            if (FitnessPreferences.INTERMEDIATE.equals(
+                    experience)) {
+
+                proCount++;
+
+            } else if (FitnessPreferences.BEGINNER.equals(
+                    experience)) {
+
+                if (FitnessPreferences.YES.equals(ability)) {
+
+                    intermediateCount++;
+
+                } else {
+
+                    beginnerCount++;
+                }
+            }
         }
 
-        if (FitnessPreferences.BEGINNER.equals(
-                assessment.getExperience())
+        int totalAssessments =
+                beginnerCount
+                        + intermediateCount
+                        + proCount;
 
-                && FitnessPreferences.NOT_SET.equals(
-                assessment.getAbility())) {
+        if (totalAssessments != exercises.length) {
 
-            Toast.makeText(
-                    context,
-                    "Answer the question for " + assessment.name,
-                    Toast.LENGTH_SHORT
-            ).show();
-
-            return false;
+            return FitnessPreferences.NOT_SET;
         }
 
-        return true;
+        if (beginnerCount > 0) {
+
+            return FitnessPreferences.BEGINNER;
+        }
+
+        if (intermediateCount > 0) {
+
+            return FitnessPreferences.INTERMEDIATE;
+        }
+
+        return FitnessPreferences.PRO;
+    }
+
+// =====================================
+// OVERALL FITNESS LABEL
+// =====================================
+
+    public static String getOverallFitnessLabel(
+            Context context) {
+
+        String level = getOverallFitnessLevel(context);
+
+        if (FitnessPreferences.BEGINNER.equals(level)) {
+
+            return "Beginner";
+        }
+
+        if (FitnessPreferences.INTERMEDIATE.equals(level)) {
+
+            return "Intermediate";
+        }
+
+        if (FitnessPreferences.PRO.equals(level)) {
+
+            return "Pro";
+        }
+
+        return "Not set";
     }
 
     // DROPDOWN STYLING
@@ -753,47 +714,5 @@ public final class FitnessSettingsDialogs {
         );
     }
 
-    // ASSESSMENT MODEL
 
-    private static class Assessment {
-
-        String name;
-        Spinner spinner;
-        RadioGroup radioGroup;
-        int[] radioIds;
-
-        String getExperience() {
-
-            int position = spinner.getSelectedItemPosition();
-
-            if (position < 0
-                    || position >= EXPERIENCE_VALUES.length) {
-
-                return FitnessPreferences.NOT_SET;
-            }
-
-            return EXPERIENCE_VALUES[position];
-        }
-
-        String getAbility() {
-
-            if (!FitnessPreferences.BEGINNER.equals(
-                    getExperience())) {
-
-                return FitnessPreferences.NOT_ASKED;
-            }
-
-            int checkedId =
-                    radioGroup.getCheckedRadioButtonId();
-
-            for (int i = 0; i < radioIds.length; i++) {
-
-                if (radioIds[i] == checkedId) {
-                    return ABILITY_VALUES[i];
-                }
-            }
-
-            return FitnessPreferences.NOT_SET;
-        }
-    }
 }

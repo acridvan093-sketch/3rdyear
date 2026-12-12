@@ -1,29 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- DESIGN 4: NIGHT THEME -->
+
     <style name="Base.Theme.Fitx"
-        parent="Theme.Material3.DayNight.NoActionBar">
+        parent="Theme.Material3.Dark.NoActionBar">
 
-        <item name="colorPrimary">@color/fitx_orange</item>
-        <item name="colorOnPrimary">@color/fitx_background</item>
+        <!-- PRIMARY ACCENT -->
 
-        <item name="colorSecondary">@color/fitx_orange</item>
-        <item name="colorOnSecondary">@color/fitx_background</item>
+        <item name="colorPrimary">
+            @color/fitx_green
+        </item>
+
+        <item name="colorOnPrimary">
+            @color/fitx_text_on_green
+        </item>
+
+        <item name="colorPrimaryContainer">
+            @color/fitx_green_selected
+        </item>
+
+        <item name="colorOnPrimaryContainer">
+            @color/fitx_green_bright
+        </item>
+
+
+        <!-- SECONDARY ACCENT -->
+
+        <item name="colorSecondary">
+            @color/fitx_green
+        </item>
+
+        <item name="colorOnSecondary">
+            @color/fitx_text_on_green
+        </item>
+
+        <item name="colorSecondaryContainer">
+            @color/fitx_surface_alt
+        </item>
+
+        <item name="colorOnSecondaryContainer">
+            @color/fitx_text_primary
+        </item>
+
+
+        <!-- SURFACE COLORS -->
+
+        <item name="colorSurface">
+            @color/fitx_surface
+        </item>
+
+        <item name="colorOnSurface">
+            @color/fitx_text_primary
+        </item>
+
+        <item name="colorSurfaceVariant">
+            @color/fitx_surface_alt
+        </item>
+
+        <item name="colorOnSurfaceVariant">
+            @color/fitx_text_secondary
+        </item>
+
+        <item name="colorOutline">
+            @color/fitx_glass_border
+        </item>
+
+        <item name="colorOutlineVariant">
+            @color/fitx_glass_border_dark
+        </item>
+
+
+        <!-- ERROR COLORS -->
+
+        <item name="colorError">
+            @color/fitx_error
+        </item>
+
+
+        <!-- SYSTEM CONTROLS -->
+
+        <item name="colorControlActivated">
+            @color/fitx_green
+        </item>
+
+        <item name="colorControlNormal">
+            @color/fitx_text_secondary
+        </item>
+
+        <item name="colorControlHighlight">
+            @color/fitx_green_glass
+        </item>
+
+        <item name="android:colorAccent">
+            @color/fitx_green
+        </item>
+
+
+        <!-- TYPOGRAPHY -->
+
+        <item name="android:fontFamily">
+            sans-serif
+        </item>
+
+        <item name="android:textColorPrimary">
+            @color/fitx_text_primary
+        </item>
+
+        <item name="android:textColorSecondary">
+            @color/fitx_text_secondary
+        </item>
+
+
+        <!-- WINDOW BACKGROUND -->
 
         <item name="android:windowBackground">
             @color/fitx_background
         </item>
 
+        <item name="android:colorBackground">
+            @color/fitx_background
+        </item>
+
+
+        <!-- STATUS BAR -->
+
         <item name="android:statusBarColor">
             @color/fitx_background
         </item>
+
+        <item name="android:windowLightStatusBar">
+            false
+        </item>
+
+
+        <!-- NAVIGATION BAR -->
 
         <item name="android:navigationBarColor">
             @color/fitx_background
         </item>
 
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar">
+            false
+        </item>
+
+
+        <!-- PRESERVE DESIGN 4 APPEARANCE -->
+
+        <item name="android:forceDarkAllowed">
+            false
+        </item>
 
     </style>
 

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- RECESSED BLACK GLASS TRACK -->
+
+    <item android:id="@android:id/background">
+
+        <shape android:shape="rectangle">
+
+            <gradient
+                android:angle="270"
+                android:startColor="#101214"
+                android:centerColor="#202326"
+                android:endColor="#292D31" />
+
+            <corners android:radius="20dp" />
+
+            <stroke
+                android:width="1dp"
+                android:color="#665B6065" />
+
+        </shape>
+
+    </item>
+
+
+    <!-- GLOSSY MINT XP PROGRESS -->
+
+    <item android:id="@android:id/progress">
+
+        <clip
+            android:clipOrientation="horizontal"
+            android:gravity="start">
+
+            <shape android:shape="rectangle">
+
+                <gradient
+                    android:angle="270"
+                    android:startColor="#B5FFD0"
+                    android:centerColor="#53ED8D"
+                    android:endColor="#28D96C" />
+
+                <corners android:radius="20dp" />
+
+                <stroke
+                    android:width="1dp"
+                    android:color="#66FFFFFF" />
+
+            </shape>
+
+        </clip>
+
+    </item>
+
+</layer-list>

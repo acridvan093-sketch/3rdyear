@@ -1,17 +1,21 @@
-
 package com.ridvan.fitx;
 
+import android.Manifest;
+import android.app.TimePickerDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -25,42 +29,64 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import android.Manifest;
-import android.app.TimePickerDialog;
-import android.content.pm.PackageManager;
-import android.os.Build;
-import android.widget.Button;
-import android.widget.CheckBox;
 
-import androidx.core.app.ActivityCompat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
-public class OnboardingActivity
-        extends AppCompatActivity {
+import java.util.Calendar;
+
+public class OnboardingActivity extends AppCompatActivity {
 
     // =====================================
-    // ONBOARDING STEPS
+    // DESIGN 4 ONBOARDING STEPS
     // =====================================
 
     private static final int STEP_PROFILE = 0;
-    private static final int STEP_BODY = 1;
-    private static final int STEP_FITNESS = 2;
-    private static final int STEP_SCHEDULE = 3;
+    private static final int STEP_HEIGHT = 1;
+    private static final int STEP_WEIGHT = 2;
+    private static final int STEP_FITNESS = 3;
+    private static final int STEP_SCHEDULE = 4;
+
+    private static final int TOTAL_STEPS = 5;
 
     private static final int NOTIFICATION_REQUEST = 302;
 
     private int currentStep = STEP_PROFILE;
 
+    // =====================================
+    // FITNESS LEVEL OPTIONS
+    // =====================================
+
+    private static final String[] FITNESS_LEVELS = {
+            "Beginner",
+            "Intermediate",
+            "Pro"
+    };
+
+    // -1 means no fitness level selected.
+
+    private int selectedLevel = -1;
+
+    // =====================================
+    // SCREEN CONTAINERS
+    // =====================================
+
     private View profileStep;
-    private View bodyStep;
+    private View heightStep;
+    private View weightStep;
     private View fitnessStep;
+    private View scheduleStep;
 
     private ScrollView scrollView;
+
+    // =====================================
+    // NAVIGATION
+    // =====================================
 
     private TextView stepText;
     private TextView nextButton;
@@ -68,23 +94,27 @@ public class OnboardingActivity
 
     private ProgressBar progressBar;
 
+    // =====================================
+    // PROFILE AND BODY DETAILS
+    // =====================================
+
     private EditText usernameInput;
     private EditText heightInput;
 
     private Spinner weightSpinner;
 
+    // =====================================
+    // FITNESS ASSESSMENT
+    // =====================================
+
+    private TextView exerciseLabel;
+    private TextView exerciseQuestion;
+
     private LinearLayout exerciseContainer;
 
-    private ExerciseAssessment squatAssessment;
-    private ExerciseAssessment pushupAssessment;
-    private ExerciseAssessment plankAssessment;
-
-    private boolean saving = false;
     // =====================================
-// WORKOUT SCHEDULE SURVEY
-// =====================================
-
-    private View scheduleStep;
+    // WORKOUT SCHEDULE
+    // =====================================
 
     private Button startTimeButton;
     private Button endTimeButton;
@@ -96,53 +126,126 @@ public class OnboardingActivity
 
     private TimePickerDialog activeTimePicker;
 
-// -1 means the user has not selected a time.
-
     private int selectedStart = -1;
     private int selectedEnd = -1;
 
     // =====================================
-    // EXPERIENCE OPTIONS
+    // ACCOUNT AND ACTIVITY STATE
     // =====================================
 
-    private static final String[] EXPERIENCE_LABELS = {
-            "Select experience",
-            "Beginner",
-            "Intermediate"
-    };
+    private boolean saving = false;
+    private boolean navigating = false;
 
-    private static final String[] EXPERIENCE_VALUES = {
-            FitnessPreferences.NOT_SET,
-            FitnessPreferences.BEGINNER,
-            FitnessPreferences.INTERMEDIATE
-    };
+    private boolean awaitingNotificationPermission = false;
 
-    private static final String[] ABILITY_LABELS = {
-
-            "Yes",
-            "No",
-            "Not sure"
-    };
-
-    private static final String[] ABILITY_VALUES = {
-
-            FitnessPreferences.YES,
-            FitnessPreferences.NO,
-            FitnessPreferences.UNSURE
-    };
-
+    private String onboardingUid;
 
     // =====================================
     // INITIALIZATION
     // =====================================
-    // =====================================
-// INITIALIZE WORKOUT SCHEDULE
-// =====================================
 
-    private void setupWorkoutSchedule() {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+
+        super.onCreate(savedInstanceState);
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance()
+                        .getCurrentUser();
+
+        if (user == null || !user.isEmailVerified()) {
+
+            openAuthentication();
+
+            return;
+        }
+
+        onboardingUid = user.getUid();
+
+        EdgeToEdge.enable(this);
+
+        setContentView(R.layout.activity_onboarding);
+
+        initializeViews();
+
+        setupWeightSpinner();
+
+        setupWorkoutSchedule();
+
+        setupNavigation();
+
+        setupWindowInsets();
+
+        if (savedInstanceState != null
+                && onboardingUid.equals(
+                savedInstanceState.getString(
+                        "onboarding_uid"
+                )
+        )) {
+
+            restoreState(savedInstanceState);
+
+        } else {
+
+            loadExistingUsername();
+        }
+
+        showStep(currentStep);
+    }
+
+    // =====================================
+    // INITIALIZE XML VIEWS
+    // =====================================
+
+    private void initializeViews() {
+
+        profileStep =
+                findViewById(R.id.onboardingProfileStep);
+
+        heightStep =
+                findViewById(R.id.onboardingBodyStep);
+
+        weightStep =
+                findViewById(R.id.onboardingWeightStep);
+
+        fitnessStep =
+                findViewById(R.id.onboardingFitnessStep);
 
         scheduleStep =
                 findViewById(R.id.onboardingScheduleStep);
+
+        scrollView =
+                findViewById(R.id.onboardingScroll);
+
+        stepText =
+                findViewById(R.id.onboardingStepText);
+
+        progressBar =
+                findViewById(R.id.onboardingProgress);
+
+        nextButton =
+                findViewById(R.id.onboardingNext);
+
+        backButton =
+                findViewById(R.id.onboardingBack);
+
+        usernameInput =
+                findViewById(R.id.onboardingUsername);
+
+        heightInput =
+                findViewById(R.id.onboardingHeight);
+
+        weightSpinner =
+                findViewById(R.id.onboardingWeight);
+
+        exerciseLabel =
+                findViewById(R.id.onboardingExerciseLabel);
+
+        exerciseQuestion =
+                findViewById(R.id.onboardingExerciseQuestion);
+
+        exerciseContainer =
+                findViewById(R.id.onboardingExerciseContainer);
 
         startTimeButton =
                 findViewById(R.id.onboardingStartTime);
@@ -159,799 +262,59 @@ public class OnboardingActivity
         remindersCheckBox =
                 findViewById(R.id.onboardingReminders);
 
-        // Preserve an already saved schedule if
-        // onboarding was interrupted during saving.
+        // Screen state is restored manually.
 
-        if (DailyGoalsPreferences
-                .hasConfiguredWorkoutWindow(this)) {
-
-            selectedStart =
-                    DailyGoalsPreferences.getStartTime(this);
-
-            selectedEnd =
-                    DailyGoalsPreferences.getEndTime(this);
-
-            remindersCheckBox.setChecked(
-                    DailyGoalsPreferences
-                            .areRemindersEnabled(this)
-            );
-        }
-
-        startTimeButton.setOnClickListener(
-                view -> openScheduleTimePicker(true)
-        );
-
-        endTimeButton.setOnClickListener(
-                view -> openScheduleTimePicker(false)
-        );
+        usernameInput.setSaveEnabled(false);
+        heightInput.setSaveEnabled(false);
+        weightSpinner.setSaveEnabled(false);
+        remindersCheckBox.setSaveEnabled(false);
     }
 
-// =====================================
-// WORKOUT TIME PICKER
-// =====================================
-
-    private void openScheduleTimePicker(boolean isStart) {
-
-        if (saving) {
-            return;
-        }
-
-        if (DailyGoalsPreferences
-                .hasConfiguredWorkoutWindow(this)) {
-
-            showMessage("Your workout window is already saved.");
-
-            return;
-        }
-
-        if (!isStart && selectedStart < 0) {
-
-            showMessage("Select your start time first.");
-
-            return;
-        }
-
-        int selected = isStart
-                ? selectedStart
-                : selectedEnd;
-
-        // These are only the initial positions
-        // of the time picker, not saved times.
-
-        if (selected < 0) {
-
-            if (isStart) {
-
-                java.util.Calendar now =
-                        java.util.Calendar.getInstance();
-
-                selected =
-                        now.get(java.util.Calendar.HOUR_OF_DAY)
-                                * 60
-                                + now.get(java.util.Calendar.MINUTE);
-
-                selected = Math.min(selected, 1438);
-
-            } else {
-
-                selected = Math.min(
-                        selectedStart + 60,
-                        1439
-                );
-            }
-        }
-
-        if (activeTimePicker != null) {
-
-            activeTimePicker.dismiss();
-        }
-
-        activeTimePicker = new TimePickerDialog(
-
-                this,
-
-                R.style.FitXTimePickerTheme,
-
-                (picker, hour, minute) -> {
-
-                    int time = hour * 60 + minute;
-
-                    if (isStart) {
-
-                        if (time >= 1439) {
-
-                            showMessage(
-                                    "Choose a start time before 11:59 PM."
-                            );
-
-                            return;
-                        }
-
-                        selectedStart = time;
-
-                        // Remove an old end time if it
-                        // no longer forms a valid window.
-
-                        if (!DailyGoalsPreferences.isValidWindow(
-                                selectedStart,
-                                selectedEnd)) {
-
-                            selectedEnd = -1;
-                        }
-
-                    } else {
-
-                        selectedEnd = time;
-                    }
-
-                    updateScheduleDisplay();
-                },
-
-                selected / 60,
-
-                selected % 60,
-
-                false
-        );
-
-        activeTimePicker.setOnDismissListener(
-                dialog -> activeTimePicker = null
-        );
-
-        activeTimePicker.show();
-    }
-
-// =====================================
-// DISPLAY WORKOUT SCHEDULE
-// =====================================
-
-    private void updateScheduleDisplay() {
-
-        if (startTimeButton == null
-                || endTimeButton == null) {
-
-            return;
-        }
-
-        startTimeButton.setText(
-
-                selectedStart < 0
-
-                        ? "Select start time"
-
-                        : DailyGoalsPreferences.formatTime(
-                        selectedStart
-                )
-        );
-
-        endTimeButton.setText(
-
-                selectedEnd < 0
-
-                        ? "Select end time"
-
-                        : DailyGoalsPreferences.formatTime(
-                        selectedEnd
-                )
-        );
-
-        boolean alreadySaved =
-                DailyGoalsPreferences
-                        .hasConfiguredWorkoutWindow(this);
-
-        startTimeButton.setEnabled(
-                !saving && !alreadySaved
-        );
-
-        endTimeButton.setEnabled(
-                selectedStart >= 0
-                        && !saving
-                        && !alreadySaved
-        );
-
-        startTimeButton.setAlpha(
-                startTimeButton.isEnabled() ? 1f : 0.5f
-        );
-
-        endTimeButton.setAlpha(
-                endTimeButton.isEnabled() ? 1f : 0.5f
-        );
-
-        boolean valid =
-                DailyGoalsPreferences.isValidWindow(
-                        selectedStart,
-                        selectedEnd
-                );
-
-        if (selectedStart < 0 || selectedEnd < 0) {
-
-            windowSummary.setText(
-                    "Select your preferred workout times"
-            );
-
-            windowError.setVisibility(View.GONE);
-
-        } else if (!valid) {
-
-            windowSummary.setText(
-                    "Invalid workout window"
-            );
-
-            windowError.setText(
-                    "End time must be later than start time "
-                            + "and no more than 5 hours after it."
-            );
-
-            windowError.setVisibility(View.VISIBLE);
-
-        } else {
-
-            windowSummary.setText(
-                    "Workout window: "
-                            + DailyGoalsPreferences.formatDuration(
-                            selectedEnd - selectedStart
-                    )
-            );
-
-            windowError.setVisibility(View.GONE);
-        }
-
-        if (currentStep == STEP_SCHEDULE) {
-
-            nextButton.setEnabled(valid && !saving);
-
-            nextButton.setAlpha(
-                    valid && !saving ? 1f : 0.5f
-            );
-        }
-    }
-
-// =====================================
-// VALIDATE WORKOUT SCHEDULE
-// =====================================
-
-    private boolean validateWorkoutSchedule() {
-
-        if (selectedStart < 0 || selectedEnd < 0) {
-
-            showMessage(
-                    "Please select both workout times."
-            );
-
-            return false;
-        }
-
-        if (!DailyGoalsPreferences.isValidWindow(
-                selectedStart,
-                selectedEnd)) {
-
-            showMessage(
-                    "Select a valid workout window of up to 5 hours."
-            );
-
-            return false;
-        }
-
-        return true;
-    }
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-
-        super.onCreate(savedInstanceState);
-        // REQUIRE AUTHENTICATED AND VERIFIED ACCOUNT
+    // =====================================
+    // ACCOUNT OWNERSHIP
+    // =====================================
+
+    private boolean isCurrentAccount() {
 
         FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
+                FirebaseAuth.getInstance()
+                        .getCurrentUser();
 
-        if (user == null || !user.isEmailVerified()) {
-
-            Intent intent = new Intent(
-                    this,
-                    AuthActivity.class
-            );
-
-            intent.setFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
-            );
-
-            startActivity(intent);
-
-            finish();
-
-            return;
-        }
-
-        EdgeToEdge.enable(this);
-
-        setContentView(R.layout.activity_onboarding);
-
-        initializeViews();
-
-        setupWeightSpinner();
-
-        setupFitnessAssessment();
-
-        setupWorkoutSchedule();
-
-        setupNavigation();
-
-        setupWindowInsets();
-
-        if (savedInstanceState != null) {
-
-            restoreState(savedInstanceState);
-
-        } else {
-
-            loadExistingUsername();
-        }
-
-        updateScheduleDisplay();
-
-        showStep(currentStep);
+        return user != null
+                && user.isEmailVerified()
+                && onboardingUid != null
+                && onboardingUid.equals(user.getUid());
     }
 
     // =====================================
-    // INITIALIZE XML VIEWS
+    // LOAD EXISTING USERNAME
     // =====================================
-
-    private void initializeViews() {
-
-        profileStep =
-                findViewById(
-                        R.id.onboardingProfileStep
-                );
-
-        bodyStep =
-                findViewById(
-                        R.id.onboardingBodyStep
-                );
-
-        fitnessStep =
-                findViewById(
-                        R.id.onboardingFitnessStep
-                );
-
-        scrollView =
-                findViewById(
-                        R.id.onboardingScroll
-                );
-
-        stepText =
-                findViewById(
-                        R.id.onboardingStepText
-                );
-
-        nextButton =
-                findViewById(
-                        R.id.onboardingNext
-                );
-
-        backButton =
-                findViewById(
-                        R.id.onboardingBack
-                );
-
-        progressBar =
-                findViewById(
-                        R.id.onboardingProgress
-                );
-
-        usernameInput =
-                findViewById(
-                        R.id.onboardingUsername
-                );
-
-        heightInput =
-                findViewById(
-                        R.id.onboardingHeight
-                );
-
-        weightSpinner =
-                findViewById(
-                        R.id.onboardingWeight
-                );
-
-        exerciseContainer =
-                findViewById(
-                        R.id.onboardingExerciseContainer
-                );
-    }
-
-    // =====================================
-    // EXISTING USERNAME
-    // =====================================
-
-// =====================================
-// LOAD ACCOUNT-SPECIFIC USERNAME
-// =====================================
 
     private void loadExistingUsername() {
 
-        SharedPreferences preferences =
+        String username =
                 UserStorage.getPreferences(
                         this,
                         "fitx_profile"
-                );
-
-        String savedUsername =
-                preferences.getString(
+                ).getString(
                         "username",
                         ""
                 );
 
-        if (savedUsername != null) {
-
-            usernameInput.setText(
-                    savedUsername
-            );
-        }
+        usernameInput.setText(username);
     }
 
     // =====================================
-    // WEIGHT RANGE DROPDOWN
+    // DESIGN 4 WEIGHT DROPDOWN
     // =====================================
 
     private void setupWeightSpinner() {
-
-        configureSpinner(
-                weightSpinner,
-                FitnessPreferences.getWeightOptions()
-        );
-    }
-
-    // =====================================
-    // CREATE FITNESS QUESTIONS
-    // =====================================
-
-    private void setupFitnessAssessment() {
-
-        exerciseContainer.removeAllViews();
-
-        squatAssessment =
-                createExerciseAssessment(
-                        "Squats",
-                        "Can you perform at least one squat with proper form?"
-                );
-
-        pushupAssessment =
-                createExerciseAssessment(
-                        "Push-ups",
-                        "Can you perform at least one clean push-up?"
-                );
-
-        plankAssessment =
-                createExerciseAssessment(
-                        "Plank",
-                        "Can you hold a plank for at least five seconds?"
-                );
-    }
-
-    // =====================================
-    // CREATE AN EXERCISE CARD
-    // =====================================
-
-    private ExerciseAssessment createExerciseAssessment(
-            String exerciseName,
-            String beginnerQuestion) {
-
-        ExerciseAssessment assessment =
-                new ExerciseAssessment();
-
-        assessment.name = exerciseName;
-
-        // Main exercise card.
-
-        LinearLayout card =
-                new LinearLayout(this);
-
-        card.setOrientation(
-                LinearLayout.VERTICAL
-        );
-
-        card.setPadding(
-                dp(18),
-                dp(18),
-                dp(18),
-                dp(18)
-        );
-
-        card.setBackgroundResource(
-                R.drawable.bg_fitx_settings_card
-        );
-
-        LinearLayout.LayoutParams cardParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-
-        cardParams.topMargin = dp(14);
-
-        exerciseContainer.addView(
-                card,
-                cardParams
-        );
-
-        // Exercise name.
-
-        TextView title =
-                new TextView(this);
-
-        title.setText(exerciseName);
-
-        title.setTextSize(19);
-
-        title.setTypeface(
-                null,
-                Typeface.BOLD
-        );
-
-        title.setTextColor(
-                color(R.color.fitx_text_primary)
-        );
-
-        card.addView(title);
-
-        // Experience dropdown.
-
-        Spinner spinner =
-                new Spinner(
-                        this,
-                        Spinner.MODE_DROPDOWN
-                );
-
-        configureSpinner(
-                spinner,
-                EXPERIENCE_LABELS
-        );
-
-        spinner.setContentDescription(
-                exerciseName + " experience"
-        );
-
-        LinearLayout.LayoutParams spinnerParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        dp(54)
-                );
-
-        spinnerParams.topMargin = dp(12);
-
-        card.addView(
-                spinner,
-                spinnerParams
-        );
-
-        assessment.experienceSpinner =
-                spinner;
-
-        // =================================
-        // CONDITIONAL BEGINNER QUESTION
-        // =================================
-
-        LinearLayout abilityPanel =
-                new LinearLayout(this);
-
-        abilityPanel.setOrientation(
-                LinearLayout.VERTICAL
-        );
-
-        abilityPanel.setVisibility(
-                View.GONE
-        );
-
-        card.addView(
-                abilityPanel,
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-        );
-
-        assessment.abilityPanel =
-                abilityPanel;
-
-        // Divider.
-
-        View divider =
-                new View(this);
-
-        divider.setBackgroundColor(
-                color(R.color.fitx_surface_alt)
-        );
-
-        LinearLayout.LayoutParams dividerParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        dp(1)
-                );
-
-        dividerParams.topMargin = dp(12);
-        dividerParams.bottomMargin = dp(14);
-
-        abilityPanel.addView(
-                divider,
-                dividerParams
-        );
-
-        // Additional question.
-
-        TextView question =
-                new TextView(this);
-
-        question.setText(
-                beginnerQuestion
-        );
-
-        question.setTextSize(14);
-
-        question.setTextColor(
-                color(R.color.fitx_text_primary)
-        );
-
-        abilityPanel.addView(
-                question
-        );
-
-        // Yes / No / Not sure.
-
-        RadioGroup radioGroup =
-                new RadioGroup(this);
-
-        radioGroup.setOrientation(
-                RadioGroup.VERTICAL
-        );
-
-        LinearLayout.LayoutParams radioParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-
-        radioParams.topMargin = dp(8);
-
-        abilityPanel.addView(
-                radioGroup,
-                radioParams
-        );
-
-        assessment.abilityGroup =
-                radioGroup;
-
-        assessment.radioIds =
-                new int[ABILITY_LABELS.length];
-
-        for (int i = 0;
-             i < ABILITY_LABELS.length;
-             i++) {
-
-            RadioButton button =
-                    new RadioButton(this);
-
-            int radioId =
-                    View.generateViewId();
-
-            button.setId(radioId);
-
-            button.setText(
-                    ABILITY_LABELS[i]
-            );
-
-            button.setTextSize(14);
-
-            button.setTextColor(
-                    color(
-                            R.color.fitx_text_primary
-                    )
-            );
-
-            button.setMinHeight(
-                    dp(44)
-            );
-
-            int[][] states = {
-
-                    new int[]{
-                            android.R.attr.state_checked
-                    },
-
-                    new int[]{
-                            -android.R.attr.state_checked
-                    }
-            };
-
-            int[] colors = {
-
-                    color(R.color.fitx_green),
-
-                    color(R.color.fitx_text_muted)
-            };
-
-            button.setButtonTintList(
-                    new ColorStateList(
-                            states,
-                            colors
-                    )
-            );
-
-            radioGroup.addView(
-                    button,
-                    new RadioGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-            );
-
-            assessment.radioIds[i] =
-                    radioId;
-        }
-
-        // Show the extra question only for
-        // users selecting Beginner.
-
-        spinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-
-                    @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id) {
-
-                        updateAbilityVisibility(
-                                assessment
-                        );
-                    }
-
-                    @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent) {
-
-                        abilityPanel.setVisibility(
-                                View.GONE
-                        );
-                    }
-                }
-        );
-
-        return assessment;
-    }
-
-    // =====================================
-    // CONDITIONAL QUESTION VISIBILITY
-    // =====================================
-
-    private void updateAbilityVisibility(
-            ExerciseAssessment assessment) {
-
-        boolean beginner =
-                FitnessPreferences.BEGINNER.equals(
-                        assessment.getExperience()
-                );
-
-        assessment.abilityPanel.setVisibility(
-                beginner
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-    }
-
-    // =====================================
-    // DESIGN 3 DROPDOWN STYLING
-    // =====================================
-
-    private void configureSpinner(
-            Spinner spinner,
-            String[] options) {
 
         ArrayAdapter<String> adapter =
                 new ArrayAdapter<String>(
                         this,
                         android.R.layout.simple_spinner_item,
-                        options
+                        FitnessPreferences.getWeightOptions()
                 ) {
 
                     @Override
@@ -967,14 +330,18 @@ public class OnboardingActivity
                                         parent
                                 );
 
-                        text.setTextSize(15);
+                        text.setTextSize(16);
 
                         text.setTextColor(
                                 color(
                                         position == 0
                                                 ? R.color.fitx_text_muted
-                                                : R.color.fitx_green
+                                                : R.color.fitx_text_primary
                                 )
+                        );
+
+                        text.setText(
+                                getItem(position) + "  ▾"
                         );
 
                         return text;
@@ -1013,25 +380,299 @@ public class OnboardingActivity
                 android.R.layout.simple_spinner_dropdown_item
         );
 
-        spinner.setAdapter(adapter);
+        weightSpinner.setAdapter(adapter);
 
-        spinner.setPopupBackgroundDrawable(
+        weightSpinner.setPopupBackgroundDrawable(
                 new ColorDrawable(
                         color(R.color.fitx_card)
                 )
         );
 
-        spinner.setBackgroundTintList(
-                ColorStateList.valueOf(
-                        color(R.color.fitx_green)
-                )
-        );
+        weightSpinner.setBackgroundTintList(null);
 
-        spinner.setSelection(0);
+        weightSpinner.setSelection(0);
     }
 
     // =====================================
-    // NEXT AND BACK NAVIGATION
+    // DISPLAY CURRENT ONBOARDING STEP
+    // =====================================
+
+    private void showStep(int step) {
+
+        currentStep = Math.max(
+                STEP_PROFILE,
+                Math.min(STEP_SCHEDULE, step)
+        );
+
+        profileStep.setVisibility(
+                currentStep == STEP_PROFILE
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        heightStep.setVisibility(
+                currentStep == STEP_HEIGHT
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        weightStep.setVisibility(
+                currentStep == STEP_WEIGHT
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        fitnessStep.setVisibility(
+                currentStep == STEP_FITNESS
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        scheduleStep.setVisibility(
+                currentStep == STEP_SCHEDULE
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        stepText.setText(
+                "Step "
+                        + (currentStep + 1)
+                        + " of "
+                        + TOTAL_STEPS
+        );
+
+        progressBar.setMax(TOTAL_STEPS);
+
+        progressBar.setProgress(currentStep + 1);
+
+        if (currentStep == STEP_FITNESS) {
+
+            displayFitnessQuestion();
+        }
+
+        if (currentStep == STEP_SCHEDULE) {
+
+            updateScheduleDisplay();
+        }
+
+        updateNavigation();
+
+        findViewById(R.id.onboardingRoot)
+                .requestFocus();
+
+        scrollView.post(
+                () -> scrollView.scrollTo(0, 0)
+        );
+    }
+
+    // =====================================
+    // SINGLE FITNESS ASSESSMENT
+    // =====================================
+
+    private void displayFitnessQuestion() {
+
+        exerciseLabel.setText(
+                "Fitness level"
+        );
+
+        exerciseQuestion.setText(
+                "How comfortable are you with squats, "
+                        + "push-ups and planks?"
+        );
+
+        exerciseContainer.removeAllViews();
+
+        RadioGroup group = new RadioGroup(this);
+
+        group.setOrientation(
+                RadioGroup.VERTICAL
+        );
+
+        group.setSaveEnabled(false);
+
+        exerciseContainer.addView(
+                group,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+        );
+
+        RadioButton[] cards =
+                new RadioButton[FITNESS_LEVELS.length];
+
+        for (int i = 0;
+             i < FITNESS_LEVELS.length;
+             i++) {
+
+            RadioButton card =
+                    new RadioButton(this);
+
+            card.setId(
+                    View.generateViewId()
+            );
+
+            card.setSaveEnabled(false);
+
+            card.setText(
+                    FITNESS_LEVELS[i]
+            );
+
+            card.setTextSize(17);
+
+            card.setTypeface(
+                    Typeface.create(
+                            "sans-serif-medium",
+                            Typeface.NORMAL
+                    )
+            );
+
+            card.setGravity(
+                    Gravity.CENTER_VERTICAL
+            );
+
+            card.setMinHeight(
+                    dp(72)
+            );
+
+            card.setButtonDrawable(
+                    (Drawable) null
+            );
+
+            card.setEnabled(!saving);
+
+            RadioGroup.LayoutParams params =
+                    new RadioGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                    );
+
+            if (i > 0) {
+
+                params.topMargin = dp(14);
+            }
+
+            group.addView(card, params);
+
+            cards[i] = card;
+
+            styleFitnessCard(
+                    card,
+                    selectedLevel == i
+            );
+        }
+
+        // Restore previously selected fitness level.
+
+        if (selectedLevel >= 0
+                && selectedLevel < cards.length) {
+
+            group.check(
+                    cards[selectedLevel].getId()
+            );
+        }
+
+        group.setOnCheckedChangeListener(
+                (radioGroup, checkedId) -> {
+
+                    if (saving || navigating) {
+
+                        return;
+                    }
+
+                    int newSelection = -1;
+
+                    for (int i = 0;
+                         i < cards.length;
+                         i++) {
+
+                        boolean checked =
+                                cards[i].getId()
+                                        == checkedId;
+
+                        styleFitnessCard(
+                                cards[i],
+                                checked
+                        );
+
+                        if (checked) {
+
+                            newSelection = i;
+                        }
+                    }
+
+                    selectedLevel = newSelection;
+
+                    updateNavigation();
+                }
+        );
+    }
+
+    // =====================================
+    // DESIGN 4 GLASS SELECTION CARDS
+    // =====================================
+
+    private void styleFitnessCard(
+            RadioButton card,
+            boolean selected) {
+
+        card.setBackgroundResource(
+                selected
+                        ? R.drawable.bg_design4_glass_selected
+                        : R.drawable.bg_fitx_glass_card
+        );
+
+        card.setBackgroundTintList(null);
+
+        card.setTextColor(
+                color(
+                        selected
+                                ? R.color.fitx_green
+                                : R.color.fitx_text_primary
+                )
+        );
+
+        Drawable indicator =
+                ContextCompat.getDrawable(
+                        this,
+                        selected
+                                ? R.drawable.bg_design4_mission_checked
+                                : R.drawable.bg_design4_mission_unchecked
+                );
+
+        if (indicator != null) {
+
+            indicator = indicator.mutate();
+
+            indicator.setBounds(
+                    0,
+                    0,
+                    dp(24),
+                    dp(24)
+            );
+        }
+
+        card.setCompoundDrawablesRelative(
+                null,
+                null,
+                indicator,
+                null
+        );
+
+        card.setCompoundDrawablePadding(
+                dp(12)
+        );
+
+        card.setPadding(
+                dp(20),
+                dp(16),
+                dp(20),
+                dp(16)
+        );
+    }
+
+    // =====================================
+    // NAVIGATION LISTENERS
     // =====================================
 
     private void setupNavigation() {
@@ -1059,77 +700,67 @@ public class OnboardingActivity
     }
 
     // =====================================
-    // DISPLAY CURRENT STEP(screen)
+    // UPDATE NAVIGATION BUTTONS
     // =====================================
 
-    private void showStep(int step) {
-
-        currentStep = step;
-
-        profileStep.setVisibility(
-                step == STEP_PROFILE
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-
-        bodyStep.setVisibility(
-                step == STEP_BODY
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-
-        fitnessStep.setVisibility(
-                step == STEP_FITNESS
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-
-        scheduleStep.setVisibility(
-                step == STEP_SCHEDULE
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-
-        stepText.setText(
-                "Step " + (step + 1) + " of 4"
-        );
-
-        progressBar.setMax(4);
-
-        progressBar.setProgress(step + 1);
+    private void updateNavigation() {
 
         backButton.setVisibility(
-                step == STEP_PROFILE
+                currentStep == STEP_PROFILE
                         ? View.GONE
                         : View.VISIBLE
         );
 
-        nextButton.setText(
-                step == STEP_SCHEDULE
-                        ? "Get Started"
-                        : "Next"
+        backButton.setEnabled(
+                !saving && !navigating
         );
 
-        nextButton.setEnabled(!saving);
+        backButton.setAlpha(
+                backButton.isEnabled()
+                        ? 1f
+                        : 0.5f
+        );
 
-        nextButton.setAlpha(saving ? 0.5f : 1f);
+        nextButton.setText(
+                currentStep == STEP_SCHEDULE
+                        ? "Get Started"
+                        : "Continue"
+        );
 
-        if (step == STEP_SCHEDULE) {
+        boolean enabled =
+                !saving && !navigating;
 
-            updateScheduleDisplay();
+        if (currentStep == STEP_FITNESS) {
+
+            enabled = enabled
+                    && selectedLevel >= 0
+                    && selectedLevel < FITNESS_LEVELS.length;
         }
 
-        findViewById(R.id.onboardingRoot)
-                .requestFocus();
+        if (currentStep == STEP_SCHEDULE) {
 
-        scrollView.post(
-                () -> scrollView.scrollTo(0, 0)
+            enabled = enabled
+                    && DailyGoalsPreferences.isValidWindow(
+                    selectedStart,
+                    selectedEnd
+            );
+        }
+
+        nextButton.setEnabled(enabled);
+
+        nextButton.setAlpha(
+                enabled ? 1f : 0.5f
         );
     }
 
+    // =====================================
+    // BACK NAVIGATION
+    // =====================================
+
     private void handleBack() {
 
-        if (saving) {
+        if (saving || navigating) {
+
             return;
         }
 
@@ -1141,59 +772,84 @@ public class OnboardingActivity
 
         } else {
 
-            // Exit onboarding without marking it complete.
-
             finish();
         }
     }
 
+    // =====================================
+    // CONTINUE NAVIGATION
+    // =====================================
+
     private void handleNext() {
 
-        if (saving) {
+        if (saving || navigating) {
+
             return;
         }
 
-        if (currentStep == STEP_PROFILE) {
+        if (!isCurrentAccount()) {
 
-            if (!validateUsername()) {
-                return;
-            }
+            openAuthentication();
 
-            hideKeyboard();
-
-            showStep(STEP_BODY);
-
-        } else if (currentStep == STEP_BODY) {
-
-            if (!validateBodyDetails()) {
-                return;
-            }
-
-            hideKeyboard();
-
-            showStep(STEP_FITNESS);
-
-        } else if (currentStep == STEP_FITNESS) {
-
-            if (!validateAssessment(squatAssessment)
-                    || !validateAssessment(pushupAssessment)
-                    || !validateAssessment(plankAssessment)) {
-
-                return;
-            }
-
-            hideKeyboard();
-
-            showStep(STEP_SCHEDULE);
-
-        } else if (currentStep == STEP_SCHEDULE) {
-
-            if (!validateWorkoutSchedule()) {
-                return;
-            }
-
-            finishOnboarding();
+            return;
         }
+
+        switch (currentStep) {
+
+            case STEP_PROFILE:
+
+                if (!validateUsername()) {
+
+                    return;
+                }
+
+                break;
+
+            case STEP_HEIGHT:
+
+                if (readHeight() == null) {
+
+                    return;
+                }
+
+                break;
+
+            case STEP_WEIGHT:
+
+                if (!validateWeight()) {
+
+                    return;
+                }
+
+                break;
+
+            case STEP_FITNESS:
+
+                if (selectedLevel < 0
+                        || selectedLevel >= FITNESS_LEVELS.length) {
+
+                    showMessage(
+                            "Select your fitness level."
+                    );
+
+                    return;
+                }
+
+                break;
+
+            case STEP_SCHEDULE:
+
+                if (validateWorkoutSchedule()) {
+
+                    finishOnboarding();
+                }
+
+                return;
+        }
+
+        hideKeyboard();
+
+        showStep(currentStep + 1);
     }
 
     // =====================================
@@ -1206,16 +862,14 @@ public class OnboardingActivity
                 usernameInput.getText()
                         .toString();
 
-        String validationError =
+        String error =
                 UsernameValidator.validate(
                         username
                 );
 
-        if (validationError != null) {
+        if (error != null) {
 
-            usernameInput.setError(
-                    validationError
-            );
+            usernameInput.setError(error);
 
             usernameInput.requestFocus();
 
@@ -1238,7 +892,7 @@ public class OnboardingActivity
                         .toString()
                         .trim();
 
-        // Zero means height was not supplied.
+        // Zero means height was not provided.
 
         if (value.isEmpty()) {
 
@@ -1260,7 +914,8 @@ public class OnboardingActivity
                     || height > 250f) {
 
                 heightInput.setError(
-                        "Enter a height between 50 and 250 cm, or leave it blank."
+                        "Enter a height between 50 and 250 cm, "
+                                + "or leave it blank."
                 );
 
                 heightInput.requestFocus();
@@ -1285,15 +940,10 @@ public class OnboardingActivity
     }
 
     // =====================================
-    // BODY DETAILS VALIDATION
+    // WEIGHT VALIDATION
     // =====================================
 
-    private boolean validateBodyDetails() {
-
-        if (readHeight() == null) {
-
-            return false;
-        }
+    private boolean validateWeight() {
 
         if (weightSpinner.getSelectedItemPosition()
                 <= 0) {
@@ -1302,8 +952,6 @@ public class OnboardingActivity
                     "Select a weight range or Prefer not to say."
             );
 
-            weightSpinner.requestFocus();
-
             return false;
         }
 
@@ -1311,38 +959,350 @@ public class OnboardingActivity
     }
 
     // =====================================
-    // EXERCISE QUESTION VALIDATION
+    // FITNESS EXPERIENCE MAPPING
     // =====================================
 
-    private boolean validateAssessment(
-            ExerciseAssessment assessment) {
+    private String getExperience() {
 
-        String experience =
-                assessment.getExperience();
+        switch (selectedLevel) {
 
-        if (FitnessPreferences.NOT_SET.equals(
-                experience
-        )) {
+            case 0:
+            case 1:
 
-            showMessage(
-                    "Select your experience for "
-                            + assessment.name + "."
-            );
+                return FitnessPreferences.BEGINNER;
 
-            return false;
+            case 2:
+
+                return FitnessPreferences.INTERMEDIATE;
+
+            default:
+
+                return FitnessPreferences.NOT_SET;
+        }
+    }
+
+    // =====================================
+    // FITNESS ABILITY MAPPING
+    // =====================================
+
+    private String getAbility(boolean isSquat) {
+
+        switch (selectedLevel) {
+
+            // BEGINNER
+
+            case 0:
+
+                // Use the reduced squat track instead
+                // of the unavailable alternative track.
+
+                if (isSquat) {
+
+                    return FitnessPreferences.UNSURE;
+                }
+
+                return FitnessPreferences.NO;
+
+            // INTERMEDIATE
+
+            case 1:
+
+                return FitnessPreferences.YES;
+
+            // PRO
+
+            case 2:
+
+                return FitnessPreferences.NOT_ASKED;
+
+            default:
+
+                return FitnessPreferences.NOT_SET;
+        }
+    }
+
+    // =====================================
+    // WORKOUT SCHEDULE INITIALIZATION
+    // =====================================
+
+    private void setupWorkoutSchedule() {
+
+        if (DailyGoalsPreferences
+                .hasConfiguredWorkoutWindow(this)) {
+
+            loadSavedSchedule();
         }
 
-        if (FitnessPreferences.BEGINNER.equals(
-                experience
-        )
+        startTimeButton.setOnClickListener(
+                view -> openScheduleTimePicker(true)
+        );
 
-                && FitnessPreferences.NOT_SET.equals(
-                assessment.getAbility()
+        endTimeButton.setOnClickListener(
+                view -> openScheduleTimePicker(false)
+        );
+    }
+
+    // =====================================
+    // LOAD EXISTING WORKOUT WINDOW
+    // =====================================
+
+    private void loadSavedSchedule() {
+
+        selectedStart =
+                DailyGoalsPreferences.getStartTime(this);
+
+        selectedEnd =
+                DailyGoalsPreferences.getEndTime(this);
+
+        remindersCheckBox.setChecked(
+                DailyGoalsPreferences
+                        .areRemindersEnabled(this)
+        );
+    }
+
+    // =====================================
+    // WORKOUT TIME PICKER
+    // =====================================
+
+    private void openScheduleTimePicker(
+            boolean isStart) {
+
+        if (saving || navigating) {
+
+            return;
+        }
+
+        if (!isCurrentAccount()) {
+
+            openAuthentication();
+
+            return;
+        }
+
+        if (DailyGoalsPreferences
+                .hasConfiguredWorkoutWindow(this)) {
+
+            showMessage(
+                    "Your workout window is already saved."
+            );
+
+            return;
+        }
+
+        if (!isStart && selectedStart < 0) {
+
+            showMessage(
+                    "Select your start time first."
+            );
+
+            return;
+        }
+
+        int selected =
+                isStart
+                        ? selectedStart
+                        : selectedEnd;
+
+        if (selected < 0) {
+
+            if (isStart) {
+
+                Calendar now =
+                        Calendar.getInstance();
+
+                selected = Math.min(
+                        now.get(Calendar.HOUR_OF_DAY)
+                                * 60
+                                + now.get(Calendar.MINUTE),
+                        1438
+                );
+
+            } else {
+
+                selected = Math.min(
+                        selectedStart + 60,
+                        1439
+                );
+            }
+        }
+
+        if (activeTimePicker != null) {
+
+            activeTimePicker.dismiss();
+        }
+
+        activeTimePicker =
+                new TimePickerDialog(
+                        this,
+                        R.style.FitXTimePickerTheme,
+
+                        (picker, hour, minute) -> {
+
+                            int time =
+                                    hour * 60 + minute;
+
+                            if (isStart) {
+
+                                if (time >= 1439) {
+
+                                    showMessage(
+                                            "Choose a start time "
+                                                    + "before 11:59 PM."
+                                    );
+
+                                    return;
+                                }
+
+                                selectedStart = time;
+
+                                if (!DailyGoalsPreferences
+                                        .isValidWindow(
+                                                selectedStart,
+                                                selectedEnd
+                                        )) {
+
+                                    selectedEnd = -1;
+                                }
+
+                            } else {
+
+                                selectedEnd = time;
+                            }
+
+                            updateScheduleDisplay();
+                        },
+
+                        selected / 60,
+
+                        selected % 60,
+
+                        false
+                );
+
+        activeTimePicker.setOnDismissListener(
+                dialog -> activeTimePicker = null
+        );
+
+        activeTimePicker.show();
+    }
+
+    // =====================================
+    // UPDATE WORKOUT SCHEDULE DISPLAY
+    // =====================================
+
+    private void updateScheduleDisplay() {
+
+        startTimeButton.setText(
+                selectedStart < 0
+
+                        ? "Select start time"
+
+                        : DailyGoalsPreferences.formatTime(
+                        selectedStart
+                )
+        );
+
+        endTimeButton.setText(
+                selectedEnd < 0
+
+                        ? "Select end time"
+
+                        : DailyGoalsPreferences.formatTime(
+                        selectedEnd
+                )
+        );
+
+        boolean alreadySaved =
+                DailyGoalsPreferences
+                        .hasConfiguredWorkoutWindow(this);
+
+        startTimeButton.setEnabled(
+                !saving && !alreadySaved
+        );
+
+        endTimeButton.setEnabled(
+                selectedStart >= 0
+                        && !saving
+                        && !alreadySaved
+        );
+
+        remindersCheckBox.setEnabled(
+                !saving && !alreadySaved
+        );
+
+        startTimeButton.setAlpha(
+                startTimeButton.isEnabled()
+                        ? 1f
+                        : 0.5f
+        );
+
+        endTimeButton.setAlpha(
+                endTimeButton.isEnabled()
+                        ? 1f
+                        : 0.5f
+        );
+
+        if (selectedStart < 0
+                || selectedEnd < 0) {
+
+            windowSummary.setText(
+                    "Select your workout times"
+            );
+
+            windowError.setVisibility(
+                    View.GONE
+            );
+
+        } else if (!DailyGoalsPreferences
+                .isValidWindow(
+                        selectedStart,
+                        selectedEnd
+                )) {
+
+            windowSummary.setText(
+                    "Invalid workout window"
+            );
+
+            windowError.setText(
+                    "End time must be later than start time "
+                            + "and no more than 5 hours after it."
+            );
+
+            windowError.setVisibility(
+                    View.VISIBLE
+            );
+
+        } else {
+
+            windowSummary.setText(
+                    "Workout window: "
+                            + DailyGoalsPreferences.formatDuration(
+                            selectedEnd - selectedStart
+                    )
+            );
+
+            windowError.setVisibility(
+                    View.GONE
+            );
+        }
+
+        updateNavigation();
+    }
+
+    // =====================================
+    // WORKOUT SCHEDULE VALIDATION
+    // =====================================
+
+    private boolean validateWorkoutSchedule() {
+
+        if (!DailyGoalsPreferences.isValidWindow(
+                selectedStart,
+                selectedEnd
         )) {
 
             showMessage(
-                    "Answer the beginner question for "
-                            + assessment.name + "."
+                    "Select a valid workout window "
+                            + "of up to 5 hours."
             );
 
             return false;
@@ -1357,16 +1317,23 @@ public class OnboardingActivity
 
     private void finishOnboarding() {
 
-        if (saving) {
+        if (saving || navigating) {
+
             return;
         }
 
-        // =====================================
-        // REVALIDATE USERNAME
-        // =====================================
+        if (!isCurrentAccount()) {
+
+            openAuthentication();
+
+            return;
+        }
+
+        // Validate username.
 
         if (!UsernameValidator.isValid(
-                usernameInput.getText().toString())) {
+                usernameInput.getText().toString()
+        )) {
 
             showStep(STEP_PROFILE);
 
@@ -1375,38 +1342,43 @@ public class OnboardingActivity
             return;
         }
 
-        // =====================================
-        // REVALIDATE PHYSICAL DETAILS
-        // =====================================
+        // Validate height.
 
         Float height = readHeight();
 
-        if (height == null
-                || weightSpinner.getSelectedItemPosition() <= 0) {
+        if (height == null) {
 
-            showStep(STEP_BODY);
+            showStep(STEP_HEIGHT);
 
-            validateBodyDetails();
+            readHeight();
 
             return;
         }
 
-        // =====================================
-        // REVALIDATE FITNESS ASSESSMENT
-        // =====================================
+        // Validate weight.
 
-        if (!validateAssessment(squatAssessment)
-                || !validateAssessment(pushupAssessment)
-                || !validateAssessment(plankAssessment)) {
+        if (!validateWeight()) {
+
+            showStep(STEP_WEIGHT);
+
+            return;
+        }
+
+        // Validate overall fitness level.
+
+        if (selectedLevel < 0
+                || selectedLevel >= FITNESS_LEVELS.length) {
 
             showStep(STEP_FITNESS);
 
+            showMessage(
+                    "Select your fitness level."
+            );
+
             return;
         }
 
-        // =====================================
-        // REVALIDATE WORKOUT SCHEDULE
-        // =====================================
+        // Validate workout schedule.
 
         if (!validateWorkoutSchedule()) {
 
@@ -1417,20 +1389,20 @@ public class OnboardingActivity
 
         saving = true;
 
-        nextButton.setEnabled(false);
-
-        nextButton.setAlpha(0.5f);
-
         updateScheduleDisplay();
 
         // =====================================
-        // SAVE FITNESS INFORMATION
+        // SAVE FITNESS DETAILS
         // =====================================
 
         String weightId =
                 FitnessPreferences.getWeightId(
-                        weightSpinner.getSelectedItemPosition()
+                        weightSpinner
+                                .getSelectedItemPosition()
                 );
+
+        String experience =
+                getExperience();
 
         boolean fitnessSaved =
                 FitnessPreferences.saveFitnessSurvey(
@@ -1441,17 +1413,17 @@ public class OnboardingActivity
 
                         weightId,
 
-                        squatAssessment.getExperience(),
+                        experience,
 
-                        pushupAssessment.getExperience(),
+                        experience,
 
-                        plankAssessment.getExperience(),
+                        experience,
 
-                        squatAssessment.getAbility(),
+                        getAbility(true),
 
-                        pushupAssessment.getAbility(),
+                        getAbility(false),
 
-                        plankAssessment.getAbility()
+                        getAbility(false)
                 );
 
         if (!fitnessSaved) {
@@ -1461,9 +1433,16 @@ public class OnboardingActivity
             return;
         }
 
+        // =====================================
+        // SAVE ACCOUNT PROFILE
+        // =====================================
 
+        if (!isCurrentAccount()) {
 
-        // SAVE ACCOUNT-SPECIFIC PROFILE INFORMATION
+            openAuthentication();
+
+            return;
+        }
 
         boolean profileSaved =
                 UserStorage.getPreferences(
@@ -1473,9 +1452,11 @@ public class OnboardingActivity
                         .edit()
                         .putString(
                                 "username",
-                                usernameInput.getText().toString()
+                                usernameInput.getText()
+                                        .toString()
                         )
                         .commit();
+
         if (!profileSaved) {
 
             handleSaveError();
@@ -1484,20 +1465,32 @@ public class OnboardingActivity
         }
 
         // =====================================
-        // SAVE INITIAL WORKOUT WINDOW
+        // SAVE WORKOUT SCHEDULE
         // =====================================
 
+        if (!isCurrentAccount()) {
+
+            openAuthentication();
+
+            return;
+        }
+
         boolean scheduleSaved =
-                DailyGoalsPreferences.saveInitialWorkoutWindow(
+                DailyGoalsPreferences
+                        .hasConfiguredWorkoutWindow(this)
 
-                        this,
+                        || DailyGoalsPreferences
+                        .saveInitialWorkoutWindow(
 
-                        selectedStart,
+                                this,
 
-                        selectedEnd,
+                                selectedStart,
 
-                        remindersCheckBox.isChecked()
-                );
+                                selectedEnd,
+
+                                remindersCheckBox
+                                        .isChecked()
+                        );
 
         if (!scheduleSaved) {
 
@@ -1510,8 +1503,12 @@ public class OnboardingActivity
         // MARK ONBOARDING COMPLETE
         // =====================================
 
-        // Only mark onboarding complete when
-        // all required information has been saved.
+        if (!isCurrentAccount()) {
+
+            openAuthentication();
+
+            return;
+        }
 
         if (!OnboardingPreferences.markCompleted(this)) {
 
@@ -1522,9 +1519,30 @@ public class OnboardingActivity
 
         hideKeyboard();
 
-        // =====================================
-        // REQUEST NOTIFICATION PERMISSION
-        // =====================================
+        requestNotificationPermission();
+    }
+
+    // =====================================
+    // SAVE ERROR
+    // =====================================
+
+    private void handleSaveError() {
+
+        saving = false;
+
+        updateScheduleDisplay();
+
+        showMessage(
+                "Unable to save your information. "
+                        + "Please try again."
+        );
+    }
+
+    // =====================================
+    // NOTIFICATION PERMISSION
+    // =====================================
+
+    private void requestNotificationPermission() {
 
         if (remindersCheckBox.isChecked()
 
@@ -1534,6 +1552,8 @@ public class OnboardingActivity
                 this,
                 Manifest.permission.POST_NOTIFICATIONS
         ) != PackageManager.PERMISSION_GRANTED) {
+
+            awaitingNotificationPermission = true;
 
             ActivityCompat.requestPermissions(
 
@@ -1551,9 +1571,10 @@ public class OnboardingActivity
 
         openHomeAfterOnboarding();
     }
+
     // =====================================
-// NOTIFICATION PERMISSION RESULT
-// =====================================
+    // NOTIFICATION PERMISSION RESULT
+    // =====================================
 
     @Override
     public void onRequestPermissionsResult(
@@ -1567,37 +1588,58 @@ public class OnboardingActivity
                 grantResults
         );
 
-        if (requestCode == NOTIFICATION_REQUEST) {
+        if (requestCode != NOTIFICATION_REQUEST) {
 
-            boolean granted =
-                    grantResults.length > 0
-
-                            && grantResults[0]
-                            == PackageManager.PERMISSION_GRANTED;
-
-            if (!granted) {
-
-                showMessage(
-                        "You can enable notifications later in Settings."
-                );
-            }
-
-            // Notification permission is optional.
-            // Denying it must not block onboarding.
-
-            openHomeAfterOnboarding();
+            return;
         }
+
+        awaitingNotificationPermission = false;
+
+        boolean granted =
+                grantResults.length > 0
+
+                        && grantResults[0]
+                        == PackageManager.PERMISSION_GRANTED;
+
+        if (!granted) {
+
+            showMessage(
+                    "You can enable notifications later."
+            );
+        }
+
+        // Notification permission is optional.
+
+        openHomeAfterOnboarding();
     }
 
-// =====================================
-// COMPLETE ONBOARDING AND OPEN HOME
-// =====================================
+    // =====================================
+    // OPEN HOME AFTER ONBOARDING
+    // =====================================
 
     private void openHomeAfterOnboarding() {
 
+        if (navigating
+                || isFinishing()
+                || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentAccount()) {
+
+            openAuthentication();
+
+            return;
+        }
+
+        navigating = true;
+
         DailyReminderScheduler.refresh(this);
 
-        showMessage("Welcome to FitX!");
+        showMessage(
+                "Welcome to FitX!"
+        );
 
         Intent intent =
                 new Intent(
@@ -1614,19 +1656,34 @@ public class OnboardingActivity
 
         finish();
     }
-    private void handleSaveError() {
 
-        saving = false;
+    // =====================================
+    // RETURN TO AUTHENTICATION
+    // =====================================
 
-        nextButton.setEnabled(true);
+    private void openAuthentication() {
 
-        nextButton.setAlpha(1f);
+        if (navigating) {
 
-        updateScheduleDisplay();
+            return;
+        }
 
-        showMessage(
-                "Unable to save your information. Please try again."
+        navigating = true;
+
+        Intent intent =
+                new Intent(
+                        this,
+                        AuthActivity.class
+                );
+
+        intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
         );
+
+        startActivity(intent);
+
+        finish();
     }
 
     // =====================================
@@ -1634,82 +1691,66 @@ public class OnboardingActivity
     // =====================================
 
     @Override
+    protected void onSaveInstanceState(
+            Bundle outState) {
 
-    protected void onSaveInstanceState(Bundle outState) {
+        if (usernameInput != null) {
 
-        outState.putInt(
-                "current_step",
-                currentStep
-        );
+            outState.putString(
+                    "onboarding_uid",
+                    onboardingUid
+            );
 
-        outState.putString(
-                "username",
-                usernameInput.getText().toString()
-        );
+            outState.putInt(
+                    "design4_step_v2",
+                    currentStep
+            );
 
-        outState.putString(
-                "height",
-                heightInput.getText().toString()
-        );
+            outState.putString(
+                    "username",
+                    usernameInput.getText()
+                            .toString()
+            );
 
-        outState.putInt(
-                "weight",
-                weightSpinner.getSelectedItemPosition()
-        );
+            outState.putString(
+                    "height",
+                    heightInput.getText()
+                            .toString()
+            );
 
-        saveAssessment(
-                outState,
-                "squat",
-                squatAssessment
-        );
+            outState.putInt(
+                    "weight",
+                    weightSpinner
+                            .getSelectedItemPosition()
+            );
 
-        saveAssessment(
-                outState,
-                "pushup",
-                pushupAssessment
-        );
+            outState.putInt(
+                    "design4_fitness_level",
+                    selectedLevel
+            );
 
-        saveAssessment(
-                outState,
-                "plank",
-                plankAssessment
-        );
+            outState.putInt(
+                    "schedule_start",
+                    selectedStart
+            );
 
-        // Preserve the selected workout schedule.
+            outState.putInt(
+                    "schedule_end",
+                    selectedEnd
+            );
 
-        outState.putInt(
-                "schedule_start",
-                selectedStart
-        );
+            outState.putBoolean(
+                    "schedule_reminders",
+                    remindersCheckBox.isChecked()
+            );
 
-        outState.putInt(
-                "schedule_end",
-                selectedEnd
-        );
-
-        outState.putBoolean(
-                "schedule_reminders",
-                remindersCheckBox.isChecked()
-        );
+            outState.putBoolean(
+                    "awaiting_notification_permission",
+                    awaitingNotificationPermission
+            );
+        }
 
         super.onSaveInstanceState(outState);
-    }
-
-    private void saveAssessment(
-            Bundle state,
-            String prefix,
-            ExerciseAssessment assessment) {
-
-        state.putInt(
-                prefix + "_experience",
-                assessment.experienceSpinner
-                        .getSelectedItemPosition()
-        );
-
-        state.putInt(
-                prefix + "_ability",
-                assessment.getSelectedAbilityIndex()
-        );
     }
 
     // =====================================
@@ -1725,50 +1766,70 @@ public class OnboardingActivity
                 Math.min(
                         STEP_SCHEDULE,
                         state.getInt(
-                                "current_step",
+                                "design4_step_v2",
                                 STEP_PROFILE
                         )
                 )
         );
 
         usernameInput.setText(
-                state.getString("username", "")
+                state.getString(
+                        "username",
+                        ""
+                )
         );
 
         heightInput.setText(
-                state.getString("height", "")
+                state.getString(
+                        "height",
+                        ""
+                )
         );
 
-        weightSpinner.setSelection(
-                state.getInt("weight", 0)
-        );
+        int weightIndex =
+                state.getInt(
+                        "weight",
+                        0
+                );
 
-        restoreAssessment(
-                state,
-                "squat",
-                squatAssessment
-        );
+        if (weightIndex >= 0
+                && weightIndex < weightSpinner.getCount()) {
 
-        restoreAssessment(
-                state,
-                "pushup",
-                pushupAssessment
-        );
+            weightSpinner.setSelection(
+                    weightIndex
+            );
+        }
 
-        restoreAssessment(
-                state,
-                "plank",
-                plankAssessment
-        );
+        selectedLevel =
+                state.getInt(
+                        "design4_fitness_level",
+                        -1
+                );
 
-        if (!DailyGoalsPreferences
+        if (selectedLevel < 0
+                || selectedLevel >= FITNESS_LEVELS.length) {
+
+            selectedLevel = -1;
+        }
+
+        if (DailyGoalsPreferences
                 .hasConfiguredWorkoutWindow(this)) {
 
+            loadSavedSchedule();
+
+        } else {
+
             selectedStart =
-                    state.getInt("schedule_start", -1);
+                    state.getInt(
+                            "schedule_start",
+                            -1
+                    );
 
             selectedEnd =
-                    state.getInt("schedule_end", -1);
+                    state.getInt(
+                            "schedule_end",
+                            -1
+                    );
 
             remindersCheckBox.setChecked(
                     state.getBoolean(
@@ -1776,55 +1837,15 @@ public class OnboardingActivity
                             true
                     )
             );
-
-        } else {
-
-            selectedStart =
-                    DailyGoalsPreferences.getStartTime(this);
-
-            selectedEnd =
-                    DailyGoalsPreferences.getEndTime(this);
-
-            remindersCheckBox.setChecked(
-                    DailyGoalsPreferences
-                            .areRemindersEnabled(this)
-            );
         }
-    }
 
-    private void restoreAssessment(
-            Bundle state,
-            String prefix,
-            ExerciseAssessment assessment) {
-
-        assessment.experienceSpinner.setSelection(
-                state.getInt(
-                        prefix + "_experience",
-                        0
-                )
-        );
-
-        int abilityIndex =
-                state.getInt(
-                        prefix + "_ability",
-                        -1
+        awaitingNotificationPermission =
+                state.getBoolean(
+                        "awaiting_notification_permission",
+                        false
                 );
 
-        if (abilityIndex >= 0
-
-                && abilityIndex
-                < assessment.radioIds.length) {
-
-            assessment.abilityGroup.check(
-                    assessment.radioIds[
-                            abilityIndex
-                            ]
-            );
-        }
-
-        updateAbilityVisibility(
-                assessment
-        );
+        saving = awaitingNotificationPermission;
     }
 
     // =====================================
@@ -1833,10 +1854,14 @@ public class OnboardingActivity
 
     private void setupWindowInsets() {
 
-        ViewCompat.setOnApplyWindowInsetsListener(
+        View root =
                 findViewById(
                         R.id.onboardingRoot
-                ),
+                );
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+
+                root,
 
                 (view, insets) -> {
 
@@ -1853,9 +1878,13 @@ public class OnboardingActivity
                             );
 
                     view.setPadding(
+
                             bars.left,
+
                             bars.top,
+
                             bars.right,
+
                             Math.max(
                                     bars.bottom,
                                     keyboard.bottom
@@ -1866,15 +1895,11 @@ public class OnboardingActivity
                 }
         );
 
-        ViewCompat.requestApplyInsets(
-                findViewById(
-                        R.id.onboardingRoot
-                )
-        );
+        ViewCompat.requestApplyInsets(root);
     }
 
     // =====================================
-    // UTILITY METHODS
+    // HIDE KEYBOARD
     // =====================================
 
     private void hideKeyboard() {
@@ -1893,7 +1918,9 @@ public class OnboardingActivity
             if (manager != null) {
 
                 manager.hideSoftInputFromWindow(
+
                         focusedView.getWindowToken(),
+
                         0
                 );
             }
@@ -1902,14 +1929,26 @@ public class OnboardingActivity
         }
     }
 
+    // =====================================
+    // TOAST MESSAGE
+    // =====================================
+
     private void showMessage(String message) {
 
         Toast.makeText(
+
                 this,
+
                 message,
+
                 Toast.LENGTH_SHORT
+
         ).show();
     }
+
+    // =====================================
+    // COLOR UTILITY
+    // =====================================
 
     private int color(int resourceId) {
 
@@ -1919,90 +1958,24 @@ public class OnboardingActivity
         );
     }
 
+    // =====================================
+    // DP UTILITY
+    // =====================================
+
     private int dp(float value) {
 
         return Math.round(
-                value * getResources()
+                value
+                        * getResources()
                         .getDisplayMetrics()
                         .density
         );
     }
 
     // =====================================
-    // EXERCISE ASSESSMENT MODEL
+    // ACTIVITY CLEANUP
     // =====================================
 
-    private static class ExerciseAssessment {
-
-        String name;
-
-        Spinner experienceSpinner;
-
-        RadioGroup abilityGroup;
-
-        LinearLayout abilityPanel;
-
-        int[] radioIds;
-
-        String getExperience() {
-
-            int position =
-                    experienceSpinner
-                            .getSelectedItemPosition();
-
-            if (position < 0
-
-                    || position
-                    >= EXPERIENCE_VALUES.length) {
-
-                return FitnessPreferences.NOT_SET;
-            }
-
-            return EXPERIENCE_VALUES[position];
-        }
-
-        int getSelectedAbilityIndex() {
-
-            int selectedId =
-                    abilityGroup
-                            .getCheckedRadioButtonId();
-
-            for (int i = 0;
-                 i < radioIds.length;
-                 i++) {
-
-                if (radioIds[i] == selectedId) {
-
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        String getAbility() {
-
-            // Intermediate and Pro users
-            // do not need the extra question.
-
-            if (!FitnessPreferences.BEGINNER.equals(
-                    getExperience()
-            )) {
-
-                return FitnessPreferences.NOT_ASKED;
-            }
-
-            int index =
-                    getSelectedAbilityIndex();
-
-            if (index < 0) {
-
-                return FitnessPreferences.NOT_SET;
-            }
-
-            return ABILITY_VALUES[index];
-        }
-    }
     @Override
     protected void onDestroy() {
 

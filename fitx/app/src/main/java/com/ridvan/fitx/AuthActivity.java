@@ -66,11 +66,31 @@ public class AuthActivity extends AppCompatActivity {
     private boolean navigating = false;
     private boolean checkingDeletionState = false;
 
+    private boolean keepStartupSplash = true;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
+        SplashScreen splashScreen =
+                SplashScreen.installSplashScreen(this);
 
         super.onCreate(savedInstanceState);
+
+        splashScreen.setKeepOnScreenCondition(
+                () -> keepStartupSplash
+                        && !isFinishing()
+                        && !isDestroyed()
+        );
+
+// Prevent an indefinitely retained splash
+// if the server verification takes too long.
+
+        new android.os.Handler(
+                android.os.Looper.getMainLooper()
+        ).postDelayed(() -> {
+
+            keepStartupSplash = false;
+
+        }, 5000L);
 
         EdgeToEdge.enable(this);
 
@@ -143,6 +163,10 @@ public class AuthActivity extends AppCompatActivity {
         if (firebaseAuth.getCurrentUser() != null) {
 
             openHome();
+
+        } else {
+
+            keepStartupSplash = false;
         }
     }
 
@@ -663,6 +687,8 @@ public class AuthActivity extends AppCompatActivity {
 
         if (user == null) {
 
+            keepStartupSplash = false;
+
             return;
         }
 
@@ -730,9 +756,10 @@ public class AuthActivity extends AppCompatActivity {
                             currentUser.getUid()
                     )) {
 
+                        keepStartupSplash = false;
+
                         return;
                     }
-
                     // CHECK WHETHER DELETION IS PENDING
 
                     if (AccountDeletionState.isDeleting(
@@ -773,6 +800,8 @@ public class AuthActivity extends AppCompatActivity {
 
                             return;
                         }
+
+                        keepStartupSplash = false;
 
                         showMessage(
                                 "Unable to verify account status. "

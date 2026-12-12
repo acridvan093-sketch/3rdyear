@@ -3,14 +3,13 @@ package com.ridvan.fitx;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
+
 import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
 
 import androidx.core.content.ContextCompat;
 
-import java.util.Arrays;
 
 public class WeeklyActivityChartView extends View {
 
@@ -105,8 +104,14 @@ public class WeeklyActivityChartView extends View {
         // GRID LINES
         // =====================================
 
-        paint.setColor(Color.rgb(95, 115, 102));
-        paint.setAlpha(75);
+        paint.setColor(
+                ContextCompat.getColor(
+                        getContext(),
+                        R.color.fitx_glass_border
+                )
+        );
+
+        paint.setAlpha(60);
         paint.setStrokeWidth(dp(1));
         paint.setStyle(Paint.Style.STROKE);
 
@@ -176,8 +181,26 @@ public class WeeklyActivityChartView extends View {
 
                 paint.setColor(greenColor);
 
+                paint.setShader(
+                        new android.graphics.LinearGradient(
+                                centreX,
+                                barTop,
+                                centreX,
+                                bottom,
+                                ContextCompat.getColor(
+                                        getContext(),
+                                        R.color.fitx_green_bright
+                                ),
+                                ContextCompat.getColor(
+                                        getContext(),
+                                        R.color.fitx_green_dark
+                                ),
+                                android.graphics.Shader.TileMode.CLAMP
+                        )
+                );
+
                 paint.setAlpha(
-                        value == maxValue ? 255 : 190
+                        value == maxValue ? 255 : 210
                 );
 
                 canvas.drawRoundRect(
@@ -189,6 +212,8 @@ public class WeeklyActivityChartView extends View {
                         dp(6),
                         paint
                 );
+                paint.setShader(null);
+
             }
 
         } else {
@@ -213,7 +238,7 @@ public class WeeklyActivityChartView extends View {
 
         paint.setColor(secondaryTextColor);
         paint.setAlpha(255);
-        paint.setTextSize(sp(11));
+        paint.setTextSize(sp(12));
         paint.setTextAlign(Paint.Align.CENTER);
 
         for (int i = 0; i < 7; i++) {

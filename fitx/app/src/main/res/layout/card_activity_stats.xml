@@ -4,17 +4,20 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="22dp"
-    app:cardElevation="0dp">
+    app:cardCornerRadius="24dp"
+    app:cardElevation="0dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:background="@drawable/bg_fitx_glass_card"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="14dp">
 
         <!-- HEADER -->
 
@@ -23,36 +26,28 @@
             android:layout_height="wrap_content"
             android:text="Activity Stats"
             android:textColor="@color/fitx_text_primary"
-            android:textSize="19sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Your fitness at a glance"
-            android:textColor="@color/fitx_text_secondary"
-            android:textSize="11sp" />
 
         <!-- THREE GLASS TILES -->
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="12dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <!-- STEPS -->
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="5dp">
+                android:padding="2dp">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -60,17 +55,17 @@
                     android:gravity="center"
                     android:text="Steps"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/dailyStepsStat"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="5dp"
                     android:gravity="center"
                     android:text="—"
                     android:textColor="@color/fitx_green"
-                    android:textSize="23sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -79,13 +74,13 @@
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="5dp">
+                android:padding="2dp">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -93,17 +88,17 @@
                     android:gravity="center"
                     android:text="Calories"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/caloriesStat"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="5dp"
                     android:gravity="center"
                     android:text="—"
                     android:textColor="@color/fitx_green"
-                    android:textSize="23sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -112,65 +107,44 @@
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_fitx_glass_tile"
+                android:background="@android:color/transparent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:padding="5dp">
+                android:padding="2dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Best Streak"
+                    android:text="Distance"
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:maxLines="2" />
 
                 <TextView
-                    android:id="@+id/maxStreakStat"
+                    android:id="@+id/dailyDistanceStat"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="5dp"
                     android:gravity="center"
-                    android:text="0 days"
-                    android:textColor="@color/fitx_green"
-                    android:textSize="20sp"
+                    android:text="—"
+                    android:textColor="@color/fitx_text_primary"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
+
 
             </LinearLayout>
 
         </LinearLayout>
 
 
-        <!-- SHOW MORE BUTTON -->
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/activityShowMoreButton"
-            android:layout_width="match_parent"
-            android:layout_height="43dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_fitx_green_button"
-            android:backgroundTint="@null"
-            app:backgroundTint="@null"
-            android:text="Show More  ›"
-            android:textAllCaps="false"
-            android:textColor="#0C0F0E"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:contentDescription="Show more activity details" />
 
 
-        <!-- HIDDEN FOR ADAPTER COMPATIBILITY -->
 
-        <TextView
-            android:id="@+id/xpEarnedStat"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="0 XP"
-            android:visibility="gone" />
+
 
     </LinearLayout>
 

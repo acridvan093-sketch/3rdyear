@@ -7,14 +7,30 @@
     android:layout_height="match_parent"
     android:background="@color/fitx_background">
 
-    <!-- DESIGN 3 BACKGROUND -->
+    <!-- DESIGN 4 BACKGROUND -->
 
     <ImageView
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:src="@drawable/fitx_design3_background"
-        android:scaleType="centerCrop"
-        android:alpha="0.58"
+        android:src="@drawable/bg_design4_background"
+        android:scaleType="fitXY"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- SILVER REFLECTIONS -->
+
+    <ImageView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:src="@drawable/bg_design4_reflections"
+        android:scaleType="fitXY"
+        android:clickable="false"
+        android:focusable="false"
         android:importantForAccessibility="no"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -29,7 +45,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="22dp"
         android:layout_marginEnd="22dp"
-        android:layout_marginTop="22dp"
+        android:layout_marginTop="16dp"
         android:orientation="vertical"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -54,11 +70,15 @@
                 android:id="@+id/leaderboardNetworkStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_fitx_glass_tile"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:text="Checking"
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
-
         </LinearLayout>
 
         <TextView
@@ -67,7 +87,7 @@
             android:layout_marginTop="6dp"
             android:text="Weekly trophy rankings"
             android:textColor="@color/fitx_text_secondary"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
     </LinearLayout>
 
@@ -107,7 +127,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Demo rankings • Resets every Monday"
+                android:text="Resets every Monday"
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp" />
 
@@ -117,7 +137,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:padding="12dp"
-                android:background="@drawable/bg_fitx_settings_card"
+                android:background="@drawable/bg_fitx_glass_tile"
                 android:text="Update your username in Profile to see your personal ranking."
                 android:textColor="@color/fitx_text_secondary"
                 android:textSize="12sp"
@@ -148,7 +168,7 @@
                     android:layout_height="72dp"
                     android:layout_gravity="bottom"
                     android:layout_marginBottom="8dp"
-                    android:elevation="10dp"
+                    android:elevation="4dp"
                     android:visibility="invisible" />
 
             </FrameLayout>
@@ -173,8 +193,8 @@
                 android:padding="24dp">
 
                 <ImageView
-                    android:layout_width="160dp"
-                    android:layout_height="160dp"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
                     android:src="@drawable/ic_fitx_no_internet"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null" />
@@ -184,9 +204,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="22dp"
                     android:gravity="center"
-                    android:text="No Internet Connection"
+                    android:text="You\'re offline"
                     android:textColor="@color/fitx_text_primary"
-                    android:textSize="23sp"
+                    android:textSize="24sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -196,18 +216,19 @@
                     android:gravity="center"
                     android:text="Connect to the internet to view weekly rankings."
                     android:textColor="@color/fitx_text_secondary"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:lineSpacingExtra="4dp" />
 
                 <TextView
                     android:id="@+id/leaderboardRetryButton"
                     android:layout_width="220dp"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="28dp"
-                    android:background="@drawable/bg_nav_selected"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="24dp"
+                    android:minHeight="48dp"
+                    android:background="@drawable/bg_auth_primary"
                     android:gravity="center"
                     android:text="Try Again"
-                    android:textColor="@color/fitx_background"
+                    android:textColor="@color/fitx_text_on_green"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:clickable="true"

@@ -1,10 +1,10 @@
 
 package com.ridvan.fitx;
 
-import android.content.res.ColorStateList;
-import android.graphics.Color;
+
+
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -183,6 +183,7 @@ public class AvatarSelectionActivity
         );
 
         card.setLayoutParams(cardParams);
+        card.setClipToOutline(true);
 
         ImageView image = new ImageView(this);
 
@@ -217,7 +218,7 @@ public class AvatarSelectionActivity
                 )
         );
 
-        label.setTextSize(11);
+        label.setTextSize(12);
 
         label.setGravity(Gravity.CENTER);
 
@@ -323,8 +324,21 @@ public class AvatarSelectionActivity
 
         saveAvatarButton.setEnabled(changed);
 
-        saveAvatarButton.setAlpha(
-                changed ? 1f : 0.55f
+        saveAvatarButton.setAlpha(1f);
+
+        saveAvatarButton.setBackgroundResource(
+                changed
+                        ? R.drawable.bg_auth_primary
+                        : R.drawable.bg_design4_glass_disabled
+        );
+
+        saveAvatarButton.setTextColor(
+                ContextCompat.getColor(
+                        this,
+                        changed
+                                ? R.color.fitx_text_on_green
+                                : R.color.fitx_text_secondary
+                )
         );
 
         saveAvatarButton.setText(
@@ -333,36 +347,19 @@ public class AvatarSelectionActivity
                         : "Avatar Selected"
         );
     }
-
     // =====================================
-    // DESIGN 3 CARD BACKGROUND
+    // DESIGN 4 CARD BACKGROUND
     // =====================================
 
-    private GradientDrawable createCardBackground(
-            boolean selected) {
+    private android.graphics.drawable.Drawable
+    createCardBackground(boolean selected) {
 
-        GradientDrawable background =
-                new GradientDrawable();
-
-        background.setColor(
+        return ContextCompat.getDrawable(
+                this,
                 selected
-                        ? Color.parseColor("#304A39")
-                        : Color.parseColor("#252C28")
+                        ? R.drawable.bg_design4_glass_selected
+                        : R.drawable.bg_fitx_glass_tile
         );
-
-        background.setCornerRadius(dp(16));
-
-        background.setStroke(
-                dp(selected ? 2 : 1),
-                selected
-                        ? ContextCompat.getColor(
-                        this,
-                        R.color.fitx_green
-                )
-                        : Color.parseColor("#405348")
-        );
-
-        return background;
     }
 
     // =====================================

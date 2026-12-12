@@ -33,8 +33,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import android.util.Log;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
 
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -479,13 +477,9 @@ public class LeaderboardActivity
 
         pinnedRanking.setVisibility(View.INVISIBLE);
 
-        networkStatus.setText("Offline");
-
-        networkStatus.setTextColor(
-                ContextCompat.getColor(
-                        this,
-                        R.color.fitx_text_secondary
-                )
+        updateNetworkBadge(
+                "Offline",
+                R.color.fitx_text_secondary
         );
     }
     private void showOnline() {
@@ -494,14 +488,25 @@ public class LeaderboardActivity
 
         onlinePanel.setVisibility(View.VISIBLE);
 
+        refreshRankings();
+    }
+
+    // =====================================
+    // NETWORK STATUS BADGE
+    // =====================================
+
+    private void updateNetworkBadge(
+            String status,
+            int colorResource) {
+
+        networkStatus.setText(status);
+
         networkStatus.setTextColor(
                 ContextCompat.getColor(
                         this,
-                        R.color.fitx_green
+                        colorResource
                 )
         );
-
-        refreshRankings();
     }
     // =====================================
     // WEEKLY DATE RANGE
@@ -669,8 +674,10 @@ public class LeaderboardActivity
 
         FirebaseSyncManager.requestSynchronization();
 
-        networkStatus.setText("Loading...");
-
+        updateNetworkBadge(
+                "Loading...",
+                R.color.fitx_text_secondary
+        );
         // =====================================
         // RETRIEVE REAL FIRESTORE USERS
         // =====================================
@@ -750,8 +757,9 @@ public class LeaderboardActivity
 
                                         clearLeaderboardRows();
 
-                                        networkStatus.setText(
-                                                "Unable to load"
+                                        updateNetworkBadge(
+                                                "Unable to load",
+                                                R.color.fitx_error
                                         );
 
                                         return;
@@ -771,7 +779,10 @@ public class LeaderboardActivity
 
                                         clearLeaderboardRows();
 
-                                        networkStatus.setText("Loading...");
+                                        updateNetworkBadge(
+                                                "Loading...",
+                                                R.color.fitx_text_secondary
+                                        );
 
                                         return;
                                     }
@@ -845,8 +856,10 @@ public class LeaderboardActivity
                                     // DISPLAY REAL GLOBAL RANKINGS
                                     // =====================================
 
-                                    networkStatus.setText("Online");
-
+                                    updateNetworkBadge(
+                                            "Online",
+                                            R.color.fitx_green
+                                    );
                                     displayRankings(entries);
 
                                 });
@@ -963,115 +976,6 @@ public class LeaderboardActivity
         );
     }
 
-    // =====================================
-    // FICTIONAL DEMO RANKINGS
-    // =====================================
-
-    private List<LeaderboardEntry> createDemoEntries(
-            int daysThisWeek) {
-
-        String[] names = {
-
-                "IronWolf",
-                "CyberRunner",
-                "GreenKnight",
-                "Shadow07",
-                "PeakAthlete",
-                "NightNinja",
-                "NovaFit",
-                "SteelWarrior",
-                "RapidBoxer",
-                "OrbitRunner",
-                "Endurance99",
-                "CoreChampion",
-                "Velocity",
-                "ZenRunner",
-                "PowerPulse",
-                "AlphaRunner",
-                "SwiftCore",
-                "TrailMaster",
-                "Atlas",
-                "NeonStride"
-        };
-
-        String[] avatars =
-                AvatarPreferences.getAvatarIds();
-
-        List<LeaderboardEntry> entries =
-                new ArrayList<>();
-
-        for (int i = 0; i < names.length; i++) {
-
-            // Simulated Daily Quest completions.
-
-            int completedDays =
-                    Math.max(
-                            0,
-                            daysThisWeek - (i % 4)
-                    );
-
-            int onTimeDays =
-                    Math.max(
-                            0,
-                            completedDays - (i % 3)
-                    );
-
-            int outsideDays =
-                    completedDays - onTimeDays;
-
-            // On-time quest = 2 points.
-            // Outside schedule = 1 point.
-
-            int questPoints =
-                    onTimeDays *
-                            TrophyManager.ON_TIME_QUEST_POINTS
-
-                            + outsideDays *
-                            TrophyManager.OUTSIDE_QUEST_POINTS;
-
-            // Simulated Freestyle trophy days.
-            // Maximum one trophy per day.
-
-            int freestyleDays =
-                    Math.max(
-                            0,
-                            daysThisWeek - (i % 5)
-                    );
-
-            int freestylePoints =
-                    freestyleDays *
-                            TrophyManager.FREESTYLE_POINTS;
-
-            // Total weekly trophy points.
-
-            int totalTrophyPoints =
-                    questPoints + freestylePoints;
-
-            // Fictional lifetime level.
-            // Independent of the weekly trophy count.
-
-            long demoLevel =
-                    3L + ((i * 7L) % 47L);
-
-            entries.add(
-                    new LeaderboardEntry(
-                            String.format(
-                                    Locale.US,
-                                    "demo_%02d",
-                                    i + 1
-                            ),
-                            names[i],
-                            avatars[i % avatars.length],
-                            totalTrophyPoints,
-                            demoLevel,
-                            0,
-                            false
-                    )
-            );
-        }
-
-        return entries;
-    }
 
     // =====================================
     // FLOATING PERSONAL RANKING
@@ -1153,14 +1057,12 @@ public class LeaderboardActivity
         int selected =
                 ContextCompat.getColor(
                         this,
-                        R.color.fitx_background
-                );
+                        R.color.fitx_navigation_selected                );
 
         int unselected =
                 ContextCompat.getColor(
                         this,
-                        R.color.fitx_text_secondary
-                );
+                        R.color.fitx_navigation_unselected                );
 
         findViewById(
                 R.id.homeSelection

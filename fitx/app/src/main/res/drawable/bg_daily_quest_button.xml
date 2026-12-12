@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- DISABLED STATE -->
+
+    <item android:state_enabled="false">
+
+        <shape android:shape="rectangle">
+
+            <gradient
+                android:angle="270"
+                android:startColor="#993B4145"
+                android:centerColor="#99282D30"
+                android:endColor="#B3181B1E" />
+
+            <corners android:radius="24dp" />
+
+            <stroke
+                android:width="1dp"
+                android:color="#665F666B" />
+
+        </shape>
+
+    </item>
+
+    <!-- NORMAL ACTIVE STATE -->
+
+    <item android:drawable="@drawable/bg_auth_primary" />
+
+</selector>

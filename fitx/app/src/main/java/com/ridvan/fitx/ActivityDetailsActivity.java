@@ -3,8 +3,7 @@ package com.ridvan.fitx;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -400,48 +399,30 @@ public class ActivityDetailsActivity extends AppCompatActivity {
                 showingCalories
         );
     }
-
     private void styleTab(
             TextView tab,
             boolean selected) {
 
-        int green =
-                ContextCompat.getColor(
-                        this,
-                        R.color.fitx_green
-                );
+        tab.setBackgroundTintList(null);
 
-        int textPrimary =
-                ContextCompat.getColor(
-                        this,
-                        R.color.fitx_text_primary
-                );
+        if (selected) {
 
-        int background =
-                selected
-                        ? green
-                        : Color.rgb(48, 60, 53);
+            tab.setBackgroundResource(
+                    R.drawable.bg_design4_glass_selected
+            );
 
-        GradientDrawable drawable =
-                new GradientDrawable();
+        } else {
 
-        drawable.setColor(background);
-
-        drawable.setCornerRadius(
-                getResources()
-                        .getDisplayMetrics()
-                        .density * 12
-        );
-
-        tab.setBackground(drawable);
+            tab.setBackground(null);
+        }
 
         tab.setTextColor(
-                selected
-                        ? ContextCompat.getColor(
+                ContextCompat.getColor(
                         this,
-                        R.color.fitx_background
+                        selected
+                                ? R.color.fitx_green
+                                : R.color.fitx_text_secondary
                 )
-                        : textPrimary
         );
 
         tab.setSelected(selected);
@@ -664,19 +645,30 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
                 new int[]{}
         };
-
         int[] thumbColors = new int[]{
 
-                Color.parseColor("#141618"),
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_text_on_green
+                ),
 
-                Color.parseColor("#D4D4D4")
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_text_secondary
+                )
         };
 
         int[] trackColors = new int[]{
 
-                Color.parseColor("#53ED8D"),
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_green
+                ),
 
-                Color.parseColor("#55595B")
+                ContextCompat.getColor(
+                        this,
+                        R.color.fitx_glass_border
+                )
         };
 
         backgroundTrackingSwitch.setThumbTintList(
@@ -774,7 +766,6 @@ public class ActivityDetailsActivity extends AppCompatActivity {
 
             updatingTrackingSwitch = false;
         }
-
         if (!hasSensor) {
 
             backgroundTrackingStatus.setText(
@@ -782,7 +773,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             );
 
             backgroundTrackingStatus.setTextColor(
-                    Color.parseColor("#A3A3A3")
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_text_secondary
+                    )
             );
 
         } else if (!hasPermission) {
@@ -792,7 +786,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             );
 
             backgroundTrackingStatus.setTextColor(
-                    Color.parseColor("#A3A3A3")
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_warning
+                    )
             );
 
         } else if (trackingEnabled) {
@@ -802,7 +799,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             );
 
             backgroundTrackingStatus.setTextColor(
-                    Color.parseColor("#53ED8D")
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_green
+                    )
             );
 
         } else {
@@ -812,7 +812,10 @@ public class ActivityDetailsActivity extends AppCompatActivity {
             );
 
             backgroundTrackingStatus.setTextColor(
-                    Color.parseColor("#A3A3A3")
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_text_secondary
+                    )
             );
         }
     }

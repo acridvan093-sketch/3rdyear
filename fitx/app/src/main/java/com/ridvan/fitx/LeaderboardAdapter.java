@@ -189,12 +189,11 @@ public class LeaderboardAdapter
         card.setGravity(Gravity.CENTER_HORIZONTAL);
 
         card.setPadding(
-                dp(context, 3),
-                dp(context, 10),
-                dp(context, 3),
+                dp(context, 6),
+                dp(context, 12),
+                dp(context, 6),
                 dp(context, 14)
         );
-
         LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(
                         0,
@@ -307,7 +306,7 @@ public class LeaderboardAdapter
                 TextUtils.TruncateAt.END
         );
 
-        username.setTextSize(12);
+        username.setTextSize(13);
 
         username.setTypeface(null, Typeface.BOLD);
 
@@ -338,7 +337,7 @@ public class LeaderboardAdapter
 
         level.setText("Level " + entry.level);
 
-        level.setTextSize(11);
+        level.setTextSize(12);
 
         level.setGravity(Gravity.CENTER);
 
@@ -427,7 +426,7 @@ public class LeaderboardAdapter
                 Typeface.BOLD
         );
 
-        trophies.setTextSize(14);
+        trophies.setTextSize(16);
 
         trophyRow.addView(trophies);
 
@@ -451,7 +450,7 @@ public class LeaderboardAdapter
 
             you.setText("You");
 
-            you.setTextSize(11);
+            you.setTextSize(12);
 
             you.setGravity(Gravity.CENTER);
 
@@ -580,7 +579,7 @@ public class LeaderboardAdapter
         } else {
 
             row.setBackgroundResource(
-                    R.drawable.bg_fitx_settings_card
+                    R.drawable.bg_fitx_glass_card
             );
         }
     }
@@ -631,38 +630,41 @@ public class LeaderboardAdapter
     }
 
     // =====================================
-    // DESIGN 3 STYLING
+    //DESIGN 4 STYLING
     // =====================================
-
-    private static GradientDrawable createCardBackground(
+    private static android.graphics.drawable.Drawable
+    createCardBackground(
             Context context,
             boolean own,
             int borderColor) {
 
-        GradientDrawable drawable =
-                new GradientDrawable();
+        if (own) {
 
-        drawable.setColor(
-                own
-                        ? Color.parseColor("#263A2E")
-                        : ContextCompat.getColor(
-                        context,
-                        R.color.fitx_card
-                )
-        );
+            return ContextCompat.getDrawable(
+                    context,
+                    R.drawable.bg_design4_glass_selected
+            );
+        }
+
+        GradientDrawable drawable =
+                new GradientDrawable(
+
+                        GradientDrawable.Orientation.TL_BR,
+
+                        new int[]{
+                                Color.parseColor("#34383C"),
+                                Color.parseColor("#111315"),
+                                Color.parseColor("#08090B")
+                        }
+                );
 
         drawable.setCornerRadius(
-                dp(context, 18)
+                dp(context, 24)
         );
 
         drawable.setStroke(
-                dp(context, own ? 2 : 1),
-                own
-                        ? ContextCompat.getColor(
-                        context,
-                        R.color.fitx_green
-                )
-                        : borderColor
+                dp(context, 1),
+                borderColor
         );
 
         return drawable;
@@ -671,18 +673,18 @@ public class LeaderboardAdapter
     private static int getRankColor(int rank) {
 
         if (rank == 1) {
-            return Color.parseColor("#FFD166");
+            return Color.parseColor("#E8C56C");
         }
 
         if (rank == 2) {
-            return Color.parseColor("#C9D1D9");
+            return Color.parseColor("#C0C7CE");
         }
 
         if (rank == 3) {
-            return Color.parseColor("#CD8B54");
+            return Color.parseColor("#C38D68");
         }
 
-        return Color.parseColor("#ADB5B0");
+        return Color.parseColor("#B8BDC3");
     }
 
     private static int dp(

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- FITX LIGHT MODE -->
+    <!-- DESIGN 4 -->
 
-    <color name="fitx_background">#F4F7F5</color>
+    <!--
+        FitX uses the same glossy black appearance
+        regardless of the device's system theme.
 
-    <color name="fitx_text_primary">#18251E</color>
-
-    <color name="fitx_text_secondary">#627369</color>
-
-    <color name="fitx_green">#197B4A</color>
+        All colors are inherited from values/colors.xml.
+        No light-mode overrides are required.
+    -->
 
 </resources>

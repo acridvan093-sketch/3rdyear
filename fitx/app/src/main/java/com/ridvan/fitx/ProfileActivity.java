@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -258,10 +259,9 @@ public class ProfileActivity extends AppCompatActivity {
                         )
                 );
 
-        // EXISTING PROFILE NAVIGATION
+        // PRIMARY BOTTOM NAVIGATION
 
-        findViewById(R.id.profileBackButton)
-                .setOnClickListener(view -> finish());
+        setupNavigation();
 
         findViewById(R.id.saveProfileButton)
                 .setOnClickListener(view -> saveProfile());
@@ -277,6 +277,35 @@ public class ProfileActivity extends AppCompatActivity {
 
         findViewById(R.id.profileLogoutRow)
                 .setOnClickListener(view -> showLogoutNotice());
+        // PROFILE SETTINGS
+
+        findViewById(R.id.profileWorkoutRow)
+                .setOnClickListener(view ->
+                        openProfileSettings(
+                                WorkoutPreferencesActivity.class
+                        )
+                );
+
+        findViewById(R.id.profileGoalsRow)
+                .setOnClickListener(view ->
+                        openProfileSettings(
+                                DailyGoalsActivity.class
+                        )
+                );
+
+        findViewById(R.id.profilePrivacyRow)
+                .setOnClickListener(view ->
+                        openProfileSettings(
+                                PrivacyDataActivity.class
+                        )
+                );
+
+        findViewById(R.id.profileAboutRow)
+                .setOnClickListener(view ->
+                        openProfileSettings(
+                                AboutFitXActivity.class
+                        )
+                );
 
         loadProfile();
         updateLeaderboardAvatar();
@@ -313,7 +342,167 @@ public class ProfileActivity extends AppCompatActivity {
 
         updateProgress();
     }
+    // =====================================
+    // PRIMARY BOTTOM NAVIGATION
+    // =====================================
 
+    private void setupNavigation() {
+
+        int selected = ContextCompat.getColor(
+                this,
+                R.color.fitx_navigation_selected
+        );
+
+        int unselected = ContextCompat.getColor(
+                this,
+                R.color.fitx_navigation_unselected
+        );
+
+        View homeSelection =
+                findViewById(R.id.homeSelection);
+
+        View leaderboardSelection =
+                findViewById(R.id.leaderboardSelection);
+
+        View settingsSelection =
+                findViewById(R.id.settingsSelection);
+
+        homeSelection.setBackground(null);
+
+        leaderboardSelection.setBackground(null);
+
+        settingsSelection.setBackgroundResource(
+                R.drawable.bg_nav_selected
+        );
+
+        ImageView homeIcon =
+                findViewById(R.id.homeIcon);
+
+        ImageView leaderboardIcon =
+                findViewById(R.id.leaderboardIcon);
+
+        ImageView settingsIcon =
+                findViewById(R.id.settingsIcon);
+
+        TextView homeText =
+                findViewById(R.id.homeText);
+
+        TextView leaderboardText =
+                findViewById(R.id.leaderboardText);
+
+        TextView settingsText =
+                findViewById(R.id.settingsText);
+
+        homeIcon.setImageTintList(null);
+        leaderboardIcon.setImageTintList(null);
+        settingsIcon.setImageTintList(null);
+
+        homeIcon.setColorFilter(unselected);
+        homeText.setTextColor(unselected);
+
+        leaderboardIcon.setColorFilter(unselected);
+        leaderboardText.setTextColor(unselected);
+
+        settingsIcon.setColorFilter(selected);
+        settingsText.setTextColor(selected);
+
+        View navHome =
+                findViewById(R.id.navHome);
+
+        View navLeaderboard =
+                findViewById(R.id.navLeaderboard);
+
+        View navSettings =
+                findViewById(R.id.navSettings);
+
+        navHome.setSelected(false);
+        navLeaderboard.setSelected(false);
+        navSettings.setSelected(true);
+
+        navHome.setOnClickListener(view ->
+                returnToMain(
+                        LeaderboardActivity.DESTINATION_HOME
+                )
+        );
+
+        navLeaderboard.setOnClickListener(view ->
+                returnToMain("leaderboard")
+        );
+
+        navSettings.setOnClickListener(view -> {
+            // Profile is already selected.
+        });
+    }
+
+    private void returnToMain(String destination) {
+
+        if (isLoggingOut || isFinishing()
+                || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentProfileUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
+        if (savingPhoto) {
+
+            Toast.makeText(
+                    this,
+                    "Please finish saving your profile photo",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        Intent result = new Intent();
+
+        result.putExtra(
+                LeaderboardActivity.EXTRA_DESTINATION,
+                destination
+        );
+
+        setResult(RESULT_OK, result);
+
+        finish();
+
+        if (android.os.Build.VERSION.SDK_INT < 34) {
+
+            overridePendingTransition(0, 0);
+        }
+    }
+    // =====================================
+    // PROFILE SETTINGS NAVIGATION
+    // =====================================
+
+    private void openProfileSettings(
+            Class<?> destination) {
+
+        if (isLoggingOut || isFinishing()
+                || isDestroyed()) {
+
+            return;
+        }
+
+        if (!isCurrentProfileUser()) {
+
+            returnToAuthentication();
+
+            return;
+        }
+
+        Intent intent = new Intent(
+                this,
+                destination
+        );
+
+        startActivity(intent);
+    }
     // BODY INFORMATION
 
     private void refreshBodyInformation() {
@@ -498,7 +687,20 @@ public class ProfileActivity extends AppCompatActivity {
                 Toast.LENGTH_SHORT
         ).show();
 
-        finish();
+        usernameInput.clearFocus();
+
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+
+        if (keyboard != null) {
+
+            keyboard.hideSoftInputFromWindow(
+                    usernameInput.getWindowToken(),
+                    0
+            );
+        }
+
         FirebaseSyncManager.requestSynchronization();
     }
 
@@ -1226,7 +1428,6 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     // FITNESS PROGRESS
-
     private void updateProgress() {
 
         long totalXp = Math.max(
@@ -1246,25 +1447,48 @@ public class ProfileActivity extends AppCompatActivity {
         TextView titleText =
                 findViewById(R.id.profileTitleText);
 
-        // Display current level.
+        TextView levelProgressText =
+                findViewById(R.id.profileLevelProgressText);
+
+        ProgressBar xpProgressBar =
+                findViewById(R.id.profileXpProgressBar);
+
+        // Current level.
 
         levelText.setText(
                 "Level " + progress.level
         );
 
-        // Display total lifetime XP.
+        // Lifetime XP.
 
         xpText.setText(
                 totalXp + " XP"
         );
 
-        // Display unlocked title.
+        // Current title.
 
         titleText.setText(
                 progress.title
         );
+
+        // Progress towards the next level.
+
+        xpProgressBar.setMax(
+                progress.xpRequired
+        );
+
+        xpProgressBar.setProgress(
+                progress.xpIntoLevel
+        );
+
+        levelProgressText.setText(
+                progress.xpIntoLevel
+                        + " / "
+                        + progress.xpRequired
+                        + " XP"
+        );
     }
-    // LOGOUT PLACEHOLDER
+
 
     // =====================================
 // LOGOUT CONFIRMATION
@@ -1320,8 +1544,10 @@ public class ProfileActivity extends AppCompatActivity {
             dialog.getButton(
                     DialogInterface.BUTTON_POSITIVE
             ).setTextColor(
-                    android.graphics.Color.parseColor("#FF7777")
-            );
+                    ContextCompat.getColor(
+                            this,
+                            R.color.fitx_error
+                    )            );
         });
 
         dialog.show();

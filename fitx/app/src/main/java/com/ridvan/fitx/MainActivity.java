@@ -2,17 +2,15 @@ package com.ridvan.fitx;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
+
 import android.view.View;
-import android.widget.CheckBox;
+
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -21,7 +19,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.OnBackPressedCallback;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,26 +27,64 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
-import java.io.File;
+
 import java.util.Calendar;
 
 public class MainActivity extends AppCompatActivity {
 
     // =====================================
-    // HOME AND SETTINGS
+    // HOME DASHBOARD
     // =====================================
 
     private ScrollView homeScrollView;
-    private View settingsPlaceholder;
 
-    private RecyclerView dashboardRecyclerView;
+
     private DashboardAdapter dashboardAdapter;
+
+    private android.widget.HorizontalScrollView
+            missionCarousel;
+
+    private LinearLayout missionCarouselContainer;
+
+    private int carouselPage = 0;
+
+    private boolean carouselTouching = false;
+
+    private final Runnable carouselSnap = () -> {
+
+        if (missionCarousel == null
+                || carouselTouching
+                || isFinishing()
+                || isDestroyed()) {
+
+            return;
+        }
+
+        int maxScroll =
+                getCarouselMaxScroll();
+
+        int target =
+
+                missionCarousel.getScrollX()
+                        >= maxScroll / 2f
+
+                        ? maxScroll
+
+                        : 0;
+
+        if (missionCarousel.getScrollX() != target) {
+
+            missionCarousel.smoothScrollTo(
+                    target,
+                    0
+            );
+        }
+    };
 
     // =====================================
     // DAILY QUEST VIEWS
@@ -59,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
     private View questLockedOverlay;
 
     private TextView questResetTimer;
-    private TextView headerStreakCount;
+    private TextView dailyStreakCount;
     private TextView dailyWindowStatus;
     private TextView notificationUnreadDot;
 
@@ -79,35 +115,18 @@ public class MainActivity extends AppCompatActivity {
     // BOTTOM NAVIGATION
     // =====================================
 
-    private LinearLayout homeSelection;
-    private LinearLayout settingsSelection;
-
-    private ImageView homeIcon;
-    private ImageView settingsIcon;
-
-    private TextView homeText;
-    private TextView settingsText;
 
     private static final int COLOR_SELECTED =
-            Color.rgb(23, 23, 23);
+            Color.rgb(83, 237, 141);
 
     private static final int COLOR_UNSELECTED =
-            Color.rgb(163, 163, 163);
+            Color.rgb(146, 151, 158);
 
     private static final int COLOR_GREEN =
             Color.rgb(83, 237, 141);
 
-    private static final int COLOR_MUTED =
-            Color.rgb(153, 153, 153);
 
-    // =====================================
-    // BACK NAVIGATION
-    // =====================================
-
-    private OnBackPressedCallback settingsBackCallback;
-
-    // =====================================
-    // LEADERBOARD ACTIVITY RESULT
+    // PRIMARY NAVIGATION ACTIVITY RESULTS
     // =====================================
 
     private final ActivityResultLauncher<Intent>
@@ -137,11 +156,41 @@ public class MainActivity extends AppCompatActivity {
                         LeaderboardActivity.DESTINATION_SETTINGS
                                 .equals(destination)) {
 
-                    showSettings();
+                    openProfile();
                 }
             }
     );
 
+    private final ActivityResultLauncher<Intent>
+            profileLauncher = registerForActivityResult(
+
+            new ActivityResultContracts.StartActivityForResult(),
+
+            result -> {
+
+                if (result.getResultCode() != RESULT_OK
+                        || result.getData() == null) {
+
+                    return;
+                }
+
+                String destination =
+                        result.getData().getStringExtra(
+                                LeaderboardActivity.EXTRA_DESTINATION
+                        );
+
+                if ("leaderboard".equals(destination)) {
+
+                    openLeaderboard();
+
+                } else if (
+                        LeaderboardActivity.DESTINATION_HOME
+                                .equals(destination)) {
+
+                    showHome();
+                }
+            }
+    );
     // =====================================
     // COUNTDOWN AND NOTIFICATION REFRESH
     // =====================================
@@ -243,16 +292,12 @@ public class MainActivity extends AppCompatActivity {
         homeScrollView =
                 findViewById(R.id.homeScrollView);
 
-        settingsPlaceholder =
-                findViewById(R.id.settingsPlaceholder);
 
         setupNavigation();
 
-        setupBackNavigation();
 
         setupProfile();
 
-        setupSettingsRows();
 
         setupDashboard();
 
@@ -267,178 +312,219 @@ public class MainActivity extends AppCompatActivity {
         refreshSecureHome();
 
         setupWindowInsets();
-
-        // Restore Settings after activity recreation.
-
-        if (savedInstanceState != null
-
-                && savedInstanceState.getBoolean(
-                "fitx_settings_visible",
-                false
-        )) {
-
-            showSettings();
-        }
     }
 
-    // =====================================
-    // VALIDATE ACTIVITY ACCOUNT
-    // =====================================
 
-    private boolean validateActivityAccount() {
+        // =====================================
+        // VALIDATE ACTIVITY ACCOUNT
+        // =====================================
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
+        private boolean validateActivityAccount () {
 
-        if (user == null
+            FirebaseUser user =
+                    FirebaseAuth.getInstance().getCurrentUser();
 
-                || !user.isEmailVerified()
+            if (user == null
 
-                || activityUserUid == null
+                    || !user.isEmailVerified()
 
-                || !activityUserUid.equals(
-                user.getUid()
-        )) {
+                    || activityUserUid == null
 
-            openAuthentication();
+                    || !activityUserUid.equals(
+                    user.getUid()
+            )) {
 
-            return false;
-        }
+                openAuthentication();
 
-        if (AccountDeletionState.isDeleting(
-                this,
-                activityUserUid
-        )) {
+                return false;
+            }
 
-            openDeletionRecovery();
+            if (AccountDeletionState.isDeleting(
+                    this,
+                    activityUserUid
+            )) {
 
-            return false;
+                openDeletionRecovery();
+
+                return false;
+            }
+
+            return AccountDeletionState.isAccountActive(
+                    this,
+                    activityUserUid
+            );
         }
 
-        return AccountDeletionState.isAccountActive(
-                this,
-                activityUserUid
-        );
-    }
+        // =====================================
+        // OPEN AUTHENTICATION
+        // =====================================
 
-    // =====================================
-    // OPEN AUTHENTICATION
-    // =====================================
+        private void openAuthentication () {
 
-    private void openAuthentication() {
+            uiHandler.removeCallbacks(uiTicker);
 
-        uiHandler.removeCallbacks(uiTicker);
+            Intent intent = new Intent(
+                    this,
+                    AuthActivity.class
+            );
 
-        Intent intent = new Intent(
-                this,
-                AuthActivity.class
-        );
+            intent.setFlags(
 
-        intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
 
-                Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
 
-                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
+            startActivity(intent);
 
-        startActivity(intent);
+            finish();
+        }
 
-        finish();
-    }
 
-    // =====================================
-    // SAVE SCREEN STATE
-    // =====================================
+        // =====================================
+        // THREE-ITEM BOTTOM NAVIGATION
+        // =====================================
 
-    @Override
-    protected void onSaveInstanceState(
-            Bundle outState) {
+        private void setupNavigation () {
 
-        outState.putBoolean(
+            LinearLayout homeSelection =
+                    findViewById(R.id.homeSelection);
 
-                "fitx_settings_visible",
+            LinearLayout settingsSelection =
+                    findViewById(R.id.settingsSelection);
 
-                settingsPlaceholder != null
+            LinearLayout leaderboardSelection =
+                    findViewById(R.id.leaderboardSelection);
 
-                        && settingsPlaceholder.getVisibility()
-                        == View.VISIBLE
-        );
+            homeSelection.setBackgroundResource(
+                    R.drawable.bg_nav_selected
+            );
 
-        super.onSaveInstanceState(outState);
-    }
+            settingsSelection.setBackground(null);
 
-    // =====================================
-    // BACK NAVIGATION
-    // =====================================
+            leaderboardSelection.setBackground(null);
 
-    private void setupBackNavigation() {
+            ImageView homeIcon =
+                    findViewById(R.id.homeIcon);
 
-        settingsBackCallback =
-                new OnBackPressedCallback(false) {
+            ImageView settingsIcon =
+                    findViewById(R.id.settingsIcon);
 
-                    @Override
-                    public void handleOnBackPressed() {
+            ImageView leaderboardIcon =
+                    findViewById(R.id.leaderboardIcon);
 
-                        showHome();
-                    }
-                };
+            TextView homeText =
+                    findViewById(R.id.homeText);
 
-        getOnBackPressedDispatcher().addCallback(
-                this,
-                settingsBackCallback
-        );
-    }
+            TextView settingsText =
+                    findViewById(R.id.settingsText);
 
-    // =====================================
-    // THREE-ITEM BOTTOM NAVIGATION
-    // =====================================
+            TextView leaderboardText =
+                    findViewById(R.id.leaderboardText);
 
-    private void setupNavigation() {
+            homeIcon.setImageTintList(null);
+            settingsIcon.setImageTintList(null);
+            leaderboardIcon.setImageTintList(null);
 
-        homeSelection =
-                findViewById(R.id.homeSelection);
+            homeIcon.setColorFilter(COLOR_SELECTED);
+            homeText.setTextColor(COLOR_SELECTED);
 
-        settingsSelection =
-                findViewById(R.id.settingsSelection);
+            settingsIcon.setColorFilter(COLOR_UNSELECTED);
+            settingsText.setTextColor(COLOR_UNSELECTED);
 
-        homeIcon =
-                findViewById(R.id.homeIcon);
+            leaderboardIcon.setColorFilter(COLOR_UNSELECTED);
+            leaderboardText.setTextColor(COLOR_UNSELECTED);
 
-        settingsIcon =
-                findViewById(R.id.settingsIcon);
+            View navHome = findViewById(R.id.navHome);
 
-        homeText =
-                findViewById(R.id.homeText);
+            View navSettings = findViewById(R.id.navSettings);
 
-        settingsText =
-                findViewById(R.id.settingsText);
+            View navLeaderboard =
+                    findViewById(R.id.navLeaderboard);
 
-        LinearLayout navHome =
-                findViewById(R.id.navHome);
+            navHome.setSelected(true);
+            navSettings.setSelected(false);
+            navLeaderboard.setSelected(false);
 
-        LinearLayout navSettings =
-                findViewById(R.id.navSettings);
+            navHome.setOnClickListener(
+                    view -> showHome()
+            );
 
-        LinearLayout navLeaderboard =
-                findViewById(R.id.navLeaderboard);
+            navSettings.setOnClickListener(
+                    view -> openProfile()
+            );
 
-        navHome.setOnClickListener(
-                view -> showHome()
-        );
+            navLeaderboard.setOnClickListener(
+                    view -> openLeaderboard()
+            );
+        }
 
-        navSettings.setOnClickListener(
-                view -> showSettings()
-        );
+        // =====================================
+        // SHOW HOME
+        // =====================================
 
-        navLeaderboard.setOnClickListener(view -> {
+        private void showHome () {
 
             if (!validateActivityAccount()) {
 
                 return;
             }
 
+            homeScrollView.setVisibility(View.VISIBLE);
+
+            refreshHomeUsername();
+
+            refreshSecureHome();
+
+            refreshNotificationBadge();
+
+            updateLevelUI();
+
+            if (dashboardAdapter != null) {
+
+                dashboardAdapter.refreshDashboardCards();
+            }
+        }
+
+        // =====================================
+        // OPEN PROFILE
+        // =====================================
+
+        private void openProfile () {
+
+            if (isFinishing() || isDestroyed()
+                    || !validateActivityAccount()) {
+
+                return;
+            }
+
             Intent intent = new Intent(
-                    MainActivity.this,
+                    this,
+                    ProfileActivity.class
+            );
+
+            profileLauncher.launch(intent);
+
+            if (android.os.Build.VERSION.SDK_INT < 34) {
+
+                overridePendingTransition(0, 0);
+            }
+        }
+
+        // =====================================
+        // OPEN LEADERBOARD
+        // =====================================
+
+        private void openLeaderboard () {
+
+            if (isFinishing() || isDestroyed()
+                    || !validateActivityAccount()) {
+
+                return;
+            }
+
+            Intent intent = new Intent(
+                    this,
                     LeaderboardActivity.class
             );
 
@@ -448,418 +534,458 @@ public class MainActivity extends AppCompatActivity {
 
                 overridePendingTransition(0, 0);
             }
-        });
-
-        updateNavigationSelection(true);
-    }
-
-    // =====================================
-    // SHOW HOME
-    // =====================================
-
-    private void showHome() {
-
-        if (!validateActivityAccount()) {
-
-            return;
         }
+        // =====================================
+        // HOME PROFILE AND NOTIFICATIONS
+        // =====================================
 
-        homeScrollView.setVisibility(View.VISIBLE);
+        private void setupProfile () {
 
-        settingsPlaceholder.setVisibility(View.GONE);
+            View profileCard =
+                    findViewById(R.id.profileCard);
 
-        settingsBackCallback.setEnabled(false);
+            View notificationBellButton =
+                    findViewById(R.id.notificationBellButton);
 
-        updateNavigationSelection(true);
+            notificationUnreadDot =
+                    findViewById(R.id.notificationUnreadDot);
 
-        refreshHomeUsername();
+            dailyStreakCount =
+                    findViewById(R.id.dailyStreakCount);
 
-        refreshSecureHome();
-
-        refreshNotificationBadge();
-
-        updateLevelUI();
-
-        if (dashboardAdapter != null) {
-
-            dashboardAdapter.notifyDataSetChanged();
-        }
-    }
-
-    // =====================================
-    // SHOW SETTINGS
-    // =====================================
-
-    private void showSettings() {
-
-        if (!validateActivityAccount()) {
-
-            return;
-        }
-
-        refreshSettingsProfilePhoto();
-
-        homeScrollView.setVisibility(View.GONE);
-
-        settingsPlaceholder.setVisibility(View.VISIBLE);
-
-        settingsBackCallback.setEnabled(true);
-
-        updateNavigationSelection(false);
-    }
-
-    // =====================================
-    // NAVIGATION COLORS
-    // =====================================
-
-    private void updateNavigationSelection(
-            boolean homeSelected) {
-
-        if (homeSelected) {
-
-            homeSelection.setBackgroundResource(
-                    R.drawable.bg_nav_selected
+            profileCard.setOnClickListener(
+                    view -> openProfile()
             );
 
-            settingsSelection.setBackground(null);
-
-            homeIcon.setColorFilter(COLOR_SELECTED);
-
-            homeText.setTextColor(COLOR_SELECTED);
-
-            settingsIcon.setColorFilter(COLOR_UNSELECTED);
-
-            settingsText.setTextColor(COLOR_UNSELECTED);
-
-        } else {
-
-            settingsSelection.setBackgroundResource(
-                    R.drawable.bg_nav_selected
-            );
-
-            homeSelection.setBackground(null);
-
-            settingsIcon.setColorFilter(COLOR_SELECTED);
-
-            settingsText.setTextColor(COLOR_SELECTED);
-
-            homeIcon.setColorFilter(COLOR_UNSELECTED);
-
-            homeText.setTextColor(COLOR_UNSELECTED);
-        }
-    }
-
-    // =====================================
-    // HOME PROFILE AND NOTIFICATIONS
-    // =====================================
-
-    private void setupProfile() {
-
-        View profileCard =
-                findViewById(R.id.profileCard);
-
-        View notificationBellButton =
-                findViewById(R.id.notificationBellButton);
-
-        notificationUnreadDot =
-                findViewById(R.id.notificationUnreadDot);
-
-        headerStreakCount =
-                findViewById(R.id.headerStreakCount);
-
-        profileCard.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    ProfileActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        notificationBellButton.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    NotificationCenterActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        refreshNotificationBadge();
-    }
-
-    // =====================================
-    // SETTINGS MENU
-    // =====================================
-
-    private void setupSettingsRows() {
-
-        View profileRow =
-                findViewById(R.id.settingsProfileRow);
-
-        View workoutRow =
-                findViewById(R.id.settingsWorkoutRow);
-
-        View goalsRow =
-                findViewById(R.id.settingsGoalsRow);
-
-        View privacyRow =
-                findViewById(R.id.settingsPrivacyRow);
-
-        View aboutRow =
-                findViewById(R.id.settingsAboutRow);
-
-        // PROFILE
-
-        profileRow.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    ProfileActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        // WORKOUT PREFERENCES
-
-        workoutRow.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    WorkoutPreferencesActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        // DAILY GOALS AND REMINDERS
-
-        goalsRow.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    DailyGoalsActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        // PRIVACY AND DATA
-
-        privacyRow.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    PrivacyDataActivity.class
-            );
-
-            startActivity(intent);
-        });
-
-        // ABOUT FITX
-
-        aboutRow.setOnClickListener(view -> {
-
-            Intent intent = new Intent(
-                    MainActivity.this,
-                    AboutFitXActivity.class
-            );
-
-            startActivity(intent);
-        });
-    }
-
-    // =====================================
-    // TEMPORARY SETTINGS DESTINATION
-    // =====================================
-
-    private void showPendingSettingsPage(
-            String pageName) {
-
-        Toast.makeText(
-
-                this,
-
-                pageName + " page coming soon",
-
-                Toast.LENGTH_SHORT
-
-        ).show();
-    }
-
-    // =====================================
-    // REFRESH ACCOUNT-SPECIFIC USERNAME
-    // =====================================
-
-    private void refreshHomeUsername() {
-
-        SharedPreferences preferences =
-                UserStorage.getPreferencesForUser(
-
-                        this,
-
-                        "fitx_profile",
-
-                        activityUserUid
+            notificationBellButton.setOnClickListener(view -> {
+
+                Intent intent = new Intent(
+                        MainActivity.this,
+                        NotificationCenterActivity.class
                 );
 
-        String username =
-                preferences.getString(
-                        "username",
-                        "Athlete"
-                );
+                startActivity(intent);
+            });
 
-        if (username == null
-                || username.trim().isEmpty()) {
-
-            username = "Athlete";
+            refreshNotificationBadge();
         }
 
-        TextView greeting =
-                findViewById(R.id.profileGreeting);
 
-        greeting.setText(
-                "Hey, " + username + "!"
-        );
-    }
+        // =====================================
+        // REFRESH ACCOUNT-SPECIFIC USERNAME
+        // =====================================
 
-    // =====================================
-    // DASHBOARD CAROUSEL
-    // =====================================
+        private void refreshHomeUsername () {
 
-    private void setupDashboard() {
+            SharedPreferences preferences =
+                    UserStorage.getPreferencesForUser(
 
-        dashboardRecyclerView =
-                findViewById(R.id.dashboardRecyclerView);
+                            this,
 
-        LinearLayoutManager layoutManager =
-                new LinearLayoutManager(
+                            "fitx_profile",
 
-                        this,
+                            activityUserUid
+                    );
 
-                        LinearLayoutManager.HORIZONTAL,
+            String username =
+                    preferences.getString(
+                            "username",
+                            "Athlete"
+                    );
 
-                        false
-                );
+            if (username == null
+                    || username.trim().isEmpty()) {
 
-        dashboardRecyclerView.setLayoutManager(
-                layoutManager
-        );
-
-        dashboardRecyclerView.setHasFixedSize(true);
-
-        dashboardRecyclerView.setNestedScrollingEnabled(
-                false
-        );
-
-        dashboardRecyclerView.setOverScrollMode(
-                View.OVER_SCROLL_NEVER
-        );
-
-        dashboardAdapter =
-                new DashboardAdapter(this);
-
-        dashboardRecyclerView.setAdapter(
-                dashboardAdapter
-        );
-    }
-
-    // =====================================
-    // SECURE HOME REFRESH
-    // =====================================
-
-    private void refreshSecureHome() {
-
-        if (!AccountDeletionState.isAccountActive(
-                this,
-                activityUserUid
-        )) {
-
-            return;
-        }
-
-        TimeSecurityManager.Status status =
-                TimeSecurityManager.validateTime(
-                        this
-                );
-
-        boolean statusChanged =
-                status != lastTimeStatus;
-
-        lastTimeStatus = status;
-
-        // Do not evaluate or advance quest cycles
-        // from the home refresh while time is invalid.
-
-        if (status != TimeSecurityManager.Status.VALID) {
-
-            showTimeSecurityRestriction(status);
-
-            if (statusChanged) {
-
-                DailyReminderScheduler.cancelScheduled(
-                        this
-                );
+                username = "Athlete";
             }
 
-            return;
+            TextView greeting =
+                    findViewById(R.id.profileGreeting);
+
+            greeting.setText(
+                    "Hey, " + username + "!"
+            );
         }
 
-        try {
+        // =====================================
+        // DASHBOARD CAROUSEL
+        // =====================================
 
-            refreshDailyQuest();
+        private void setupDashboard () {
 
-            refreshWeeklyStreak();
+            missionCarousel =
+                    findViewById(R.id.missionCarousel);
 
-            refreshDailyWindowStatus();
+            missionCarouselContainer =
+                    findViewById(R.id.missionCarouselContainer);
 
-            WorkoutPlanManager.DailyPlan plan =
-                    WorkoutPlanManager.getDailyPlan(this);
+            View missionCard =
+                    findViewById(R.id.dailyQuestCard);
 
-            boolean cycleChanged =
+            View freestyleCard =
+                    findViewById(R.id.freestyleCard);
 
-                    !plan.dateKey.equals(lastQuestCycleKey)
+            View activityCard =
+                    findViewById(R.id.activityStatsCard);
 
-                            || plan.maintenance
-                            != lastMaintenanceMode;
+            dashboardAdapter =
+                    new DashboardAdapter(this);
 
-            // Refresh reminders and dashboard cards
-            // when a new cycle begins or time recovers.
+            dashboardAdapter.attach(
+                    activityCard,
+                    freestyleCard
+            );
 
-            if (statusChanged || cycleChanged) {
+            // RESPONSIVE CAROUSEL WIDTH
 
-                lastQuestCycleKey =
-                        plan.dateKey;
+            missionCarousel.addOnLayoutChangeListener(
 
-                lastMaintenanceMode =
-                        plan.maintenance;
+                    (view, left, top, right, bottom,
+                     oldLeft, oldTop, oldRight, oldBottom) -> {
 
-                DailyReminderScheduler.refresh(this);
+                        int viewportWidth =
+                                right - left;
 
-                updateLevelUI();
+                        if (viewportWidth <= 0) {
 
-                if (dashboardAdapter != null) {
+                            return;
+                        }
 
-                    dashboardAdapter.notifyDataSetChanged();
+                        int cardWidth = Math.max(
+
+                                1,
+
+                                viewportWidth
+                                        - missionCarouselContainer
+                                        .getPaddingLeft()
+                                        - missionCarouselContainer
+                                        .getPaddingRight()
+                        );
+
+                        boolean resizeNeeded =
+
+                                missionCard.getLayoutParams().width
+                                        != cardWidth
+
+                                        || freestyleCard.getLayoutParams().width
+                                        != cardWidth;
+
+                        if (resizeNeeded) {
+
+                            setCarouselCardWidth(
+                                    missionCard,
+                                    cardWidth
+                            );
+
+                            setCarouselCardWidth(
+                                    freestyleCard,
+                                    cardWidth
+                            );
+                        }
+                    }
+            );
+
+            // TRACK HORIZONTAL SWIPES
+
+            missionCarousel.setOnScrollChangeListener(
+
+                    (view, scrollX, scrollY,
+                     oldScrollX, oldScrollY) -> {
+
+                        int maxScroll =
+                                getCarouselMaxScroll();
+
+                        if (maxScroll > 0) {
+
+                            int page =
+                                    scrollX >= maxScroll / 2f
+                                            ? 1
+                                            : 0;
+
+                            if (carouselPage != page) {
+
+                                carouselPage = page;
+
+                                updateCarouselIndicators();
+                            }
+                        }
+
+                        if (!carouselTouching) {
+
+                            scheduleCarouselSnap();
+                        }
+                    }
+            );
+
+            // WAIT UNTIL THE USER RELEASES THE CAROUSEL
+
+            missionCarousel.setOnTouchListener(
+
+                    (view, event) -> {
+
+                        switch (event.getActionMasked()) {
+
+                            case android.view.MotionEvent.ACTION_DOWN:
+                            case android.view.MotionEvent.ACTION_MOVE:
+
+                                carouselTouching = true;
+
+                                uiHandler.removeCallbacks(
+                                        carouselSnap
+                                );
+
+                                break;
+
+                            case android.view.MotionEvent.ACTION_UP:
+                            case android.view.MotionEvent.ACTION_CANCEL:
+
+                                carouselTouching = false;
+
+                                scheduleCarouselSnap();
+
+                                break;
+                        }
+
+                        return false;
+                    }
+            );
+
+            updateCarouselIndicators();
+        }
+
+        // =====================================
+        // RESPONSIVE CARD WIDTH
+        // =====================================
+
+        private void setCarouselCardWidth (
+                View card,
+        int width){
+
+            android.view.ViewGroup.LayoutParams params =
+                    card.getLayoutParams();
+
+            if (params.width != width) {
+
+                params.width = width;
+
+                card.setLayoutParams(params);
+            }
+        }
+
+        // =====================================
+        // CAROUSEL SCROLL LIMIT
+        // =====================================
+
+        private int getCarouselMaxScroll () {
+
+            if (missionCarousel == null
+                    || missionCarouselContainer == null) {
+
+                return 0;
+            }
+
+            return Math.max(
+
+                    0,
+
+                    missionCarouselContainer.getWidth()
+                            - missionCarousel.getWidth()
+            );
+        }
+
+        // =====================================
+        // SNAP TO NEAREST CARD
+        // =====================================
+
+        private void scheduleCarouselSnap () {
+
+            uiHandler.removeCallbacks(carouselSnap);
+
+            uiHandler.postDelayed(
+                    carouselSnap,
+                    150L
+            );
+        }
+
+        // =====================================
+        // CAROUSEL INDICATORS
+        // =====================================
+
+        private void updateCarouselIndicators () {
+
+            View missionIndicator =
+                    findViewById(R.id.missionIndicator);
+
+            View freestyleIndicator =
+                    findViewById(R.id.freestyleIndicator);
+
+            styleCarouselIndicator(
+                    missionIndicator,
+                    carouselPage == 0
+            );
+
+            styleCarouselIndicator(
+                    freestyleIndicator,
+                    carouselPage == 1
+            );
+        }
+
+        private void styleCarouselIndicator (
+                View indicator,
+        boolean selected){
+
+            if (indicator == null) {
+
+                return;
+            }
+
+            GradientDrawable dot =
+                    new GradientDrawable();
+
+            dot.setShape(
+                    GradientDrawable.OVAL
+            );
+
+            dot.setColor(
+
+                    ContextCompatColor(
+
+                            selected
+                                    ? R.color.fitx_green
+                                    : R.color.fitx_text_disabled
+                    )
+            );
+
+            indicator.setBackground(dot);
+        }
+        // =====================================
+        // SECURE HOME REFRESH
+        // =====================================
+
+        private void refreshSecureHome () {
+
+            if (!AccountDeletionState.isAccountActive(
+                    this,
+                    activityUserUid
+            )) {
+
+                return;
+            }
+
+            TimeSecurityManager.Status status =
+                    TimeSecurityManager.validateTime(
+                            this
+                    );
+
+            boolean statusChanged =
+                    status != lastTimeStatus;
+
+            lastTimeStatus = status;
+
+            // Do not evaluate or advance quest cycles
+            // from the home refresh while time is invalid.
+
+            if (status != TimeSecurityManager.Status.VALID) {
+
+                showTimeSecurityRestriction(status);
+
+                if (statusChanged) {
+
+                    DailyReminderScheduler.cancelScheduled(this);
+
+                    if (dashboardAdapter != null) {
+
+                        dashboardAdapter.refreshDashboardCards();
+                    }
                 }
 
-                FirebaseSyncManager
-                        .requestSynchronization();
+                return;
             }
 
-        } catch (RuntimeException exception) {
+            try {
 
-            android.util.Log.e(
+                refreshDailyQuest();
 
-                    "FitXHome",
+                refreshWeeklyStreak();
 
-                    "Unable to refresh secure quest state",
+                refreshDailyWindowStatus();
 
-                    exception
-            );
+                WorkoutPlanManager.DailyPlan plan =
+                        WorkoutPlanManager.getDailyPlan(this);
+
+                boolean cycleChanged =
+
+                        !plan.dateKey.equals(lastQuestCycleKey)
+
+                                || plan.maintenance
+                                != lastMaintenanceMode;
+
+                // Refresh reminders and dashboard cards
+                // when a new cycle begins or time recovers.
+
+                if (statusChanged || cycleChanged) {
+
+                    lastQuestCycleKey =
+                            plan.dateKey;
+
+                    lastMaintenanceMode =
+                            plan.maintenance;
+
+                    DailyReminderScheduler.refresh(this);
+
+                    updateLevelUI();
+
+                    if (dashboardAdapter != null) {
+
+                        dashboardAdapter.refreshDashboardCards();
+                    }
+
+                    FirebaseSyncManager
+                            .requestSynchronization();
+                }
+
+            } catch (RuntimeException exception) {
+
+                android.util.Log.e(
+
+                        "FitXHome",
+
+                        "Unable to refresh secure quest state",
+
+                        exception
+                );
+
+                if (startWorkoutButton != null) {
+
+                    startWorkoutButton.setEnabled(false);
+
+                    startWorkoutButton.setClickable(false);
+
+                    ((TextView) startWorkoutButton)
+                            .setText("Workout Unavailable");
+                }
+            }
+        }
+
+        // =====================================
+        // DISPLAY TIME SECURITY RESTRICTION
+        // =====================================
+
+        private void showTimeSecurityRestriction (
+                TimeSecurityManager.Status status){
+
+            if (dailyQuestCard == null) {
+
+                return;
+            }
+
+            View questContent =
+                    dailyQuestCard.findViewById(R.id.questContent);
+
+            questContent.setVisibility(View.VISIBLE);
+
+            // Keep the Daily Quest unavailable.
+            // Do not display a false reset countdown.
 
             if (startWorkoutButton != null) {
 
@@ -868,116 +994,187 @@ public class MainActivity extends AppCompatActivity {
                 startWorkoutButton.setClickable(false);
 
                 ((TextView) startWorkoutButton)
-                        .setText("Workout Unavailable");
+                        .setText("Device Time Restricted");
+            }
+
+            if (questLockedOverlay != null) {
+
+                // The existing overlay represents a
+                // completed quest, not a clock error.
+
+                questLockedOverlay.setVisibility(
+                        View.GONE
+                );
+            }
+
+            if (questResetTimer != null) {
+
+                questResetTimer.setText("—");
+            }
+
+            TextView questDescription =
+                    dailyQuestCard.findViewById(
+                            R.id.questDescription
+                    );
+
+            if (questDescription != null) {
+                questDescription.setVisibility(View.VISIBLE);
+                questDescription.setText(
+
+                        TimeSecurityManager
+                                .getStatusMessage(status)
+                );
+            }
+
+            if (dailyWindowStatus != null) {
+
+                dailyWindowStatus.setText(
+                        "Rewards temporarily restricted"
+                );
+            }
+
+            TextView questReward =
+                    dailyQuestCard.findViewById(
+                            R.id.questXpReward
+                    );
+
+            if (questReward != null) {
+
+                questReward.setText("XP paused");
             }
         }
-    }
 
-    // =====================================
-    // DISPLAY TIME SECURITY RESTRICTION
-    // =====================================
+        // =====================================
+        // DAILY QUEST INITIALIZATION
+        // =====================================
 
-    private void showTimeSecurityRestriction(
-            TimeSecurityManager.Status status) {
+        private void setupDailyQuest () {
 
-        if (dailyQuestCard == null) {
+            dailyQuestCard =
+                    findViewById(R.id.dailyQuestCard);
 
-            return;
-        }
+            startWorkoutButton =
+                    dailyQuestCard.findViewById(
+                            R.id.startbutton
+                    );
 
-        // Keep the Daily Quest unavailable.
-        // Do not display a false reset countdown.
+            questLockedOverlay =
+                    dailyQuestCard.findViewById(
+                            R.id.questLockedOverlay
+                    );
 
-        if (startWorkoutButton != null) {
+            questResetTimer =
+                    dailyQuestCard.findViewById(
+                            R.id.questResetTimer
+                    );
 
-            startWorkoutButton.setEnabled(false);
+            startWorkoutButton.setOnClickListener(view -> {
 
-            startWorkoutButton.setClickable(false);
+                if (!validateActivityAccount()) {
 
-            ((TextView) startWorkoutButton)
-                    .setText("Device Time Restricted");
-        }
+                    return;
+                }
 
-        if (questLockedOverlay != null) {
+                // Revalidate device time immediately
+                // before opening the camera activity.
 
-            // The existing overlay represents a
-            // completed quest, not a clock error.
+                TimeSecurityManager.Status status =
+                        TimeSecurityManager.validateTime(
+                                this
+                        );
 
-            questLockedOverlay.setVisibility(
-                    View.GONE
-            );
-        }
+                if (status !=
+                        TimeSecurityManager.Status.VALID) {
 
-        if (questResetTimer != null) {
+                    showTimeSecurityRestriction(status);
 
-            questResetTimer.setText("—");
-        }
+                    Toast.makeText(
 
-        TextView questDescription =
-                dailyQuestCard.findViewById(
-                        R.id.questDescription
+                            this,
+
+                            TimeSecurityManager
+                                    .getStatusMessage(status),
+
+                            Toast.LENGTH_LONG
+
+                    ).show();
+
+                    return;
+                }
+
+                WorkoutPlanManager.DailyPlan plan;
+
+                try {
+
+                    if (DailyQuestProgress
+                            .isCompletedToday(this)) {
+
+                        refreshSecureHome();
+
+                        return;
+                    }
+
+                    plan =
+                            WorkoutPlanManager.getDailyPlan(this);
+
+                } catch (RuntimeException exception) {
+
+                    Toast.makeText(
+
+                            this,
+
+                            "Unable to load today's workout",
+
+                            Toast.LENGTH_SHORT
+
+                    ).show();
+
+                    return;
+                }
+
+                // A fitness reassessment is needed if
+                // an exercise cannot be safely assigned.
+
+                if (!plan.canStart()) {
+
+                    FitnessSettingsDialogs.showFitnessDialog(
+
+                            this,
+
+                            this::refreshSecureHome
+                    );
+
+                    return;
+                }
+
+                if (!plan.isCurrentCycle(this)) {
+
+                    refreshSecureHome();
+
+                    return;
+                }
+
+                Intent intent = new Intent(
+
+                        MainActivity.this,
+
+                        cameraActivity.class
                 );
 
-        if (questDescription != null) {
-
-            questDescription.setText(
-
-                    TimeSecurityManager
-                            .getStatusMessage(status)
-            );
+                startActivity(intent);
+            });
         }
 
-        if (dailyWindowStatus != null) {
+        // =====================================
+        // REFRESH DAILY QUEST
+        // =====================================
 
-            dailyWindowStatus.setText(
-                    "Rewards temporarily restricted"
-            );
-        }
+        private void refreshDailyQuest () {
 
-        TextView questReward =
-                dailyQuestCard.findViewById(
-                        R.id.questXpReward
-                );
-
-        if (questReward != null) {
-
-            questReward.setText("XP paused");
-        }
-    }
-
-    // =====================================
-    // DAILY QUEST INITIALIZATION
-    // =====================================
-
-    private void setupDailyQuest() {
-
-        dailyQuestCard =
-                findViewById(R.id.dailyQuestCard);
-
-        startWorkoutButton =
-                dailyQuestCard.findViewById(
-                        R.id.startbutton
-                );
-
-        questLockedOverlay =
-                dailyQuestCard.findViewById(
-                        R.id.questLockedOverlay
-                );
-
-        questResetTimer =
-                dailyQuestCard.findViewById(
-                        R.id.questResetTimer
-                );
-
-        startWorkoutButton.setOnClickListener(view -> {
-
-            if (!validateActivityAccount()) {
+            if (dailyQuestCard == null) {
 
                 return;
             }
-
-            // Revalidate device time immediately
-            // before opening the camera activity.
 
             TimeSecurityManager.Status status =
                     TimeSecurityManager.validateTime(
@@ -989,1214 +1186,938 @@ public class MainActivity extends AppCompatActivity {
 
                 showTimeSecurityRestriction(status);
 
-                Toast.makeText(
-
-                        this,
-
-                        TimeSecurityManager
-                                .getStatusMessage(status),
-
-                        Toast.LENGTH_LONG
-
-                ).show();
-
                 return;
+            }
+
+            // Recover a completed maintenance quest
+            // if the app previously closed before
+            // saving its reward.
+
+            try {
+
+                int recoveredXp =
+                        DailyQuestProgress
+                                .recoverMaintenanceReward(this);
+
+                if (recoveredXp > 0) {
+
+                    updateLevelUI();
+
+                    refreshWeeklyStreak();
+
+                    if (dashboardAdapter != null) {
+
+                        dashboardAdapter.refreshDashboardCards();
+                    }
+
+                    FirebaseSyncManager
+                            .requestSynchronization();
+                }
+
+            } catch (RuntimeException exception) {
+
+                android.util.Log.e(
+
+                        "FitXHome",
+
+                        "Unable to recover quest reward",
+
+                        exception
+                );
             }
 
             WorkoutPlanManager.DailyPlan plan;
 
             try {
 
-                if (DailyQuestProgress
-                        .isCompletedToday(this)) {
-
-                    refreshSecureHome();
-
-                    return;
-                }
-
                 plan =
                         WorkoutPlanManager.getDailyPlan(this);
 
             } catch (RuntimeException exception) {
 
-                Toast.makeText(
+                android.util.Log.e(
 
-                        this,
+                        "FitXHome",
 
-                        "Unable to load today's workout",
+                        "Unable to load workout plan",
 
-                        Toast.LENGTH_SHORT
+                        exception
+                );
 
-                ).show();
+                startWorkoutButton.setEnabled(false);
+
+                startWorkoutButton.setClickable(false);
 
                 return;
             }
 
-            // A fitness reassessment is needed if
-            // an exercise cannot be safely assigned.
+            boolean completed =
+                    DailyQuestProgress.isCompletedToday(this);
 
-            if (!plan.canStart()) {
+            boolean maintenance =
+                    plan.maintenance;
 
-                FitnessSettingsDialogs.showFitnessDialog(
+            // =====================================
+            // MAINTENANCE LABELS
+            // =====================================
 
-                        this,
+            View maintenanceLabel =
+                    dailyQuestCard.findViewById(
+                            R.id.maintenanceModeLabel
+                    );
 
-                        this::refreshSecureHome
+            TextView questDescription =
+                    dailyQuestCard.findViewById(
+                            R.id.questDescription
+                    );
+
+            TextView questReward =
+                    dailyQuestCard.findViewById(
+                            R.id.questXpReward
+                    );
+
+            TextView maintenanceHint =
+                    dailyQuestCard.findViewById(
+                            R.id.maintenanceQuestHint
+                    );
+
+            maintenanceLabel.setVisibility(
+
+                    maintenance
+
+                            ? View.VISIBLE
+
+                            : View.GONE
+            );
+
+            maintenanceHint.setVisibility(
+
+                    maintenance
+
+                            ? View.VISIBLE
+
+                            : View.GONE
+            );
+
+            if (!plan.canStart() && !completed) {
+
+                questDescription.setVisibility(View.VISIBLE);
+
+                questDescription.setText(
+                        "Review your fitness level to continue."
                 );
 
-                return;
+            } else {
+
+                questDescription.setVisibility(View.GONE);
             }
-
-            if (!plan.isCurrentCycle(this)) {
-
-                refreshSecureHome();
-
-                return;
-            }
-
-            Intent intent = new Intent(
-
-                    MainActivity.this,
-
-                    cameraActivity.class
-            );
-
-            startActivity(intent);
-        });
-    }
-
-    // =====================================
-    // REFRESH DAILY QUEST
-    // =====================================
-
-    private void refreshDailyQuest() {
-
-        if (dailyQuestCard == null) {
-
-            return;
-        }
-
-        TimeSecurityManager.Status status =
-                TimeSecurityManager.validateTime(
-                        this
-                );
-
-        if (status !=
-                TimeSecurityManager.Status.VALID) {
-
-            showTimeSecurityRestriction(status);
-
-            return;
-        }
-
-        // Recover a completed maintenance quest
-        // if the app previously closed before
-        // saving its reward.
-
-        try {
-
-            int recoveredXp =
-                    DailyQuestProgress
-                            .recoverMaintenanceReward(this);
-
-            if (recoveredXp > 0) {
-
-                updateLevelUI();
-
-                refreshWeeklyStreak();
-
-                if (dashboardAdapter != null) {
-
-                    dashboardAdapter.notifyDataSetChanged();
-                }
-
-                FirebaseSyncManager
-                        .requestSynchronization();
-            }
-
-        } catch (RuntimeException exception) {
-
-            android.util.Log.e(
-
-                    "FitXHome",
-
-                    "Unable to recover quest reward",
-
-                    exception
-            );
-        }
-
-        WorkoutPlanManager.DailyPlan plan;
-
-        try {
-
-            plan =
-                    WorkoutPlanManager.getDailyPlan(this);
-
-        } catch (RuntimeException exception) {
-
-            android.util.Log.e(
-
-                    "FitXHome",
-
-                    "Unable to load workout plan",
-
-                    exception
-            );
-
-            startWorkoutButton.setEnabled(false);
-
-            startWorkoutButton.setClickable(false);
-
-            return;
-        }
-
-        boolean completed =
-                DailyQuestProgress.isCompletedToday(this);
-
-        boolean maintenance =
-                plan.maintenance;
-
-        // =====================================
-        // MAINTENANCE LABELS
-        // =====================================
-
-        View maintenanceLabel =
-                dailyQuestCard.findViewById(
-                        R.id.maintenanceModeLabel
-                );
-
-        TextView questDescription =
-                dailyQuestCard.findViewById(
-                        R.id.questDescription
-                );
-
-        TextView questReward =
-                dailyQuestCard.findViewById(
-                        R.id.questXpReward
-                );
-
-        TextView maintenanceHint =
-                dailyQuestCard.findViewById(
-                        R.id.maintenanceQuestHint
-                );
-
-        maintenanceLabel.setVisibility(
-
-                maintenance
-
-                        ? View.VISIBLE
-
-                        : View.GONE
-        );
-
-        maintenanceHint.setVisibility(
-
-                maintenance
-
-                        ? View.VISIBLE
-
-                        : View.GONE
-        );
-
-        if (maintenance) {
-
-            questDescription.setText(
-                    "Complete your daily targets at your own pace."
-            );
 
             maintenanceHint.setText(
                     "Progress saved throughout the day."
             );
 
-        } else {
+            // =====================================
+            // CURRENT XP REWARD
+            // =====================================
 
-            questDescription.setText(
-                    "Complete your mission. Build your streak."
-            );
-        }
+            int rewardXp;
 
-        // =====================================
-        // CURRENT XP REWARD
-        // =====================================
+            if (completed) {
 
-        int rewardXp;
+                rewardXp =
+                        DailyQuestProgress.getTodayXp(this);
 
-        if (completed) {
+            } else if (maintenance) {
 
-            rewardXp =
-                    DailyQuestProgress.getTodayXp(this);
+                rewardXp =
+                        DailyGoalsPreferences.ON_TIME_XP;
 
-        } else if (maintenance) {
+            } else {
 
-            rewardXp =
-                    DailyGoalsPreferences.ON_TIME_XP;
+                rewardXp =
+                        DailyGoalsPreferences
+                                .getCompletionXp(this);
+            }
 
-        } else {
+            questReward.setText(
 
-            rewardXp =
-                    DailyGoalsPreferences
-                            .getCompletionXp(this);
-        }
-
-        questReward.setText(
-
-                "+" + rewardXp + " XP"
-        );
-
-        // =====================================
-        // SQUAT ROW
-        // =====================================
-
-        bindQuestExercise(
-
-                plan,
-
-                plan.squat,
-
-                R.id.questSquatName,
-
-                R.id.questSquatTarget,
-
-                R.id.questSquatProgress,
-
-                R.id.squatStatus,
-
-                completed
-        );
-
-        // =====================================
-        // PUSH-UP ROW
-        // =====================================
-
-        bindQuestExercise(
-
-                plan,
-
-                plan.pushUp,
-
-                R.id.questPushupName,
-
-                R.id.questPushupTarget,
-
-                R.id.questPushupProgress,
-
-                R.id.pushupStatus,
-
-                completed
-        );
-
-        // =====================================
-        // PLANK ROW
-        // =====================================
-
-        bindQuestExercise(
-
-                plan,
-
-                plan.plank,
-
-                R.id.questPlankName,
-
-                R.id.questPlankTarget,
-
-                R.id.questPlankProgress,
-
-                R.id.plankStatus,
-
-                completed
-        );
-
-        // =====================================
-        // FINAL SECURITY VALIDATION
-        // =====================================
-
-        status =
-                TimeSecurityManager.validateTime(this);
-
-        if (status !=
-                TimeSecurityManager.Status.VALID) {
-
-            showTimeSecurityRestriction(status);
-
-            return;
-        }
-
-        // =====================================
-        // COMPLETED QUEST OVERLAY
-        // =====================================
-
-        questLockedOverlay.setVisibility(
-
-                completed
-
-                        ? View.VISIBLE
-
-                        : View.GONE
-        );
-
-        startWorkoutButton.setEnabled(!completed);
-
-        startWorkoutButton.setClickable(!completed);
-
-        TextView startButton =
-                (TextView) startWorkoutButton;
-
-        if (completed) {
-
-            startButton.setText(
-                    "Quest Completed"
+                    "+" + rewardXp + " XP"
             );
 
-            // Regular quests reset at their
-            // scheduled workout start time.
-            //
-            // Maintenance quests reset at midnight.
+            // =====================================
+            // SQUAT ROW
+            // =====================================
 
-            questResetTimer.setText(
+            bindQuestExercise(
 
-                    DailyQuestProgress
-                            .getResetCountdown(this)
+                    plan,
+
+                    plan.squat,
+
+                    R.id.questSquatName,
+
+                    R.id.questSquatTarget,
+
+                    R.id.questSquatProgress,
+
+                    R.id.squatStatus,
+
+                    completed
             );
 
-        } else if (!plan.canStart()) {
+            // =====================================
+            // PUSH-UP ROW
+            // =====================================
 
-            startButton.setText(
-                    "Reassess Fitness"
+            bindQuestExercise(
+
+                    plan,
+
+                    plan.pushUp,
+
+                    R.id.questPushupName,
+
+                    R.id.questPushupTarget,
+
+                    R.id.questPushupProgress,
+
+                    R.id.pushupStatus,
+
+                    completed
             );
 
-        } else if (maintenance
+            // =====================================
+            // PLANK ROW
+            // =====================================
 
-                && MaintenanceProgress.hasProgress(
-                this,
-                plan
-        )) {
+            bindQuestExercise(
 
-            startButton.setText(
-                    "Continue Daily Quest"
+                    plan,
+
+                    plan.plank,
+
+                    R.id.questPlankName,
+
+                    R.id.questPlankTarget,
+
+                    R.id.questPlankProgress,
+
+                    R.id.plankStatus,
+
+                    completed
             );
 
-        } else {
+            // =====================================
+            // FINAL SECURITY VALIDATION
+            // =====================================
 
-            startButton.setText(
-                    "Start Daily Quest"
+            status =
+                    TimeSecurityManager.validateTime(this);
+
+            if (status !=
+                    TimeSecurityManager.Status.VALID) {
+
+                showTimeSecurityRestriction(status);
+
+                return;
+            }
+
+            // =====================================
+            // COMPLETED QUEST OVERLAY
+            // =====================================
+
+            View questContent =
+                    dailyQuestCard.findViewById(R.id.questContent);
+
+            questContent.setVisibility(
+                    completed
+                            ? View.INVISIBLE
+                            : View.VISIBLE
             );
-        }
-    }
 
-    // =====================================
-    // BIND DAILY QUEST EXERCISE
-    // =====================================
+            questLockedOverlay.setVisibility(
+                    completed
+                            ? View.VISIBLE
+                            : View.GONE
+            );
 
-    private void bindQuestExercise(
+            startWorkoutButton.setEnabled(!completed);
 
-            WorkoutPlanManager.DailyPlan plan,
+            startWorkoutButton.setClickable(!completed);
+            TextView startButton =
+                    (TextView) startWorkoutButton;
 
-            WorkoutPlanManager.ExercisePlan exercise,
+            if (completed) {
 
-            int nameId,
+                startButton.setText("Mission Completed");
 
-            int targetId,
-
-            int progressId,
-
-            int indicatorId,
-
-            boolean questCompleted) {
-
-        TextView name =
-                dailyQuestCard.findViewById(
-                        nameId
+                questResetTimer.setText(
+                        DailyQuestProgress.getResetCountdown(this)
                 );
 
-        TextView target =
-                dailyQuestCard.findViewById(
-                        targetId
-                );
+            } else if (!plan.canStart()) {
 
-        ProgressBar progressBar =
-                dailyQuestCard.findViewById(
-                        progressId
-                );
+                startButton.setText("Reassess Fitness");
 
-        View indicator =
-                dailyQuestCard.findViewById(
-                        indicatorId
-                );
+            } else {
 
-        name.setText(
-                exercise.getDisplayName()
-        );
-
+                startButton.setText("Start");
+            }
+        }
         // =====================================
-        // REGULAR WORKOUT
+        // BIND DAILY QUEST EXERCISE
         // =====================================
 
-        if (!plan.maintenance) {
+        private void bindQuestExercise (
+
+                WorkoutPlanManager.DailyPlan plan,
+
+                WorkoutPlanManager.ExercisePlan exercise,
+
+        int nameId,
+
+        int targetId,
+
+        int progressId,
+
+        int indicatorId,
+
+        boolean questCompleted){
+
+            TextView name =
+                    dailyQuestCard.findViewById(
+                            nameId
+                    );
+
+            TextView target =
+                    dailyQuestCard.findViewById(
+                            targetId
+                    );
+
+            ProgressBar progressBar =
+                    dailyQuestCard.findViewById(
+                            progressId
+                    );
+
+            View indicator =
+                    dailyQuestCard.findViewById(
+                            indicatorId
+                    );
+
+            name.setText(
+                    exercise.getDisplayName()
+            );
+
+            // =====================================
+            // REGULAR WORKOUT
+            // =====================================
+
+            if (!plan.maintenance) {
+
+                target.setText(
+                        exercise.getTargetLabel()
+                );
+
+                target.setTextColor(
+
+                        ContextCompatColor(
+                                R.color.fitx_text_secondary
+                        )
+                );
+
+                progressBar.setVisibility(
+                        View.GONE
+                );
+
+                updateIndicator(
+
+                        indicator,
+
+                        questCompleted
+                );
+
+                return;
+            }
+
+            // =====================================
+            // MAINTENANCE WORKOUT
+            // =====================================
+
+            int totalTarget =
+                    exercise.getTotalTarget();
+
+            int completedAmount =
+                    MaintenanceProgress.getProgress(
+
+                            this,
+
+                            plan,
+
+                            exercise.exerciseId
+                    );
+
+            String unit =
+
+                    exercise.timed
+
+                            ? " sec"
+
+                            : " reps";
 
             target.setText(
-                    exercise.getTargetLabel()
+
+                    completedAmount
+
+                            + " / "
+
+                            + totalTarget
+
+                            + unit
             );
 
-            target.setTextColor(
-
-                    ContextCompatColor(
-                            R.color.fitx_text_secondary
-                    )
-            );
+            target.setTextColor(COLOR_GREEN);
 
             progressBar.setVisibility(
-                    View.GONE
+                    View.VISIBLE
             );
+
+            progressBar.setMax(
+                    Math.max(1, totalTarget)
+            );
+
+            progressBar.setProgress(
+                    completedAmount
+            );
+
+            boolean exerciseComplete =
+
+                    totalTarget > 0
+
+                            && completedAmount >= totalTarget;
 
             updateIndicator(
 
                     indicator,
 
-                    questCompleted
+                    exerciseComplete
             );
+        }
 
-            return;
+        private int ContextCompatColor (
+        int colorId){
+
+            return androidx.core.content.ContextCompat
+                    .getColor(this, colorId);
         }
 
         // =====================================
-        // MAINTENANCE WORKOUT
+        // DAILY QUEST INDICATORS
         // =====================================
 
-        int totalTarget =
-                exercise.getTotalTarget();
-
-        int completedAmount =
-                MaintenanceProgress.getProgress(
-
-                        this,
-
-                        plan,
-
-                        exercise.exerciseId
-                );
-
-        String unit =
-
-                exercise.timed
-
-                        ? " sec"
-
-                        : " reps";
-
-        target.setText(
-
-                completedAmount
-
-                        + " / "
-
-                        + totalTarget
-
-                        + unit
-        );
-
-        target.setTextColor(COLOR_GREEN);
-
-        progressBar.setVisibility(
-                View.VISIBLE
-        );
-
-        progressBar.setMax(
-                Math.max(1, totalTarget)
-        );
-
-        progressBar.setProgress(
-                completedAmount
-        );
-
-        boolean exerciseComplete =
-
-                totalTarget > 0
-
-                        && completedAmount >= totalTarget;
-
-        updateIndicator(
-
-                indicator,
-
-                exerciseComplete
-        );
-    }
-
-    private int ContextCompatColor(
-            int colorId) {
-
-        return androidx.core.content.ContextCompat
-                .getColor(this, colorId);
-    }
-
-    // =====================================
-    // DAILY QUEST INDICATORS
-    // =====================================
-
-    private void updateIndicator(
-            View indicator,
-            boolean completed) {
-
-        if (indicator == null) {
-
-            return;
-        }
-
-        if (indicator instanceof CheckBox) {
-
-            CheckBox checkBox =
-                    (CheckBox) indicator;
-
-            checkBox.setChecked(completed);
-
-            checkBox.setClickable(false);
-
-            checkBox.setFocusable(false);
-
-        } else if (indicator instanceof TextView) {
-
-            TextView textView =
-                    (TextView) indicator;
-
-            textView.setText(
-                    completed ? "✓" : "○"
-            );
-
-            textView.setTextColor(
-                    completed ? COLOR_GREEN : COLOR_MUTED
-            );
-
-            textView.setGravity(Gravity.CENTER);
-
-        } else if (indicator instanceof ImageView) {
-
-            ImageView imageView =
-                    (ImageView) indicator;
-
-            if (completed) {
-
-                imageView.setImageResource(
-                        android.R.drawable.checkbox_on_background
-                );
-
-                imageView.setColorFilter(COLOR_GREEN);
-
-            } else {
-
-                imageView.setImageDrawable(null);
-
-                imageView.clearColorFilter();
-            }
-        }
-    }
-
-    // =====================================
-    // WEEKLY STREAK
-    // =====================================
-
-    private void refreshWeeklyStreak() {
-
-        // Preserve the existing streak display
-        // while device time is restricted.
-
-        if (!TimeSecurityManager.canEarnRewards(
-                this
-        )) {
-
-            return;
-        }
-
-        if (headerStreakCount != null) {
-
-            int streak =
-                    DailyQuestProgress.getCurrentStreak(this);
-
-            headerStreakCount.setText(
-                    String.valueOf(streak)
-            );
-        }
-
-        int[] weekdayIds = {
-
-                R.id.streakMonday,
-
-                R.id.streakTuesday,
-
-                R.id.streakWednesday,
-
-                R.id.streakThursday,
-
-                R.id.streakFriday,
-
-                R.id.streakSaturday,
-
-                R.id.streakSunday
-        };
-
-        String[] dayLabels = {
-
-                "M", "T", "W", "T", "F", "S", "S"
-        };
-
-        // Use the active logical quest date
-        // rather than the raw calendar date.
-
-        String cycleKey =
-                WorkoutPlanManager.getCurrentQuestKey(
-                        this
-                );
-
-        Calendar firstDay =
-                calendarForCycleKey(cycleKey);
-
-        int dayOfWeek =
-                firstDay.get(Calendar.DAY_OF_WEEK);
-
-        int daysSinceMonday =
-                (dayOfWeek + 5) % 7;
-
-        firstDay.add(
-
-                Calendar.DAY_OF_YEAR,
-
-                -daysSinceMonday
-        );
-
-        for (int i = 0; i < 7; i++) {
-
-            TextView indicator =
-                    findViewById(weekdayIds[i]);
+        private void updateIndicator (
+                View indicator,
+        boolean completed){
 
             if (indicator == null) {
 
-                continue;
+                return;
             }
 
-            Calendar day =
-                    (Calendar) firstDay.clone();
-
-            day.add(
-                    Calendar.DAY_OF_YEAR,
-                    i
-            );
-
-            boolean completed =
-                    DailyQuestProgress.isCompletedOn(
-
-                            this,
-
-                            day
-                    );
-
-            indicator.setText(
-
-                    dayLabels[i]
-
-                            + "\n"
-
-                            + (completed ? "✓" : "○")
-            );
-
-            indicator.setTextColor(
+            indicator.setBackgroundResource(
 
                     completed
 
-                            ? COLOR_GREEN
+                            ? R.drawable.bg_design4_mission_checked
 
-                            : COLOR_MUTED
+                            : R.drawable.bg_design4_mission_unchecked
+            );
+
+            if (indicator instanceof TextView) {
+
+                ((TextView) indicator).setText("");
+            }
+
+            indicator.setContentDescription(
+                    completed
+                            ? "Completed"
+                            : "Not completed"
             );
         }
-    }
+        // =====================================
+        // WEEKLY STREAK
+        // =====================================
 
-    // =====================================
-    // CONVERT QUEST KEY TO CALENDAR
-    // =====================================
+        private void refreshWeeklyStreak () {
 
-    private Calendar calendarForCycleKey(
-            String cycleKey) {
+            // Preserve the existing streak display
+            // while device time is restricted.
 
-        Calendar calendar =
-                Calendar.getInstance();
+            if (!TimeSecurityManager.canEarnRewards(
+                    this
+            )) {
 
-        if (cycleKey == null
-                || cycleKey.isEmpty()) {
+                return;
+            }
 
-            return calendar;
+            if (dailyStreakCount != null) {
+
+                int streak =
+                        DailyQuestProgress.getCurrentStreak(this);
+
+                dailyStreakCount.setText(
+                        streak + (streak == 1
+                                ? " day"
+                                : " days")
+                );
+            }
+            int[] weekdayIds = {
+
+                    R.id.streakMonday,
+
+                    R.id.streakTuesday,
+
+                    R.id.streakWednesday,
+
+                    R.id.streakThursday,
+
+                    R.id.streakFriday,
+
+                    R.id.streakSaturday,
+
+                    R.id.streakSunday
+            };
+
+            String[] dayLabels = {
+
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday"
+            };
+            // Use the active logical quest date
+            // rather than the raw calendar date.
+
+            String cycleKey =
+                    WorkoutPlanManager.getCurrentQuestKey(
+                            this
+                    );
+
+            Calendar firstDay =
+                    calendarForCycleKey(cycleKey);
+
+            int dayOfWeek =
+                    firstDay.get(Calendar.DAY_OF_WEEK);
+
+            int daysSinceMonday =
+                    (dayOfWeek + 5) % 7;
+
+            firstDay.add(
+
+                    Calendar.DAY_OF_YEAR,
+
+                    -daysSinceMonday
+            );
+
+            for (int i = 0; i < 7; i++) {
+
+                TextView indicator =
+                        findViewById(weekdayIds[i]);
+
+                if (indicator == null) {
+
+                    continue;
+                }
+
+                Calendar day =
+                        (Calendar) firstDay.clone();
+
+                day.add(
+                        Calendar.DAY_OF_YEAR,
+                        i
+                );
+
+                boolean completed =
+                        DailyQuestProgress.isCompletedOn(
+
+                                this,
+
+                                day
+                        );
+
+                updateIndicator(indicator, completed);
+
+                indicator.setContentDescription(
+                        dayLabels[i]
+                                + (completed
+                                ? " completed"
+                                : " not completed")
+                );
+            }
         }
 
-        try {
+        // =====================================
+        // CONVERT QUEST KEY TO CALENDAR
+        // =====================================
 
-            String[] values =
-                    cycleKey.split("-");
+        private Calendar calendarForCycleKey (
+                String cycleKey){
 
-            if (values.length != 3) {
+            Calendar calendar =
+                    Calendar.getInstance();
+
+            if (cycleKey == null
+                    || cycleKey.isEmpty()) {
 
                 return calendar;
             }
 
-            Calendar result =
-                    Calendar.getInstance();
+            try {
 
-            result.clear();
+                String[] values =
+                        cycleKey.split("-");
 
-            result.setLenient(false);
+                if (values.length != 3) {
 
-            result.set(
-
-                    Integer.parseInt(values[0]),
-
-                    Integer.parseInt(values[1]) - 1,
-
-                    Integer.parseInt(values[2])
-            );
-
-            result.getTimeInMillis();
-
-            return result;
-
-        } catch (RuntimeException exception) {
-
-            return calendar;
-        }
-    }
-
-    // =====================================
-    // LEVEL AND XP
-    // =====================================
-
-    private void updateLevelUI() {
-
-        TextView levelText =
-                findViewById(R.id.levelId);
-
-        TextView xpText =
-                findViewById(R.id.xpId);
-
-        TextView titleText =
-                findViewById(R.id.titleId);
-
-        ProgressBar progressBar =
-                findViewById(R.id.xpprogressBar);
-
-        long totalXp =
-                DailyQuestProgress.getTotalXp(this);
-
-        LevelManager.LevelProgress progress =
-                LevelManager.calculate(totalXp);
-
-        levelText.setText(
-                "Level " + progress.level
-        );
-
-        titleText.setText(
-                progress.title
-        );
-
-        progressBar.setMax(
-                progress.xpRequired
-        );
-
-        progressBar.setProgress(
-                progress.xpIntoLevel
-        );
-
-        xpText.setText(
-
-                progress.xpIntoLevel
-
-                        + " / "
-
-                        + progress.xpRequired
-
-                        + " XP"
-        );
-    }
-
-    // =====================================
-    // SYSTEM WINDOW INSETS
-    // =====================================
-
-    private void setupWindowInsets() {
-
-        ViewCompat.setOnApplyWindowInsetsListener(
-
-                findViewById(R.id.homelayout),
-
-                (view, insets) -> {
-
-                    Insets systemBars =
-                            insets.getInsets(
-
-                                    WindowInsetsCompat.Type
-                                            .systemBars()
-                            );
-
-                    view.setPadding(
-
-                            systemBars.left,
-
-                            systemBars.top,
-
-                            systemBars.right,
-
-                            systemBars.bottom
-                    );
-
-                    return insets;
-                }
-        );
-    }
-
-    // =====================================
-    // RESUME UI AND TIMERS
-    // =====================================
-
-    @Override
-    protected void onResume() {
-
-        super.onResume();
-
-        if (isFinishing()
-
-                || isDestroyed()
-
-                || homeScrollView == null) {
-
-            return;
-        }
-
-        if (!validateActivityAccount()) {
-
-            return;
-        }
-
-        // Validate device time before refreshing
-        // time-dependent workout information.
-
-        TimeSecurityManager.Status status =
-                TimeSecurityManager.validateTime(
-                        this
-                );
-
-        refreshHomeUsername();
-
-        refreshSettingsProfilePhoto();
-
-        FirebaseSyncManager.initialize(this);
-
-        if (status ==
-                TimeSecurityManager.Status.VALID) {
-
-            DailyReminderScheduler.refresh(this);
-
-            FirebaseSyncManager
-                    .requestSynchronization();
-
-        } else {
-
-            DailyReminderScheduler.cancelScheduled(
-                    this
-            );
-        }
-
-        refreshSecureHome();
-
-        updateLevelUI();
-
-        refreshNotificationBadge();
-
-        if (dashboardAdapter != null) {
-
-            dashboardAdapter.notifyDataSetChanged();
-        }
-
-        uiHandler.removeCallbacks(uiTicker);
-
-        uiHandler.post(uiTicker);
-    }
-
-    // =====================================
-    // PAUSE COUNTDOWN
-    // =====================================
-
-    @Override
-    protected void onPause() {
-
-        uiHandler.removeCallbacks(uiTicker);
-
-        super.onPause();
-    }
-
-    // =====================================
-    // CLEAN UP ACTIVITY CALLBACKS
-    // =====================================
-
-    @Override
-    protected void onDestroy() {
-
-        uiHandler.removeCallbacks(uiTicker);
-
-        super.onDestroy();
-    }
-
-    // =====================================
-    // NOTIFICATION UNREAD INDICATOR
-    // =====================================
-
-    private void refreshNotificationBadge() {
-
-        if (notificationUnreadDot == null) {
-
-            return;
-        }
-
-        int unreadCount =
-                FitXNotificationStore.getUnreadCount(
-                        this
-                );
-
-        notificationUnreadDot.setVisibility(
-
-                unreadCount > 0
-
-                        ? View.VISIBLE
-
-                        : View.GONE
-        );
-    }
-
-    // =====================================
-    // DAILY GOALS WINDOW STATUS
-    // =====================================
-
-    private void refreshDailyWindowStatus() {
-
-        if (dailyWindowStatus == null) {
-
-            return;
-        }
-
-        TimeSecurityManager.Status status =
-                TimeSecurityManager.validateTime(
-                        this
-                );
-
-        if (status !=
-                TimeSecurityManager.Status.VALID) {
-
-            dailyWindowStatus.setText(
-                    "Rewards temporarily restricted"
-            );
-
-            return;
-        }
-
-        boolean completed =
-                DailyQuestProgress.isCompletedToday(this);
-
-        if (completed) {
-
-            dailyWindowStatus.setText(
-
-                    "Quest completed · Resets in "
-
-                            + DailyQuestProgress
-                            .getResetCountdown(this)
-            );
-
-            return;
-        }
-
-        WorkoutPlanManager.DailyPlan plan =
-                WorkoutPlanManager.getDailyPlan(this);
-
-        if (plan.maintenance) {
-
-            dailyWindowStatus.setText(
-
-                    "Maintenance Mode · Resets in "
-
-                            + DailyQuestProgress
-                            .getResetCountdown(this)
-            );
-
-            return;
-        }
-
-        dailyWindowStatus.setText(
-
-                DailyGoalsPreferences.getHomeStatus(
-                        this
-                )
-        );
-    }
-
-    // =====================================
-    // PRIVATE SETTINGS PROFILE PHOTO
-    // =====================================
-
-    private void refreshSettingsProfilePhoto() {
-
-        ImageView avatar =
-                findViewById(
-                        R.id.settingsProfileImage
-                );
-
-        if (avatar == null) {
-
-            return;
-        }
-
-        File photoFile =
-                UserStorage.getUserFile(
-
-                        this,
-
-                        "fitx_profile_photo.jpg"
-                );
-
-        if (photoFile.isFile()) {
-
-            BitmapFactory.Options bounds =
-                    new BitmapFactory.Options();
-
-            bounds.inJustDecodeBounds = true;
-
-            BitmapFactory.decodeFile(
-
-                    photoFile.getAbsolutePath(),
-
-                    bounds
-            );
-
-            if (bounds.outWidth > 0
-
-                    && bounds.outHeight > 0) {
-
-                int sampleSize = 1;
-
-                while (Math.max(
-
-                        bounds.outWidth,
-
-                        bounds.outHeight
-
-                ) / sampleSize > 256) {
-
-                    sampleSize *= 2;
+                    return calendar;
                 }
 
-                BitmapFactory.Options options =
-                        new BitmapFactory.Options();
+                Calendar result =
+                        Calendar.getInstance();
 
-                options.inSampleSize = sampleSize;
+                result.clear();
 
-                Bitmap bitmap =
-                        BitmapFactory.decodeFile(
+                result.setLenient(false);
 
-                                photoFile.getAbsolutePath(),
+                result.set(
 
-                                options
-                        );
+                        Integer.parseInt(values[0]),
 
-                if (bitmap != null) {
+                        Integer.parseInt(values[1]) - 1,
 
-                    GradientDrawable circle =
-                            new GradientDrawable();
+                        Integer.parseInt(values[2])
+                );
 
-                    circle.setShape(
-                            GradientDrawable.OVAL
-                    );
+                result.getTimeInMillis();
 
-                    circle.setColor(
-                            Color.rgb(43, 54, 49)
-                    );
+                return result;
 
-                    avatar.setBackground(circle);
+            } catch (RuntimeException exception) {
 
-                    avatar.setClipToOutline(true);
-
-                    avatar.setPadding(0, 0, 0, 0);
-
-                    avatar.setImageTintList(null);
-
-                    avatar.setScaleType(
-                            ImageView.ScaleType.CENTER_CROP
-                    );
-
-                    avatar.setImageBitmap(bitmap);
-
-                    return;
-                }
+                return calendar;
             }
         }
 
-        // Restore the default private profile icon.
+        // =====================================
+        // LEVEL AND XP
+        // =====================================
 
-        avatar.setClipToOutline(false);
+        private void updateLevelUI () {
 
-        avatar.setBackgroundResource(
-                R.drawable.bg_fitx_settings_icon
-        );
+            TextView levelText =
+                    findViewById(R.id.levelId);
 
-        int padding = Math.round(
+            TextView xpText =
+                    findViewById(R.id.xpId);
 
-                13 * getResources()
+            TextView titleText =
+                    findViewById(R.id.titleId);
 
-                        .getDisplayMetrics().density
-        );
+            ProgressBar progressBar =
+                    findViewById(R.id.xpprogressBar);
 
-        avatar.setPadding(
+            long totalXp =
+                    DailyQuestProgress.getTotalXp(this);
 
-                padding,
+            LevelManager.LevelProgress progress =
+                    LevelManager.calculate(totalXp);
 
-                padding,
+            levelText.setText(
+                    "Level " + progress.level
+            );
 
-                padding,
+            titleText.setText(
+                    progress.title
+            );
 
-                padding
-        );
+            progressBar.setMax(
+                    progress.xpRequired
+            );
 
-        avatar.setScaleType(
-                ImageView.ScaleType.CENTER_INSIDE
-        );
+            progressBar.setProgress(
+                    progress.xpIntoLevel
+            );
 
-        avatar.setImageResource(
-                android.R.drawable.ic_menu_myplaces
-        );
+            xpText.setText(
 
-        avatar.setImageTintList(
+                    progress.xpIntoLevel
 
-                ColorStateList.valueOf(COLOR_GREEN)
-        );
+                            + " / "
+
+                            + progress.xpRequired
+
+                            + " XP"
+            );
+        }
+
+        // =====================================
+        // SYSTEM WINDOW INSETS
+        // =====================================
+
+        private void setupWindowInsets () {
+
+            ViewCompat.setOnApplyWindowInsetsListener(
+
+                    findViewById(R.id.homelayout),
+
+                    (view, insets) -> {
+
+                        Insets systemBars =
+                                insets.getInsets(
+
+                                        WindowInsetsCompat.Type
+                                                .systemBars()
+                                );
+
+                        view.setPadding(
+
+                                systemBars.left,
+
+                                systemBars.top,
+
+                                systemBars.right,
+
+                                systemBars.bottom
+                        );
+
+                        return insets;
+                    }
+            );
+        }
+
+        // =====================================
+        // RESUME UI AND TIMERS
+        // =====================================
+
+        @Override
+        protected void onResume () {
+
+            super.onResume();
+
+            if (isFinishing()
+
+                    || isDestroyed()
+
+                    || homeScrollView == null) {
+
+                return;
+            }
+
+            if (!validateActivityAccount()) {
+
+                return;
+            }
+
+            // Validate device time before refreshing
+            // time-dependent workout information.
+
+            TimeSecurityManager.Status status =
+                    TimeSecurityManager.validateTime(
+                            this
+                    );
+
+            refreshHomeUsername();
+
+
+            FirebaseSyncManager.initialize(this);
+
+            if (status ==
+                    TimeSecurityManager.Status.VALID) {
+
+                DailyReminderScheduler.refresh(this);
+
+                FirebaseSyncManager
+                        .requestSynchronization();
+
+            } else {
+
+                DailyReminderScheduler.cancelScheduled(
+                        this
+                );
+            }
+
+            refreshSecureHome();
+
+            updateLevelUI();
+
+            refreshNotificationBadge();
+
+            if (dashboardAdapter != null) {
+
+                dashboardAdapter.refreshDashboardCards();
+            }
+
+            uiHandler.removeCallbacks(uiTicker);
+
+            uiHandler.post(uiTicker);
+        }
+
+        // =====================================
+        // PAUSE COUNTDOWN
+        // =====================================
+
+        @Override
+        protected void onPause () {
+
+            uiHandler.removeCallbacks(uiTicker);
+
+            uiHandler.removeCallbacks(carouselSnap);
+
+            carouselTouching = false;
+
+            super.onPause();
+        }
+
+        // =====================================
+        // CLEAN UP ACTIVITY CALLBACKS
+        // =====================================
+
+        @Override
+        protected void onDestroy () {
+
+            uiHandler.removeCallbacks(uiTicker);
+
+            uiHandler.removeCallbacks(carouselSnap);
+
+            if (dashboardAdapter != null) {
+
+                dashboardAdapter.detach();
+                dashboardAdapter = null;
+            }
+
+            super.onDestroy();
+        }
+
+        // =====================================
+        // NOTIFICATION UNREAD INDICATOR
+        // =====================================
+
+        private void refreshNotificationBadge () {
+
+            if (notificationUnreadDot == null) {
+
+                return;
+            }
+
+            int unreadCount =
+                    FitXNotificationStore.getUnreadCount(
+                            this
+                    );
+
+            notificationUnreadDot.setVisibility(
+
+                    unreadCount > 0
+
+                            ? View.VISIBLE
+
+                            : View.GONE
+            );
+        }
+
+        // =====================================
+        // DAILY GOALS WINDOW STATUS
+        // =====================================
+
+        private void refreshDailyWindowStatus () {
+
+            if (dailyWindowStatus == null) {
+
+                return;
+            }
+
+            TimeSecurityManager.Status status =
+                    TimeSecurityManager.validateTime(
+                            this
+                    );
+
+            if (status !=
+                    TimeSecurityManager.Status.VALID) {
+
+                dailyWindowStatus.setText(
+                        "Rewards temporarily restricted"
+                );
+
+                return;
+            }
+
+            boolean completed =
+                    DailyQuestProgress.isCompletedToday(this);
+
+            if (completed) {
+
+                dailyWindowStatus.setText(
+
+                        "Mission completed · Resets in "
+                                + DailyQuestProgress
+                                .getResetCountdown(this)
+                );
+
+                return;
+            }
+
+            WorkoutPlanManager.DailyPlan plan =
+                    WorkoutPlanManager.getDailyPlan(this);
+
+            if (plan.maintenance) {
+
+                dailyWindowStatus.setText(
+
+                        "Maintenance Mode · Resets in "
+
+                                + DailyQuestProgress
+                                .getResetCountdown(this)
+                );
+
+                return;
+            }
+
+            dailyWindowStatus.setText(
+                    DailyGoalsPreferences.getHomeStatus(this)
+                            .replace("Daily Quest", "Daily Mission")
+                            .replace("Daily quest", "Daily mission")
+                            .replace("Quest", "Mission")
+                            .replace("quest", "mission")
+            );
+        }
+
+
+
+        // =====================================
+        // OPEN ACCOUNT DELETION RECOVERY
+        // =====================================
+
+        private void openDeletionRecovery () {
+
+            uiHandler.removeCallbacks(uiTicker);
+
+            Intent intent = new Intent(
+
+                    this,
+
+                    AccountDeletionRecoveryActivity.class
+            );
+
+            intent.setFlags(
+
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            finish();
+        }
     }
-
-    // =====================================
-    // OPEN ACCOUNT DELETION RECOVERY
-    // =====================================
-
-    private void openDeletionRecovery() {
-
-        uiHandler.removeCallbacks(uiTicker);
-
-        Intent intent = new Intent(
-
-                this,
-
-                AccountDeletionRecoveryActivity.class
-        );
-
-        intent.setFlags(
-
-                Intent.FLAG_ACTIVITY_NEW_TASK
-
-                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
-
-        startActivity(intent);
-
-        finish();
-    }
-}
